@@ -1,0 +1,210 @@
+"""Collaudo su emulatore: installa, guida la WebView via DevTools, cattura schermate.
+Uso: prova.py CARTELLA_APK CARTELLA_ESITO LIVELLO_API"""
+import json, os, re, subprocess, sys, threading, time, urllib.request
+import websocket  # websocket-client
+
+APK, OUT, API = sys.argv[1], sys.argv[2], int(sys.argv[3])
+P = "it.mitos.auto"
+os.makedirs(OUT, exist_ok=True)
+esiti = []
+MODERNO = API >= 30  # la WebView delle immagini vecchie non capisce la pagina: lì si prova solo la parte nativa
+
+
+def sh(c, t=120, bene=True):
+    r = subprocess.run(c, shell=True, capture_output=True, text=True, timeout=t)
+    if r.returncode and bene:
+        print("  !", c, r.stdout[-400:], r.stderr[-400:])
+    return (r.stdout + r.stderr).strip()
+
+
+def adb(c, **k): return sh("adb " + c, **k)
+def shell(c, **k): return adb("shell " + json.dumps(c), **k)
+
+
+def ok(nome, vero, extra=""):
+    esiti.append(bool(vero)); print(("OK      " if vero else "ERRORE  ") + nome, extra, flush=True)
+
+
+def foto(n):
+    with open(f"{OUT}/{API}-{n}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+
+def attendi(f, t=30, passo=.5):
+    fine = time.time() + t
+    while time.time() < fine:
+        try:
+            v = f()
+            if v: return v
+        except Exception:
+            pass
+        time.sleep(passo)
+    return None
+
+
+def js(expr, t=15):
+    """Valuta nella pagina davanti."""
+    pid = shell(f"pidof {P}").split()[0]
+    adb(f"forward tcp:9333 localabstract:webview_devtools_remote_{pid}")
+    pag = [p for p in json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5)) if "mitos.invalid" in p.get("url", "")]
+    w = websocket.create_connection(pag[0]["webSocketDebuggerUrl"], timeout=t, suppress_origin=True)
+    try:
+        w.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
+        while True:
+            r = json.loads(w.recv())
+            if r.get("id") == 1:
+                q = r["result"]
+                if "exceptionDetails" in q: raise RuntimeError(json.dumps(q["exceptionDetails"])[:500])
+                return q["result"].get("value")
+    finally:
+        w.close()
+
+
+def nat(f, *a):
+    v = js(f"MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})")
+    try: return json.loads(v)
+    except (TypeError, ValueError): return v
+
+
+def segnale(mod, cod, v): shell(f"am broadcast -n com.syu.ms/app.Cambia --ei mod {mod} --ei cod {cod} --ei v {v}")
+
+
+def avvia():
+    shell(f"am start -W -n {P}/.MainActivity")
+    return attendi(lambda: js("typeof MiToSNativo") == "object", 60)
+
+
+def pubblica(cn, an, contenuti, apk, nome):
+    """Mette un aggiornamento finto nella release di prova."""
+    env = {**os.environ, "CN": str(cn), "AN": str(an), "NOME": nome}
+    base = "https://github.com/Rotolino37/MiToS/releases/download/prova"
+    with open(f"{APK}/aggiornamento.json", "w") as f:
+        subprocess.run(["android/indice.sh", contenuti, apk, base], check=True, stdout=f, env=env)
+    for t in range(3):
+        if subprocess.run(["gh", "release", "upload", "prova", contenuti, apk, f"{APK}/aggiornamento.json", "--clobber"]).returncode == 0: break
+        time.sleep(5)
+    attendi(lambda: json.load(urllib.request.urlopen(base + "/aggiornamento.json"))["contenuti"]["n"] == cn, 60, 3)
+
+
+# ---------- preparazione ----------
+adb("wait-for-device")
+shell("wm size 1280x720"); shell("wm density 160"); shell("settings put system font_scale 1.25")
+shell("settings put secure immersive_mode_confirmations confirmed"); shell("svc power stayon true")
+print("Android", shell("getprop ro.build.version.release"), "WebView", re.findall(r"Current WebView package.*", shell("dumpsys webviewupdate"))[:1])
+sic = "--bypass-low-target-sdk-block " if API >= 34 else ""
+print(adb(f"install {sic}{APK}/finto.apk"), adb(f"install {sic}{APK}/prova1.apk"))
+segnale(7, 1, 0)
+shell(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
+ok("chiede posizione e memoria", "ermission" in shell("dumpsys activity top | grep -i 'ACTIVITY.*ermission'") or "GrantPermissions" in shell("dumpsys activity activities"))
+foto("permessi")
+shell(f"am force-stop {P}")
+for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"): shell(f"pm grant {P} android.permission.{p}")
+
+# ---------- avvio e mappa ----------
+ok("avvio", avvia())
+ok("mappa copiata nella memoria interna", attendi(lambda: any(m["id"] == "veneto" for m in nat("mappe")["locali"]), 60), shell("ls -l /sdcard/MiToS/mappe"))
+ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
+ok("percorsi fuori cartella rifiutati", js("Promise.all(['/mappe/..%2F..%2Fx.pmtiles?da=0&n=5','/..%2F..%2Fshared_prefs%2Fcontenuti.xml'].map(u=>fetch(u).then(r=>r.status))).then(s=>s.join())") == "404,404")
+if MODERNO:
+    time.sleep(5); foto("home")
+    ok("pagina senza errori", js("NAT&&!DEMO&&LOGS.filter(l=>l.lv==='E').length===0"), js("LOGS.filter(l=>l.lv==='E').map(l=>l.msg).join(' | ')"))
+    ok("caratteri non ingranditi dal sistema", js("getComputedStyle(document.querySelector('#date')).fontSize") == "24px")
+
+# ---------- segnali dell'auto ----------
+ok("collegato a com.syu.ms", attendi(lambda: nat("segnali")["stato"] == "Collegato", 20), str(nat("segnali")))
+segnale(7, 1, 1); segnale(7, 5, 1); segnale(0, 12, 1); segnale(7, 100, 64)
+v = attendi(lambda: (lambda x: x if len(x) >= 4 and x.get("canbus.100") == [64] else None)(nat("segnali")["valori"]), 10)
+ok("porta, bagagliaio, retromarcia, autonomia ricevuti", v and v["canbus.1"] == [1] and v["main.12"] == [1], str(v))
+if MODERNO:
+    ok("porte nella pagina", attendi(lambda: js("S.doors.l&&S.doors.trunk"), 8)); time.sleep(2); foto("porte")
+ok("nessun comando inviato all'auto", "COMANDO RICEVUTO" not in adb("logcat -d -s FintoSyu"))
+segnale(7, 1, 0); segnale(7, 5, 0); segnale(0, 12, 0)
+
+# ---------- GPS ----------
+via = True
+def gira():
+    lon = 12.230
+    while via:
+        sh(f"adb emu geo fix {lon:.5f} 45.6650 15 8 27", bene=False); lon += .00018; time.sleep(1)
+        if lon > 12.29: lon = 12.230
+threading.Thread(target=gira, daemon=True).start()
+ok("GPS ricevuto", attendi(lambda: nat("info")["sistema"]["GPS"] == "Attivo", 60))
+if MODERNO:
+    js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
+    js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
+ok("nessuna coordinata nel registro", "45.66" not in shell("cat /sdcard/MiToS/log/*.log"))
+
+# ---------- pagina di controllo ----------
+ok("debug spento di partenza", nat("debug")["acceso"] is False)
+e = nat("debugAccendi", True); d = nat("debug"); ok("debug acceso", d.get("acceso"), str(e) + " " + str({k: v for k, v in d.items() if k != "pin"}))
+if d.get("acceso"):
+    ip, pin = d["indirizzo"].split("//")[1].split(":")[0], d["pin"]
+    adb("forward tcp:9444 tcp:8080")
+    def http(via, dati=None, cookie=""):
+        q = [f"{'POST' if dati is not None else 'GET'} {via} HTTP/1.1", "Host: x"] + ([f"Cookie: {cookie}"] if cookie else []) + ([f"Content-Length: {len(dati)}"] if dati is not None else [])
+        r = "\\r\\n".join(q) + "\\r\\n\\r\\n" + (dati or "")
+        return shell(f"printf '{r}' | toybox nc -w 6 {ip} 8080", bene=False)
+    ok("senza PIN niente dati", "403" in http("/stato").split("\n")[0] and "registro" not in http("/stato"))
+    r = http("/entra", "pin=" + pin); c = re.search(r"Set-Cookie: (s=[^;]+)", r)
+    ok("PIN giusto accettato", c, r[:80])
+    if c:
+        s = http("/stato", cookie=c[1]); ok("stato completo", '"auto"' in s and '"registro"' in s and "RAM libera" in s)
+        ok("rapporto scaricabile", "attachment" in http("/rapporto", cookie=c[1]))
+        ok("sola lettura", "405" in http("/stato", "x", c[1]).split("\n")[0])
+    for _ in range(5): http("/entra", "pin=000000" if pin != "000000" else "pin=111111")
+    ok("spento dopo 5 PIN sbagliati", attendi(lambda: nat("debug")["acceso"] is False, 10))
+
+# ---------- app davanti: tutto fermo ----------
+shell("am start -a android.settings.SETTINGS"); time.sleep(3)
+a = shell("dumpsys location | grep -c it.mitos.auto.*gps", bene=False)
+u1 = shell(f"cat /proc/$(pidof {P})/stat").split(); time.sleep(10); u2 = shell(f"cat /proc/$(pidof {P})/stat").split()
+cpu = (int(u2[13]) + int(u2[14]) - int(u1[13]) - int(u1[14])) / 10
+ok("con un'altra app davanti il processore resta fermo", cpu < 3, f"{cpu:.1f}% di un core"); foto("dietro")
+ok("ritorno davanti", avvia())
+
+# ---------- aggiornamento dei contenuti ----------
+prima = nat("info")["contenuti"]
+pubblica(prima + 1, 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A")
+js("MiToSNativo.controlla()")
+if MODERNO:
+    fatto = attendi(lambda: nat("info")["contenuti"] == prima + 1 and js("typeof S") == "object" and js("CONTENUTI_PROVA") == 1, 90)
+else:
+    attendi(lambda: "installati, conservata" in shell("cat /sdcard/MiToS/log/*.log"), 90); js("MiToSNativo.riavvia()"); time.sleep(4)
+    fatto = attendi(lambda: nat("info")["contenuti"] == prima + 1, 30); nat("pronta")
+i = nat("info"); ok("contenuti aggiornati e riavvio da solo", fatto and i["precedente"] == prima, f'{i["contenuti"]}, precedente {i["precedente"]}'); time.sleep(6)
+if MODERNO:
+    pubblica(prima + 2, 1, f"{APK}/contenuti-rotti.zip", f"{APK}/prova2.apk", "prova B")
+    js("MiToSNativo.controlla()")
+    ok("versione rotta: ritorno da solo", attendi(lambda: "torno alla precedente" in shell("cat /sdcard/MiToS/log/*.log") or "non risponde" in shell("cat /sdcard/MiToS/log/*.log"), 120))
+    ok("pagina di nuovo attiva", attendi(lambda: nat("info")["contenuti"] == prima + 1 and js("typeof S") == "object", 40), str(nat("info")["contenuti"]))
+
+# ---------- aggiornamento dell'app ----------
+pubblica(prima + 1, 2, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova C")
+shell(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); shell(f"am force-stop {P}"); avvia(); time.sleep(3)
+js("MiToSNativo.controlla()"); time.sleep(8); js("MiToSNativo.installaApp()")
+def tasto():
+    shell("uiautomator dump /sdcard/u.xml"); x = shell("cat /sdcard/u.xml")
+    m = re.search(r'text="(?:INSTALL|UPDATE|Install|Update)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    if m: a = list(map(int, m.groups())); shell(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); return True
+trovato = attendi(tasto, 60, 2); foto("installa")
+ok("app aggiornata con un solo tocco", trovato and attendi(lambda: "versionCode=2" in shell(f"dumpsys package {P} | grep versionCode"), 60), shell(f"dumpsys package {P} | grep versionCode"))
+ok("avvio dopo l'aggiornamento", avvia()); ok("mappe conservate", nat("mappe")["locali"], str(nat("mappe")["locali"]))
+
+# ---------- mappa da GitHub con ripresa ----------
+if not MODERNO:
+    js("window.II=null;window.nat=(e,d)=>{if(e==='indice')II=d};MiToSNativo.indiceMappe()")
+    m = attendi(lambda: js("II&&II.mappe?JSON.stringify(II.mappe.filter(m=>m.id==='veneto')[0]):''"), 40)
+    if m:
+        v = json.loads(m); nat("scaricaMappa", m)
+        ok("download avviato", attendi(lambda: nat("mappe")["parti"].get("veneto", 0) > 10e6, 90))
+        shell("input keyevent 3"); time.sleep(5)
+        dim = lambda: int(shell("stat -c %s /sdcard/MiToS/mappe/*.parte").split()[0])
+        a = dim(); time.sleep(5); b = dim(); ok("download fermo con un'altra app davanti", a == b, f"{a/1e6:.0f} MB")
+        avvia(); ok("download ripreso e verificato", attendi(lambda: any(x["file"] == v["file"] and x["byte"] == v["byte"] for x in nat("mappe")["locali"]), 600, 3), str(nat("mappe")["locali"]))
+        ok("vecchia versione tolta", len(nat("mappe")["locali"]) == 1)
+    else: ok("elenco mappe da GitHub", False)
+via = False
+sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
+ok("nessuna chiusura imprevista", not re.search(r"FATAL EXCEPTION[\s\S]{0,300}it\.mitos\.auto", open(f"{OUT}/{API}-logcat.txt", errors="ignore").read()) and "Chiusura imprevista" not in shell("cat /sdcard/MiToS/log/*.log"))
+print(f"\n{sum(esiti)} su {len(esiti)} superate")
+sys.exit(0 if all(esiti) else 1)

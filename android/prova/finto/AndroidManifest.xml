@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo per l'emulatore: imita il servizio dei segnali della radio. Non va installato sulla radio. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.syu.ms">
+    <application android:label="Finto com.syu.ms" android:hasCode="true">
+        <service android:name="app.ToolkitService" android:exported="true">
+            <intent-filter><action android:name="com.syu.ms.toolkit" /></intent-filter>
+        </service>
+        <receiver android:name="app.Cambia" android:exported="true" />
+    </application>
+</manifest>

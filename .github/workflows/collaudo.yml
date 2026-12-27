@@ -1,0 +1,82 @@
+name: Collaudo app
+# Compila e prova l'app su emulatore Android 8.1 (come la radio) e su una versione con WebView recente.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, collaudo]
+    paths: ["android/**", index.html, "assets/**", versione.json, .github/workflows/collaudo.yml]
+permissions:
+  contents: write
+concurrency: collaudo
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: APK di prova, chiave usa e getta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MITOS_CHIAVE: /tmp/prova.p12
+          MITOS_CHIAVE_PASSWORD: soloprova
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -keystore $MITOS_CHIAVE -storetype PKCS12 -alias mitos -keyalg RSA -keysize 2048 -validity 30 -storepass $MITOS_CHIAVE_PASSWORD -dname CN=prova 2>/dev/null
+          mkdir -p /tmp/t out && gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64*' -D /tmp/t && tar xzf /tmp/t/*.tar.gz -C /tmp/t pmtiles
+          for g in 0 1 2 3 4; do S=https://build.protomaps.com/$(date -u -d "-$g day" +%Y%m%d).pmtiles; curl -sfI $S >/dev/null && break; done
+          /tmp/t/pmtiles extract $S veneto-20200101.pmtiles --bbox=12.18,45.63,12.30,45.70 --maxzoom=15 2>&1 | tail -1
+          B=https://github.com/${{ github.repository }}/releases/download/prova
+          android/compila.sh n1.apk --mappa veneto-20200101.pmtiles --prova $B
+          android/compila.sh n2.apk --prova $B --nativo 2
+          android/prova/finto.sh n3.apk
+          android/firma.sh n1.apk out/prova1.apk; android/firma.sh n2.apk out/prova2.apk; android/firma.sh n3.apk out/finto.apk
+          N=$(jq .contenuti versione.json)
+          cp index.html /tmp/i.html
+          sed -i '0,/<script>/s//<script>window.CONTENUTI_PROVA=1;/' index.html && android/pacchetto.sh out/contenuti-buoni.zip $((N+1)) "prova A"
+          sed '0,/<script>/s//<script>rotto(((;/' /tmp/i.html > index.html && android/pacchetto.sh out/contenuti-rotti.zip $((N+2)) "prova B"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out, retention-days: 3 }
+  emulatore:
+    needs: compila
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, max-parallel: 1, matrix: { include: [ { api: 34, arch: x86_64 }, { api: 27, arch: x86 } ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install -q websocket-client
+      - name: Release di prova
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release view prova >/dev/null 2>&1 || gh release create prova --prerelease --title "Prove automatiche" --notes "File usati dal collaudo automatico. Non installare."
+      - name: Prova
+        uses: reactivecircus/android-emulator-runner@v2
+        env: { GH_TOKEN: "${{ github.token }}" }
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: ${{ matrix.api == 27 && 'default' || 'google_apis' }}
+          disk-size: 6000M
+          ram-size: ${{ matrix.api == 27 && '1024M' || '3072M' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash -c 'set -o pipefail; python3 -u android/prova/prova.py out esito ${{ matrix.api }} 2>&1 | tee esito-${{ matrix.api }}.txt'
+      - name: Esito su ramo
+        if: always()
+        run: |
+          mkdir -p esito && cp esito-*.txt esito/ 2>/dev/null || true
+          cd esito && git init -q -b ci-esito-${{ matrix.api }} && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Esito collaudo"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-esito-${{ matrix.api }}
+  pulizia:
+    needs: emulatore
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release delete prova -R ${{ github.repository }} --cleanup-tag -y || true

@@ -1,0 +1,290 @@
+package it.mitos.auto;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
+import java.util.HashMap;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Guscio: una WebView a schermo intero, i dati nativi e nient'altro. Con un'altra app davanti si ferma tutto. */
+public class MainActivity extends Activity implements Mappe.Eco {
+    static final String OSPITE = "mitos.invalid", PAGINA = "https://" + OSPITE + "/index.html";
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private WebView web;
+    private volatile boolean davanti;
+    private boolean caricata;
+    Contenuti contenuti;
+    Mappe mappe;
+    Auto auto;
+    Gps gps;
+    Aggiorna aggiorna;
+    Debug debug;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        contenuti = new Contenuti(this);
+        mappe = new Mappe(this, this);
+        aggiorna = new Aggiorna(this, contenuti, this);
+        gps = new Gps(this, this);
+        debug = new Debug(this::stato);
+        auto = new Auto(this, new Auto.Eco() {
+            public void segnale(String m, int c, int[] v) {
+                try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v))); } catch (Exception ignore) {}
+            }
+            public void collegato(boolean si) { try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
+        });
+        creaWeb();
+        if (manca()) requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        else mappe.primaCopia();
+    }
+
+    private boolean manca() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override public void onRequestPermissionsResult(int r, String[] p, int[] e) {
+        Registro.info("Sistema", "Permessi: posizione " + ok(Manifest.permission.ACCESS_FINE_LOCATION) + ", memoria " + ok(Manifest.permission.WRITE_EXTERNAL_STORAGE));
+        mappe.primaCopia();
+        if (davanti) gps.avvia();
+    }
+    private String ok(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED ? "sì" : "no"; }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private void creaWeb() {
+        contenuti.primaDelCarico();
+        caricata = false;
+        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.setLongClickable(false);
+        web.setOnLongClickListener(v -> true);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setTextZoom(100); // la radio ha i caratteri di sistema a 1,25
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true); // scelta di un file .pmtiles
+        s.setGeolocationEnabled(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportZoom(false);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.addJavascriptInterface(new Ponte(this), "MiToSNativo");
+        web.setWebViewClient(new Cliente());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage m) {
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Registro.riga("E", "Pagina", m.message() + " (" + m.lineNumber() + ")");
+                return true;
+            }
+        });
+        setContentView(web);
+        intero();
+        web.loadUrl(PAGINA);
+        if (contenuti.inProva()) h.postDelayed(scaduta, 40000);
+    }
+
+    /** Contenuti nuovi che non arrivano a dichiararsi pronti: si torna indietro senza aspettare il riavvio. */
+    private final Runnable scaduta = () -> {
+        if (!contenuti.inProva()) return;
+        if (!davanti) { h.postDelayed(this.scaduta2(), 40000); return; }
+        Registro.avviso("Aggiornamenti", "La versione nuova non risponde");
+        if (contenuti.indietro()) ricarica();
+    };
+    private Runnable scaduta2() { return scaduta; }
+
+    void ricarica() {
+        h.post(() -> {
+            h.removeCallbacks(scaduta);
+            WebView v = web;
+            creaWeb();
+            if (v != null) { v.stopLoading(); v.destroy(); }
+            if (davanti) web.onResume();
+        });
+    }
+
+    private void intero() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) intero(); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        davanti = true;
+        web.onResume();
+        web.resumeTimers();
+        auto.avvia();
+        gps.avvia();
+        evento("davanti", new JSONObject());
+    }
+
+    /** CarPlay o un'altra app davanti: pagina, GPS, segnali e rete fermi. */
+    @Override protected void onPause() {
+        evento("dietro", new JSONObject());
+        davanti = false;
+        gps.ferma();
+        auto.ferma();
+        web.onPause();
+        web.pauseTimers();
+        Registro.scarica();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        debug.ferma("chiusura");
+        if (web != null) { web.resumeTimers(); web.destroy(); web = null; }
+        super.onDestroy();
+    }
+
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("(function(){try{if(S.view==='home')return 'esci';hwBack();return ''}catch(e){return 'esci'}})()", r -> { if (r == null || r.contains("esci")) moveTaskToBack(true); });
+    }
+
+    @Override public void onTrimMemory(int l) {
+        super.onTrimMemory(l);
+        if (l >= TRIM_MEMORY_RUNNING_LOW && web != null) {
+            Registro.avviso("Prestazioni", "Memoria scarsa, livello " + l);
+            web.evaluateJavascript("window.nat&&nat('memoria',{})", null);
+        }
+    }
+
+    @Override public void evento(String nome, JSONObject d) {
+        final String js = "window.nat&&nat(" + JSONObject.quote(nome) + "," + d.toString().replace("\u2028", " ").replace("\u2029", " ") + ")";
+        h.post(() -> { if (web != null && davanti && caricata) web.evaluateJavascript(js, null); });
+    }
+    @Override public boolean davanti() { return davanti; }
+
+    boolean apri(String p) {
+        Intent i = getPackageManager().getLaunchIntentForPackage(p);
+        if (i == null) { Registro.avviso("App", "Non installata: " + p); return false; }
+        h.post(() -> { try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
+        return true;
+    }
+
+    JSONObject stato() {
+        JSONObject o = new JSONObject();
+        try {
+            ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+            ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+            android.os.Debug.MemoryInfo mia = new android.os.Debug.MemoryInfo();
+            android.os.Debug.getMemoryInfo(mia);
+            String motore = "?";
+            if (Build.VERSION.SDK_INT >= 26) { android.content.pm.PackageInfo w = WebView.getCurrentWebViewPackage(); if (w != null) motore = w.packageName + " " + w.versionName; }
+            o.put("sistema", new JSONObject()
+                .put("Versione", contenuti.nome()).put("Contenuti", contenuti.numeroAttuale()).put("App", Versioni.NATIVO_NOME)
+                .put("Android", Build.VERSION.RELEASE).put("Motore web", motore)
+                .put("RAM libera, MB", m.availMem / 1048576).put("RAM dichiarata, MB", m.totalMem / 1048576).put("Memoria scarsa", m.lowMemory ? "sì" : "no")
+                .put("RAM di MiToS, MB", mia.getTotalPss() / 1024)
+                .put("Spazio libero, MB", getFilesDir().getUsableSpace() / 1048576)
+                .put("Accesa da, minuti", android.os.SystemClock.elapsedRealtime() / 60000)
+                .put("GPS", gps.stato()).put("MiToS davanti", davanti ? "sì" : "no"));
+            o.put("nativo", Versioni.NATIVO).put("contenuti", contenuti.numeroAttuale()).put("nome", contenuti.nome())
+                .put("precedente", contenuti.haPrecedente() ? contenuti.numeroPrecedente() : 0).put("installare", aggiorna.puoInstallare());
+            o.put("auto", auto.tutto());
+            JSONArray l = mappe.locali();
+            o.put("mappe", l);
+        } catch (Exception e) { Registro.errore("Sistema", "Stato", e); }
+        return o;
+    }
+
+    private final class Cliente extends WebViewClient {
+        private final Map<String, String> testate = new HashMap<>();
+        { testate.put("Cache-Control", "no-store"); }
+
+        private WebResourceResponse risposta(int cod, String frase, String tipo, java.io.InputStream in) {
+            boolean testo = tipo.startsWith("text/") || tipo.endsWith("json") || tipo.endsWith("javascript");
+            return new WebResourceResponse(tipo, testo ? "utf-8" : null, cod, frase, testate, in);
+        }
+
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if (!OSPITE.equals(u.getHost())) {
+                if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) return risposta(403, "Forbidden", "text/plain", new ByteArrayInputStream(new byte[0]));
+                return null; // data: e blob:
+            }
+            String p = u.getPath() == null ? "" : u.getPath().replaceFirst("^/+", "");
+            try {
+                if (p.startsWith("mappe/")) {
+                    byte[] b = mappe.leggi(p.substring(6), Long.parseLong(u.getQueryParameter("da")), Integer.parseInt(u.getQueryParameter("n")));
+                    return risposta(200, "OK", "application/octet-stream", new ByteArrayInputStream(b));
+                }
+                if (p.isEmpty()) p = "index.html";
+                if (p.contains("..")) throw new FileNotFoundException(p);
+                return risposta(200, "OK", tipo(p), contenuti.apri(p));
+            } catch (Exception e) {
+                if (!p.equals("favicon.ico")) Registro.avviso("Sistema", "Non trovato: " + p);
+                return risposta(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0]));
+            }
+        }
+
+        private String tipo(String p) {
+            String e = p.substring(p.lastIndexOf('.') + 1);
+            switch (e) {
+                case "html": return "text/html";
+                case "js": return "text/javascript";
+                case "css": return "text/css";
+                case "json": return "application/json";
+                case "webp": return "image/webp";
+                case "png": return "image/png";
+                case "svg": return "image/svg+xml";
+                case "woff2": return "font/woff2";
+                default: return "application/octet-stream";
+            }
+        }
+
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if (OSPITE.equals(u.getHost()) && "https".equals(u.getScheme())) return false;
+            if (r.isForMainFrame() && ("https".equals(u.getScheme()) || "http".equals(u.getScheme()))) {
+                Intent i = new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                String f = "net.slions.fulguris.full.fdroid";
+                if (getPackageManager().getLaunchIntentForPackage(f) != null) i.setPackage(f);
+                try { startActivity(i); } catch (Exception e) { Registro.avviso("App", "Nessun browser per il collegamento"); }
+            }
+            return true;
+        }
+
+        @Override public void onPageFinished(WebView v, String url) {
+            if (v != web) return;
+            caricata = true;
+            Registro.info("Sistema", "Pagina caricata, contenuti " + contenuti.numeroAttuale());
+            if (davanti) evento("davanti", new JSONObject());
+        }
+
+        /** Con 1 GB di RAM Android può chiudere il motore web: si riparte invece di cadere. */
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            Registro.riga("E", "Sistema", d.didCrash() ? "Motore web caduto" : "Motore web chiuso per mancanza di memoria");
+            if (v == web) ricarica(); else v.destroy();
+            return true;
+        }
+    }
+}
