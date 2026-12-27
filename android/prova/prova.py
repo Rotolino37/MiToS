@@ -283,7 +283,8 @@ disco = (re.findall(r"disk:\S+", shell("sm list-disks", bene=False)) or [""])[0]
 if disco: shell(f"sm partition {disco} public", bene=False); time.sleep(8)
 vol = (re.findall(r"public:\S+ mounted (\S+)", shell("sm list-volumes public", bene=False)) or [""])[0]
 if vol:
-    shell(f"D=/mnt/media_rw/{vol}/MiToS/mappe; mkdir -p $D && cat /sdcard/MiToS/mappe/veneto-*.strade > $D/slovenia-20260101.strade; echo nonvalido > $D/croazia-20260101.pmtiles; sync")
+    d = f"/mnt/media_rw/{vol}/MiToS/mappe"
+    shell(f"mkdir -p {d} && cat /sdcard/MiToS/mappe/veneto-*.strade > {d}/slovenia-20260101.strade; echo nonvalido > {d}/croazia-20260101.pmtiles; sync")
     avvia(); nat("chiavetta")
     ok("mappe copiate dalla chiavetta", attendi(lambda: "slovenia-20260101.strade" in shell("ls /sdcard/MiToS/mappe"), 90), shell("ls /sdcard/MiToS/mappe").replace("\n", " "))
     time.sleep(5); ok("file non valido rifiutato", "croazia" not in shell("ls /sdcard/MiToS/mappe"))
