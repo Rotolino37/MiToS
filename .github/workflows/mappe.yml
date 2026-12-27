@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir -p /tmp/t && gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64*' -D /tmp/t
           tar xzf /tmp/t/*.tar.gz -C /tmp/t pmtiles
-          pip install -q pmtiles
+          pip install -q pmtiles shapely
       - name: Ritaglio
         run: |
           set -euo pipefail
@@ -40,9 +40,13 @@ jobs:
             /tmp/t/pmtiles verify "out/$n-$D.pmtiles"
           done
           ls -l out/*.pmtiles
-      - name: Nessuna postazione velox nel pacchetto svizzero
+      - name: Nessuna postazione velox in Svizzera
         run: |
-          for f in out/svizzera-*.pmtiles; do [ -e "$f" ] || continue; python3 mappe/controlla.py "$f"; done
+          set -euo pipefail
+          # il pacchetto svizzero e la fascia di confine di Italia Nord
+          for n in svizzera italia-nord; do f=out/$n-$DATA.pmtiles; [ -e "$f" ] || continue
+            python3 mappe/svizzera.py togli "$f" "$f.pulita" && mv "$f.pulita" "$f" && /tmp/t/pmtiles verify "$f"; done
+          for f in out/*.pmtiles; do python3 mappe/svizzera.py verifica "$f"; done
       - name: Pubblicazione
         run: |
           set -euo pipefail
@@ -55,5 +59,5 @@ jobs:
           gh release upload mappe out/mappe.json -R $R --clobber
           jq -r '.mappe[].file' out/mappe.json > tieni.txt
           gh release view mappe -R $R --json assets -q '.assets[].name' | grep '\.pmtiles$' | grep -vxFf tieni.txt | while read -r v; do gh release delete-asset mappe "$v" -R $R -y; done || true
-          printf 'Mappe vettoriali per MiToS, formato PMTiles, ritagliate sui confini.\n\nDati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, licenza ODbL. Tessere [Protomaps](https://protomaps.com). Confini: ISTAT tramite openpolis (CC BY 4.0), Natural Earth.\n\nNessun pacchetto contiene postazioni di controllo della velocità.\n\nAggiornate con i dati del %s.\n' "$DATA" > note.md
+          printf 'Mappe vettoriali per MiToS, formato PMTiles, ritagliate sui confini.\n\nDati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, licenza ODbL. Tessere [Protomaps](https://protomaps.com). Confini: ISTAT tramite openpolis (CC BY 4.0), Natural Earth.\n\nLe postazioni di controllo della velocità in territorio svizzero sono state rimosse.\n\nAggiornate con i dati del %s.\n' "$DATA" > note.md
           gh release edit mappe -R $R --latest=false --notes-file note.md
