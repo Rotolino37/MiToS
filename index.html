@@ -966,8 +966,8 @@ function natSig(m,c,val){const n=val&&val.length?val[0]:0;SIG[m+'.'+c]=val;if(m=
 function natTutti(){const s=nj('segnali');if(s)for(const k in s.valori){const[m,c]=k.split('.');natSig(m,+c,s.valori[k])}}
 const natRef=k=>{if(S.view!=='set'||sec!==k||natQ)return;natQ=setTimeout(()=>{natQ=0;if(S.view==='set'&&sec===k)setPane()},900)};
 /* riavvio da solo: da fermo, senza chiamate né percorso attivo */
-let natR=0;function natRiavvia(){clearTimeout(natR);if(UPS.stato!=='pronto')return;if(speed>5||active||S.view==='nav'||!$('#call').hidden)return natR=setTimeout(natRiavvia,5000);flash('MiToS aggiornato: riavvio',1500);natR=setTimeout(()=>NT.riavvia(),1300)}
-window.nat=(ev,d)=>{if(!NAT)return;if(ev==='gps')gpsIn(d);else if(ev==='auto'){natSig(d.m,d.c,d.v);natRef('can')}else if(ev==='collegato')natRef('can');else if(ev==='casa'){aS=null;if(S.view!=='home')go('home')}else if(ev==='davanti'){natTutti();GP.t=GP.t?performance.now()-3000:0}
+let natR=0,natDav=0;function natRiavvia(){clearTimeout(natR);if(UPS.stato!=='pronto')return;/* appena tornati davanti la velocità non è ancora nota */if(performance.now()-natDav<20000||speed>5||active||S.view==='nav'||!$('#call').hidden)return natR=setTimeout(natRiavvia,5000);flash('MiToS aggiornato: riavvio',1500);natR=setTimeout(()=>NT.riavvia(),1300)}
+window.nat=(ev,d)=>{if(!NAT)return;if(ev==='gps')gpsIn(d);else if(ev==='auto'){natSig(d.m,d.c,d.v);natRef('can')}else if(ev==='collegato')natRef('can');else if(ev==='casa'){aS=null;if(S.view!=='home')go('home')}else if(ev==='davanti'){natDav=performance.now();natTutti();GP.t=GP.t?performance.now()-3000:0}
  else if(ev==='memoria'){if(S.view!=='nav')mapFree()}
  else if(ev==='indice'){MIX=d.errore?{mappe:MIX&&MIX.mappe||[],errore:d.errore}:d;natRef('maps')}
  else if(ev==='mappe'){if(S.view==='nav')natMaps();natRef('maps')}

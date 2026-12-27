@@ -147,8 +147,11 @@ public class MainActivity extends Activity implements Mappe.Eco {
         auto.avvia();
         gps.avvia();
         evento("davanti", new JSONObject());
-        if (casa) { casa = false; evento("casa", new JSONObject()); }
+        aCasa();
     }
+
+    /** Se la pagina sta ancora caricando, si aspetta che sia pronta. */
+    private void aCasa() { if (casa && caricata) { casa = false; evento("casa", new JSONObject()); } }
 
     /** Tasto Home, di Android o della radio. */
     @Override protected void onNewIntent(Intent i) {
@@ -310,7 +313,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
             caricata = true;
             h.postDelayed(() -> { getWindow().setBackgroundDrawableResource(android.R.color.black); if (web != null) web.setBackgroundColor(Color.BLACK); }, 1500);
             Registro.info("Sistema", "Pagina caricata, contenuti " + contenuti.numeroAttuale());
-            if (davanti) evento("davanti", new JSONObject());
+            if (davanti) { evento("davanti", new JSONObject()); aCasa(); }
         }
 
         /** Con 1 GB di RAM Android può chiudere il motore web: si riparte invece di cadere. */
