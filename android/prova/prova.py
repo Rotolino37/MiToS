@@ -294,23 +294,28 @@ if tutte:
     print("memoria:", re.sub(r"\s+", " ", " ".join(re.findall(r"(?:Native Heap|Dalvik Heap|TOTAL)\s+\d+.*", shell(f"dumpsys meminfo {P}"))[:3])))
 # chiavetta finta: un disco virtuale di Android
 avvia(); adb("root", bene=False); time.sleep(4); adb("wait-for-device")
-shell("sm set-virtual-disk true", bene=False)
-# il disco nuovo fa ripartire tutte le memorie: si aspetta che tornino
-disco = attendi(lambda: re.findall(r"disk:\S+", shell("sm list-disks", bene=False)), 60, 2)
-attendi(lambda: "emulated" in shell("sm list-volumes all | grep mounted", bene=False), 60, 2)
-if disco: print(shell(f"sm partition {disco[0]} public", t=90, bene=False))
-time.sleep(5)
-for x in re.findall(r"(public:\S+) unmounted", shell("sm list-volumes all", bene=False)): print(x, shell(f"sm mount {x}", t=60, bene=False))
-vol = (attendi(lambda: re.findall(r"public:\S+ mounted (\S+)", shell("sm list-volumes public", bene=False)), 60, 2) or [""])[0]
-attendi(lambda: "MiToS" in shell("ls /sdcard", bene=False), 60, 2)
-if vol:
-    d = f"/mnt/media_rw/{vol}/MiToS/mappe"
-    shell(f"mkdir -p {d} && cat /sdcard/MiToS/mappe/veneto-*.strade > {d}/slovenia-20260101.strade; echo nonvalido > {d}/croazia-20260101.pmtiles; sync")
+if MODERNO:
+    shell("sm set-virtual-disk true", bene=False)
+    # il disco nuovo fa ripartire tutte le memorie: si aspetta che tornino
+    disco = attendi(lambda: re.findall(r"disk:\S+", shell("sm list-disks", bene=False)), 60, 2)
+    attendi(lambda: "emulated" in shell("sm list-volumes all | grep mounted", bene=False), 60, 2)
+    if disco: print(shell(f"sm partition {disco[0]} public", t=90, bene=False))
+    vol = (attendi(lambda: re.findall(r"public:\S+ mounted (\S+)", shell("sm list-volumes public", bene=False)), 60, 2) or [""])[0]
+    attendi(lambda: "MiToS" in shell("ls /sdcard", bene=False), 60, 2)
+    dove = [f"/mnt/media_rw/{vol}"] if vol else []
+else:
+    # come sulla radio: la chiavetta è la cartella /storage/USB0
+    shell("setenforce 0", bene=False); shell("rm -f /sdcard/MiToS/mappe/slovenia-*", bene=False)
+    dove = [f"/mnt/runtime/{x}/USB0" for x in ("default", "read", "write")]
+if dove:
+    for d in dove:
+        d += "/MiToS/mappe"
+        shell(f"mkdir -p {d} && head -c {80000000 if MODERNO else 3000000} $(ls /sdcard/MiToS/mappe/veneto-*.strade | head -1) > {d}/slovenia-20260101.strade; echo nonvalido > {d}/croazia-20260101.pmtiles; chmod -R 755 {d[:-12]}; sync")
     avvia(); nat("chiavetta")
-    ok("mappe copiate dalla chiavetta", attendi(lambda: "slovenia-20260101.strade" in shell("ls /sdcard/MiToS/mappe"), 90), shell("ls /sdcard/MiToS/mappe").replace("\n", " "))
-    time.sleep(5); ok("file non valido rifiutato", "croazia" not in shell("ls /sdcard/MiToS/mappe"))
-    shell("sm set-virtual-disk false", bene=False)
-else: print("--      chiavetta finta non disponibile", disco, shell("sm list-volumes all", bene=False)[:200])
+    ok("mappe copiate dalla chiavetta", attendi(lambda: "slovenia-20260101.strade" in shell("ls /sdcard/MiToS/mappe").split(), 90), shell("ls /sdcard/MiToS/mappe").replace("\n", " "))
+    time.sleep(5); ok("file non valido rifiutato", "croazia-20260101" not in shell("ls /sdcard/MiToS/mappe"))
+    if MODERNO: shell("sm set-virtual-disk false", bene=False)
+else: print("--      chiavetta finta non disponibile", shell("sm list-volumes all", bene=False)[:200])
 via = False
 sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
 ok("nessuna chiusura imprevista", not re.search(r"FATAL EXCEPTION[\s\S]{0,300}it\.mitos\.auto", open(f"{OUT}/{API}-logcat.txt", errors="ignore").read()) and "Chiusura imprevista" not in shell("cat /sdcard/MiToS/log/*.log"))
