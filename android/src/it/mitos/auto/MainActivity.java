@@ -37,7 +37,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     private static MainActivity viva;
     private WebView web;
     private volatile boolean davanti;
-    private boolean caricata, casa, ripresa;
+    private boolean caricata, casa, ripresa, doppia;
     Contenuti contenuti;
     Mappe mappe;
     Auto auto;
@@ -52,7 +52,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (altra != null && !altra.isFinishing()) {
             if (predefinito() && !getIntent().hasCategory(Intent.CATEGORY_HOME)) {
                 startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClass(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                finishAndRemoveTask();
+                // si chiude in onStop, a MiToS già davanti: prima, Android 8.1 tornerebbe all'app precedente
+                doppia = true;
+                h.postDelayed(this::finishAndRemoveTask, 4000);
                 return;
             }
             altra.finishAndRemoveTask();
@@ -152,6 +154,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
 
     @Override protected void onResume() {
         super.onResume();
+        if (doppia) return;
         davanti = true;
         if (web == null) creaWeb();
         web.onResume();
@@ -193,7 +196,13 @@ public class MainActivity extends Activity implements Mappe.Eco {
     }
 
     /** CarPlay o un'altra app davanti: pagina, GPS, segnali e rete fermi. */
+    @Override protected void onStop() {
+        super.onStop();
+        if (doppia) finishAndRemoveTask();
+    }
+
     @Override protected void onPause() {
+        if (doppia) { super.onPause(); return; }
         evento("dietro", new JSONObject());
         davanti = false;
         gps.ferma();
