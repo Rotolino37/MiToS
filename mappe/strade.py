@@ -67,9 +67,12 @@ def limite(t):
 
 
 # le relazioni complete si portano dietro strade lontane: si tiene il riquadro dell'area, con un margine
-fa = os.path.join(QUI, "aree", AREA + ".geojson")
-if os.path.exists(fa):
-    g = json.load(open(fa)); RX = shapely.union_all([shapely.from_geojson(json.dumps(f.get("geometry", f))) for f in g.get("features", [g])]).buffer(.05).bounds
+def riquadro(fa):
+    g = json.load(open(fa)); return shapely.union_all([shapely.from_geojson(json.dumps(f.get("geometry", f))) for f in g.get("features", [g])]).buffer(.05).bounds
+
+
+fa = [os.path.join(QUI, "aree", x) for x in os.listdir(os.path.join(QUI, "aree")) if x.endswith(".geojson") and (RETE or x == AREA + ".geojson")]
+if fa: RX = np.array([riquadro(x) for x in fa]); RX = (*RX[:, :2].min(0), *RX[:, 2:].max(0))
 else: RX = (-180, -90, 180, 90)
 
 
@@ -108,6 +111,7 @@ for w in osmium.FileProcessor(PBF, NODE | WAY).with_locations().with_filter(osmi
     verso = 1 if ow in ("yes", "1", "true") else -1 if ow == "-1" else 0 if ow in ("no", "reversible") else 1 if segni & ROTONDA or cl == 0 else 0
     p = [(n.ref, n.lon, n.lat) for n in w.nodes if n.location.valid()]
     if len(p) < 2 or not (dentro(*p[0][1:]) or dentro(*p[-1][1:])): continue
+    if segni & TRAGHETTO and not (dentro(*p[0][1:]) and dentro(*p[-1][1:])): continue  # linee verso altri paesi
     des = "; ".join(x for x in (t.get("destination:ref"), t.get("destination")) if x) if segni & SVINCOLO or cl < 2 else ""
     a = len(idn)
     for q in p: idn.append(q[0]); lon.append(q[1]); lat.append(q[2])
@@ -275,6 +279,33 @@ for iv, (wid, cl, segni, verso, lim, nome, ref, des, a, b) in enumerate(vie):
         SA.append(na); SB.append(nb); SG.append(g0 // 2); SN.append(inome); SAT.append((cl, segni, lim)); SVIA.append(iv); SVERSO.append(verso)
         di_via[wid].append(len(SA) - 1)
         m = (i + j) // 2; mezzi.append((xs[m], ys[m]) if j - i > 1 else ((xs[i] + xs[j]) / 2, (ys[i] + ys[j]) / 2))
+# traghetti: gli imbarchi spesso non toccano le strade tenute (piazzali chiusi, strade minori). Si collegano alla strada più vicina
+def collega():
+    fer = [i for i, x in enumerate(SAT) if x[1] & TRAGHETTO]; ter = np.array([not x[1] & TRAGHETTO for x in SAT])
+    if not fer or not ter.any(): return
+    a, b, v = np.array(SA), np.array(SB), np.array(SVERSO); f1, f2 = ter & (v >= 0), ter & (v <= 0); n = len(NX)
+    r, d = np.concatenate([a[f1], b[f2]]), np.concatenate([b[f1], a[f2]])
+    _, et = connected_components(coo_matrix((np.ones(len(r), np.int8), (r, d)), shape=(n, n)), directed=True, connection="strong")
+    q = np.bincount(et)[et]; grande = np.zeros(n, bool); cl = np.array([x[0] for x in SAT])
+    for i in (a, b): grande[i[ter & (cl <= 2)]] = True
+    ok = np.flatnonzero(q >= 5); x, y = np.array(NX, float), np.array(NY, float)
+    if not len(ok): return
+    fattore = np.where(q >= 300, 1, np.where(q >= 30, 1.5, 3))[ok] * np.where(grande[ok] | (not RETE), 1, 2)
+    grado = defaultdict(int); fatti = 0
+    for i in fer: grado[SA[i]] += 1; grado[SB[i]] += 1
+    for k, g in grado.items():
+        if q[k] >= 5: continue
+        mu = MU * math.cos(math.atan(math.sinh(math.pi * (1 - 2 * y[k] / MONDO))))
+        l = np.hypot(x[ok] - x[k], y[ok] - y[k]) * mu; l[l > (600 if g > 1 else 3000)] = 1e12
+        j = int(np.argmin(l * fattore))
+        if l[j] > 1e9: continue
+        z = int(ok[j])
+        SA.append(k); SB.append(z); SG.append(len(geo) // 2); SN.append(0); SL.append(max(1, round(l[j] * 10)))
+        SAT.append((2 if RETE else 5, 0, 30)); SVIA.append(-1); SVERSO.append(0); mezzi.append(((x[k] + x[z]) / 2, (y[k] + y[z]) / 2)); fatti += 1
+    dico(len(fer), "tratti di traghetto,", fatti, "imbarchi collegati")
+
+
+collega()
 M, N = len(SA), len(NX)
 SG.append(len(geo) // 2)
 dico(M, "tratti,", N, "incroci,", len(geo) // 2, "punti di forma,", len(nomi), "nomi")
@@ -334,7 +365,7 @@ DIV = np.array(sorted(DIV), np.int64).reshape(-1, 3)
 dico(len(DIV), "divieti di svolta")
 
 # griglia
-CELLA = 2048
+CELLA = 8192 if RETE else 2048
 NX, NY = np.array(NX, np.int64), np.array(NY, np.int64); GEO = np.array(geo, np.int64).reshape(-1, 2)
 gx0, gy0 = int(NX.min()) - 4 * CELLA, int(NY.min()) - 4 * CELLA
 gw, gh = int((NX.max() + 4 * CELLA - gx0) // CELLA + 1), int((NY.max() + 4 * CELLA - gy0) // CELLA + 1)
@@ -367,6 +398,7 @@ def comune(x, y):
 gruppi = defaultdict(list)
 cm = comune(mlon, mlat)
 for i in range(M):
+    if SVIA[i] < 0: continue
     n = vie[SVIA[i]][5] or (vie[SVIA[i]][6] if SAT[i][0] < 5 else "")
     if n: gruppi[(n, cm[i])].append((mezzi[i][0], mezzi[i][1], SL[i]))
 if sole_nome:

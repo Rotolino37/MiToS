@@ -91,7 +91,7 @@ final class Strade {
     private static int classe(int a) { return a & 15; }
     private static int segni(int a) { return a >> 4 & 511; }
     private static int limite(int a) { return a >> 13 & 255; }
-    private static int vel(int a) { return a >> 21 & 255; }
+    private static int vel(int a) { return (segni(a) & TRAGHETTO) != 0 ? 28 : a >> 21 & 255; }
     private static boolean stimato(int a) { return (a >> 29 & 1) == 1; }
     /** Arco = tratto * 2 + verso; verso 1 dal primo nodo al secondo. */
     private static boolean aperto(int a, int verso) { return (verso == 1 ? a >> 30 & 1 : a >>> 31) == 0; }
@@ -134,6 +134,10 @@ final class Strade {
     static final class Aggancio { int tratto = -1; double t, x, y, dist = 1e18, punti = 1e18; int arco = -1; double rotta; }
 
     /** rotta in gradi da nord oppure -1. Tiene conto del senso di marcia, dei sensi unici e della strada di prima. */
+    /** Tratti da cui non si esce o dove non si arriva, scoperti cercando: si riparte dalla strada accanto. */
+    private Set<Integer> salta, vicolo;
+    private boolean vicoloInizio;
+
     private Aggancio aggancia(double x, double y, double rotta, double raggioM, boolean arrivo) {
         double mu = metri(y), raggio = raggioM / mu;
         int cx = (int) Math.floor((x - gx) / cella), cy = (int) Math.floor((y - gy) / cella);
@@ -148,7 +152,7 @@ final class Strade {
                 int z = b * gw + a;
                 for (int i = celle.get(z), f = celle.get(z + 1); i < f; i++) {
                     int s = inCella.get(i);
-                    if (!visti.add(s)) continue;
+                    if (!visti.add(s) || arrivo && salta != null && salta.contains(s)) continue;
                     int at = at(s), sg = segni(at);
                     if ((sg & TRAGHETTO) != 0 || arrivo && (sg & ISOLATO) != 0) continue;
                     prova(s, at, x, y, rotta, mu, raggio, arrivo, m);
@@ -342,7 +346,7 @@ final class Strade {
         }
     }
 
-    static final class Scelte { boolean breve, noPedaggi, noAutostrade, noTraghetti; Set<Integer> evita; }
+    static final class Scelte { boolean breve, noPedaggi, noAutostrade, noTraghetti; Set<Integer> evita, tieni; }
     /** Quanti archi ha guardato l'ultima ricerca: solo per le prove. */
     int guardati;
 
@@ -353,6 +357,7 @@ final class Strade {
         if (q.noPedaggi && (sg & PEDAGGIO) != 0 || q.noAutostrade && classe(at) == 0) w = w * 12 + 1200;
         if ((sg & TRAGHETTO) != 0) w = q.noTraghetti ? w * 20 + 60000 : w + 9000;
         if (q.evita != null && q.evita.contains(s)) w *= 1.55;
+        if (q.tieni != null && !q.tieni.contains(s)) w *= 1.6;
         return Math.max(1, (int) Math.round(w));
     }
 
@@ -395,7 +400,7 @@ final class Strade {
             double h = Double.NaN;
             for (int i = i0; i < i1; i++) {
                 int t = tocca.get(i), f = av ? t : t ^ 1, sf = f >> 1, af = at(sf);
-                if (!aperto(af, f & 1) || classe(af) > max) continue;
+                if (!aperto(af, f & 1) || classe(af) > max && (segni(af) & TRAGHETTO) == 0) continue;
                 int g = av ? svolta(e, f, n, grado, q.breve) : svolta(f, e, n, grado, q.breve);
                 if (g < 0) continue;
                 int pl = lui.posto(f);
@@ -408,7 +413,12 @@ final class Strade {
                 m.metti(c + (av ? h : -h), f);
             }
         }
-        if (meglio == Long.MAX_VALUE) return null;
+        if (meglio == Long.MAX_VALUE) {
+            vicoloInizio = mt.n == 0;
+            Tavola t = vicoloInizio ? T : B;
+            if (t.n < 3000) { vicolo = new HashSet<>(); for (int k : t.chiave) if (k >= 0) vicolo.add(k >> 1); }
+            return null;
+        }
         if (unico >= 0) return new int[]{unico};
         int[] r = new int[1024];
         int n = 0;
@@ -447,7 +457,20 @@ final class Strade {
             if (s.tratto < 0 || d.tratto < 0) return null;
             double ro = k == 0 ? rotta : r.ultimaRotta;
             int[] p = trova(s, d, ro, q, true);
-            if (p == null) p = trova(s, d, ro, q, false);
+            if (p == null) {
+                Set<Integer> si = new HashSet<>(), di = new HashSet<>();
+                for (int giri = 0; giri < 8; giri++) {
+                    vicolo = null;
+                    p = trova(s, d, ro, q, false);
+                    if (p != null || vicolo == null) break;
+                    Set<Integer> x = vicoloInizio ? si : di;
+                    x.addAll(vicolo);
+                    salta = x;
+                    try { if (vicoloInizio) s = aggancia(tappe[k], tappe[k + 1], ro, raggio, true); else d = aggancia(tappe[k + 2], tappe[k + 3], -1, raggio, true); }
+                    finally { salta = null; }
+                    if (s.tratto < 0 || d.tratto < 0) return null;
+                }
+            }
             if (p == null) return null;
             r.tappa(s, d, p, k + 4 >= tappe.length ? chiusura : "via");
         }

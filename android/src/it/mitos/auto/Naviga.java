@@ -121,7 +121,9 @@ final class Naviga {
             if (s != null) { Strade.Giro g = s.giro(t, rotta, q, 4000, fine); if (g != null) qui.add(Collections.singletonList(g)); }
             else for (Strade.Giro base : rete.giri(t, rotta, q, solo || tratte > 1, 25000, null)) {
                 List<Strade.Giro> l = unisci(t, rotta, q, base, fine);
-                if (l != null) qui.add(l);
+                boolean doppio = l == null;
+                for (List<Strade.Giro> v : qui) if (l != null && Math.abs(somma(v, false) - somma(l, false)) < somma(v, false) * .01 && Math.abs(somma(v, true) - somma(l, true)) < somma(v, true) * .01) doppio = true;
+                if (!doppio) qui.add(l);
             }
             if (qui.isEmpty()) return "[]";
             if (k == 0) for (List<Strade.Giro> l : qui) proposte.add(new ArrayList<>(l));
@@ -138,6 +140,8 @@ final class Naviga {
         return o.append("]").toString();
     }
 
+    private static double somma(List<Strade.Giro> l, boolean tempo) { double x = 0; for (Strade.Giro g : l) x += tempo ? g.secondi : g.metri; return x; }
+
     private List<Strade.Giro> unisci(double[] t, double rotta, Strade.Scelte q, Strade.Giro base, String fine) {
         List<Strade.Giro> l = new ArrayList<>();
         Strade da = scegli(t[0], t[1]), a = scegli(t[2], t[3]);
@@ -145,7 +149,9 @@ final class Naviga {
         double[] x = base.a(primo), y = base.a(base.metri - ultimo);
         Strade.Giro g = da == null ? null : da.giro(new double[]{t[0], t[1], x[0], x[1]}, rotta, q, 4000, "");
         if (g != null) l.add(g);
+        q.tieni = base.usati; // il pezzo in mezzo resta quello della proposta
         Strade.Giro m = rete.giro(new double[]{g == null ? t[0] : x[0], g == null ? t[1] : x[1], a == null ? t[2] : y[0], a == null ? t[3] : y[1]}, g == null ? rotta : x[2], q, 25000, a == null ? fine : "");
+        q.tieni = null;
         if (m == null) return null;
         m.modo = base.modo;
         l.add(m);
