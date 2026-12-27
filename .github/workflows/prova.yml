@@ -7,15 +7,16 @@ permissions:
 jobs:
   prova:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Raccolta
+      - name: Dimensioni
         run: |
-          mkdir -p /tmp/e && cd /tmp/e
-          { date; ls $ANDROID_HOME; ls $ANDROID_HOME/build-tools $ANDROID_HOME/platforms; java -version 2>&1; gradle --version; df -h /; } > ambiente.txt 2>&1 || true
-          for g in 0 1 2 3; do u=https://build.protomaps.com/$(date -u -d "-$g day" +%Y%m%d).pmtiles; echo "$u $(curl -sI -o /dev/null -w '%{http_code}' $u)"; done > protomaps.txt
-          cp $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)lib/apksigner.jar .
+          mkdir -p /tmp/e
+          curl -sL "$(curl -s https://api.github.com/repos/protomaps/go-pmtiles/releases/latest -H "Authorization: Bearer ${{ github.token }}" | jq -r '.assets[].browser_download_url' | grep -i 'linux_x86_64')" | tar xz -C /tmp pmtiles
+          SRC=https://build.protomaps.com/$(date -u -d '-1 day' +%Y%m%d).pmtiles
+          for a in mappe/aree/*.geojson; do for z in 14 15; do n=$(basename $a .geojson); echo "== $n z$z"; /tmp/pmtiles extract $SRC /tmp/$n.pmtiles --region=$a --maxzoom=$z --dry-run 2>&1 | tail -4; done; done > /tmp/e/dimensioni.txt
+          /tmp/pmtiles extract $SRC /tmp/e/treviso.pmtiles --bbox=12.18,45.63,12.30,45.70 --maxzoom=15 2>&1 | tail -3 >> /tmp/e/dimensioni.txt
       - name: Esito su ramo
         run: |
           cd /tmp/e && git init -q -b ci-esito && git add -A
