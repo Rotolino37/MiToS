@@ -79,9 +79,12 @@ public class MainActivity extends Activity implements Mappe.Eco {
         naviga = new Naviga(this, this::grezzo);
         naviga.aggiorna();
         radio = new Radio(this);
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+        f.addDataScheme("file");
+        registerReceiver(memorie, f);
         creaWeb();
         if (manca()) requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
-        else mappe.primaCopia();
+        else { mappe.primaCopia(); mappe.chiavetta(); }
     }
 
     private boolean manca() {
@@ -93,6 +96,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         Registro.info("Sistema", "Permessi: posizione " + ok(Manifest.permission.ACCESS_FINE_LOCATION) + ", memoria " + ok(Manifest.permission.WRITE_EXTERNAL_STORAGE));
         mappe.primaCopia();
         naviga.aggiorna();
+        mappe.chiavetta();
         if (davanti) gps.avvia();
     }
     private String ok(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED ? "sì" : "no"; }
@@ -205,6 +209,11 @@ public class MainActivity extends Activity implements Mappe.Eco {
         return true;
     }
 
+    /** Chiavetta con le mappe: la copia parte da sola. */
+    private final android.content.BroadcastReceiver memorie = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { h.postDelayed(() -> mappe.chiavetta(), 2000); }
+    };
+
     /** Con MiToS davanti le chiamate si vedono qui: a com.syu.ms si chiede di non aprire la sua schermata. */
     void chiamate(boolean si) { h.post(() -> { chiamateNostre = si; if (davanti) barraVecchia(!si); }); }
     private void barraVecchia(boolean si) {
@@ -235,6 +244,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (viva == this) viva = null;
         if (debug == null) { super.onDestroy(); return; } // copia mai nata
         debug.ferma("chiusura");
+        try { unregisterReceiver(memorie); } catch (Exception ignore) {}
         radio.chiudi();
         if (web != null) { web.resumeTimers(); web.destroy(); web = null; }
         super.onDestroy();

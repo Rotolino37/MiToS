@@ -19,6 +19,7 @@ final class Ponte {
     @JavascriptInterface public String mappe() { return a.mappe.stato().toString(); }
     @JavascriptInterface public void indiceMappe() { a.mappe.indice(); }
     @JavascriptInterface public void scaricaMappa(String json) { a.mappe.scarica(json); }
+    @JavascriptInterface public void chiavetta() { a.mappe.chiavetta(); }
     @JavascriptInterface public void pausaMappa(String id) { a.mappe.pausa(id); }
     @JavascriptInterface public void eliminaMappa(String id) { a.mappe.elimina(id); }
 

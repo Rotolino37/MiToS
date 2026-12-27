@@ -25,3 +25,18 @@ jobs:
           Mappa-Locale
           Get-ChildItem $DATI | Format-Table Name,Length
           if(-not (Get-ChildItem $DATI -Filter 'veneto-*.pmtiles')){ exit 1 }
+      - name: Mappe su chiavetta
+        shell: powershell
+        run: |
+          $env:MITOS_SOLO_CONTROLLO='1'
+          $o = cmd /c "strumenti\mappe_su_chiavetta.bat < nul"; $o
+          if(-not ($o -match 'Script leggibile')){ exit 1 }
+          $t=Get-Content -LiteralPath strumenti\mappe_su_chiavetta.bat -Raw
+          . ([scriptblock]::Create($t.Substring($t.LastIndexOf('#INIZIO#'))))
+          $l=@(Elenco ((Leggi-Indice)|ConvertFrom-Json)); $l | ForEach-Object { '{0,-34} {1,8:N0} MB {2}' -f $_.nome,($_.f.byte/1e6),$_.f.file }
+          $x=$l | Sort-Object {$_.f.byte} | Select-Object -First 1
+          $d=Join-Path $env:TEMP 'chiavetta'; New-Item -ItemType Directory -Force $d | Out-Null
+          if((Prendi $x.f $d) -ne 'fatto'){ exit 1 }; if((Prendi $x.f $d) -ne 'gia presente'){ exit 1 }
+          # ripresa di un file a meta
+          $f=Join-Path $d $x.f.file; $b=New-Object byte[] 1000000; $s=[IO.File]::OpenRead($f); [void]$s.Read($b,0,1000000); $s.Close(); Remove-Item $f; [IO.File]::WriteAllBytes("$f.parte",$b)
+          if((Prendi $x.f $d) -ne 'fatto'){ exit 1 }; 'Ripresa riuscita'

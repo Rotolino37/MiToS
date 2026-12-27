@@ -2,13 +2,17 @@ package it.mitos.auto;
 
 import android.content.Context;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -113,9 +117,123 @@ final class Mappe {
             File[] l = cartella().listFiles();
             if (l != null) for (File f : l) if (f.getName().endsWith(".pmtiles.parte")) parti.put(area(f.getName()), f.length());
             synchronized (coda) { o.put("coda", new JSONArray(coda)); }
-            o.put("locali", locali()).put("parti", parti).put("liberi", cartella().getUsableSpace()).put("copia", copia);
+            o.put("locali", locali()).put("parti", parti).put("liberi", cartella().getUsableSpace()).put("copia", copia).put("rete", rete());
         } catch (Exception ignore) {}
         return o;
+    }
+
+    private String rete() {
+        String[] l = cartella().list();
+        if (l != null) for (String x : l) if (stradeValide(x) && area(x).equals("rete")) return x;
+        return "";
+    }
+
+    // ------------------------------------------------------------ chiavetta
+    private volatile boolean chiavetta;
+
+    /** Cerca la cartella MiToS/mappe sulle memorie esterne e copia quello che manca. Si può togliere la chiavetta e riprendere dopo. */
+    void chiavetta() {
+        if (chiavetta) return;
+        chiavetta = true;
+        lavoro.execute(() -> {
+            try {
+                for (File v : volumi()) for (String c : new String[]{"MiToS/mappe", "mappe", ""}) {
+                    File d = c.isEmpty() ? v : new File(v, c);
+                    File[] l = d.listFiles();
+                    if (l == null) continue;
+                    JSONObject impronte = impronte(d);
+                    List<File> nuovi = new ArrayList<>();
+                    // prima le strade, poi le mappe dalla più piccola
+                    for (File f : l) if ((nomeValido(f.getName()) || stradeValide(f.getName())) && manca(f)) nuovi.add(f);
+                    Collections.sort(nuovi, (a, b) -> stradeValide(a.getName()) != stradeValide(b.getName()) ? stradeValide(a.getName()) ? -1 : 1 : Long.compare(a.length(), b.length()));
+                    if (nuovi.isEmpty()) continue;
+                    Registro.info("Mappe", "Chiavetta: " + nuovi.size() + " file da copiare");
+                    int fatti = 0;
+                    for (File f : nuovi) {
+                        try { eco.evento("chiavetta", new JSONObject().put("n", ++fatti).put("di", nuovi.size()).put("id", area(f.getName()))); } catch (Exception ignore) {}
+                        daChiavetta(f, impronte.optString(f.getName(), ""));
+                        cambio();
+                    }
+                    Registro.info("Mappe", "Chiavetta: copia finita");
+                    try { eco.evento("chiavetta", new JSONObject().put("fine", true)); } catch (Exception ignore) {}
+                    return;
+                }
+            } catch (Exception e) {
+                Registro.errore("Mappe", "Copia dalla chiavetta interrotta", e);
+                try { eco.evento("chiavetta", new JSONObject().put("errore", String.valueOf(e.getMessage()))); } catch (Exception ignore) {}
+            } finally { chiavetta = false; copia = ""; }
+        });
+    }
+
+    private boolean manca(File f) {
+        String n = f.getName(), fine = n.substring(n.lastIndexOf('.'));
+        String[] gia = cartella().list();
+        if (gia != null) for (String x : gia) if (x.endsWith(fine) && area(x).equals(area(n)) && x.compareTo(n) >= 0) return false;
+        return true;
+    }
+
+    private List<File> volumi() {
+        List<File> r = new ArrayList<>();
+        android.os.storage.StorageManager s = ctx.getSystemService(android.os.storage.StorageManager.class);
+        for (android.os.storage.StorageVolume v : s.getStorageVolumes()) {
+            if (v.isPrimary()) continue;
+            try {
+                File f = android.os.Build.VERSION.SDK_INT >= 30 ? v.getDirectory() : (File) v.getClass().getMethod("getPathFile").invoke(v);
+                if (f != null) r.add(f);
+            } catch (Exception e) { Registro.avviso("Mappe", "Memoria esterna non letta: " + e); }
+        }
+        return r;
+    }
+
+    /** Impronte da mappe.json accanto ai file, se c'è. */
+    private static JSONObject impronte(File d) {
+        JSONObject r = new JSONObject();
+        File f = new File(d, "mappe.json");
+        if (!f.isFile() || f.length() > 1_000_000) return r;
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int n = 0, k;
+            while (n < b.length && (k = in.read(b, n, b.length - n)) > 0) n += k;
+            JSONObject o = new JSONObject(new String(b, 0, n, "UTF-8"));
+            JSONArray m = o.getJSONArray("mappe");
+            for (int i = 0; i < m.length(); i++) {
+                JSONObject x = m.getJSONObject(i), s = x.optJSONObject("strade");
+                r.put(x.getString("file"), x.getString("sha256"));
+                if (s != null) r.put(s.getString("file"), s.getString("sha256"));
+            }
+            JSONObject t = o.optJSONObject("rete");
+            if (t != null) r.put(t.getString("file"), t.getString("sha256"));
+        } catch (Exception e) { Registro.avviso("Mappe", "mappe.json della chiavetta non letto: " + e); }
+        return r;
+    }
+
+    private void daChiavetta(File f, String sha) throws Exception {
+        String n = f.getName();
+        long tot = f.length();
+        File dst = new File(cartella(), n), parte = new File(dst.getPath() + ".copia");
+        if (cartella().getUsableSpace() < tot + 300_000_000L) throw new IOException("Spazio insufficiente per " + n);
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        try (FileInputStream in = new FileInputStream(f); FileOutputStream o = new FileOutputStream(parte)) {
+            byte[] b = new byte[1 << 18];
+            long fatti = 0, ultimo = 0;
+            int k;
+            while ((k = in.read(b)) > 0) {
+                while (!eco.davanti()) Thread.sleep(1000); // con CarPlay davanti la copia aspetta
+                if (fatti == 0 && !new String(b, 0, 7, "US-ASCII").equals(n.endsWith(".strade") ? "MITOSTR" : "PMTiles")) throw new IOException("File non valido: " + n);
+                md.update(b, 0, k);
+                o.write(b, 0, k);
+                fatti += k;
+                long ora = System.currentTimeMillis();
+                if (ora - ultimo > 700) { ultimo = ora; avanza(area(n), fatti, tot, "copia"); }
+            }
+            o.getFD().sync();
+        } catch (IOException e) { parte.delete(); throw e; }
+        StringBuilder h = new StringBuilder();
+        for (byte x : md.digest()) h.append(String.format("%02x", x));
+        if (parte.length() != tot || !sha.isEmpty() && !sha.equalsIgnoreCase(h.toString())) { parte.delete(); throw new IOException("Copia non corretta: " + n); }
+        if (!parte.renameTo(dst)) throw new IOException("File non spostabile: " + n);
+        togliVecchi(area(n), n);
+        Registro.info("Mappe", n + " copiato dalla chiavetta" + (sha.isEmpty() ? "" : " e verificato"));
     }
 
     void indice() {
@@ -137,10 +255,12 @@ final class Mappe {
         final long tot;
         try {
             m = new JSONObject(json);
-            id = m.getString("id"); file = m.getString("file"); url = m.getString("url"); sha = m.getString("sha256"); tot = m.getLong("byte");
+            id = m.getString("id");
             st = m.optJSONObject("strade");
+            boolean sole = "rete".equals(id); // le strade principali non hanno una mappa
+            file = sole ? "" : m.getString("file"); url = sole ? "" : m.getString("url"); sha = sole ? "" : m.getString("sha256"); tot = sole ? st.getLong("byte") : m.getLong("byte");
             String da = "https://github.com/" + Versioni.REPO + "/releases/download/mappe/";
-            if (!nomeValido(file) || !url.startsWith(da) || st != null && (!stradeValide(st.getString("file")) || !st.getString("url").startsWith(da))) throw new IOException("Voce non valida");
+            if (!sole && (!nomeValido(file) || !url.startsWith(da)) || st != null && (!stradeValide(st.getString("file")) || !st.getString("url").startsWith(da))) throw new IOException("Voce non valida");
         } catch (Exception e) { Registro.errore("Mappe", "Richiesta non valida", e); return; }
         synchronized (coda) { fermi.remove(id); if (!coda.add(id)) return; }
         Registro.info("Mappe", id + ": download richiesto, " + tot / 1000000 + " MB");
@@ -156,9 +276,11 @@ final class Mappe {
                     Scarica.file(st.getString("url"), new File(cartella(), st.getString("file")), st.getLong("byte"), st.getString("sha256"), g);
                     togliVecchi(id, st.getString("file"));
                 }
-                File dst = new File(cartella(), file);
-                if (dst.length() != tot) Scarica.file(url, dst, tot, sha, g);
-                togliVecchi(id, file); // la versione vecchia si toglie solo adesso
+                if (!file.isEmpty()) {
+                    File dst = new File(cartella(), file);
+                    if (dst.length() != tot) Scarica.file(url, dst, tot, sha, g);
+                    togliVecchi(id, file); // la versione vecchia si toglie solo adesso
+                }
                 Registro.info("Mappe", id + ": installata e verificata");
             } catch (Scarica.Annullato e) {
                 Registro.info("Mappe", id + ": in pausa");

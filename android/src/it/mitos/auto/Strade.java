@@ -186,7 +186,8 @@ final class Strade {
     private static double diff(double a, double b) { double d = (b - a) % 360; return d > 180 ? d - 360 : d < -180 ? d + 360 : d; }
 
     /** Lontananza, in metri, dalla prima strada utile: serve a scegliere il file giusto. */
-    double lontananza(double x, double y) { Aggancio g = aggancia(x, y, -1, 4000, true); return g.tratto < 0 ? 1e9 : g.dist; }
+    double lontananza(double x, double y) { return lontananza(x, y, 4000); }
+    double lontananza(double x, double y, double raggio) { Aggancio g = aggancia(x, y, -1, raggio, true); return g.tratto < 0 ? 1e9 : g.dist; }
 
     /** Strada su cui si sta viaggiando, limite e controlli davanti, senza un percorso attivo. */
     String strada(double x, double y, double rotta, double avanti) {
@@ -421,46 +422,73 @@ final class Strade {
         return (Math.hypot(x - dx, y - dy) - Math.hypot(x - sx, y - sy)) * .5 * mu * .995 / vmax;
     }
 
-    static final class Giro { StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; }
+    static final class Giro { StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast";
+        /** Punto a tanti metri dalla partenza: x, y, rotta. */
+        double[] a(double m) {
+            double f = 0;
+            for (int k = 2; k < nPunti * 2; k += 2) {
+                double dx = punti[k] - punti[k - 2], dy = punti[k + 1] - punti[k - 1], l = Math.hypot(dx, dy) * Strade.metri(punti[k + 1]);
+                if (f + l >= m && l > 0) { double t = (m - f) / l; return new double[]{punti[k - 2] + dx * t, punti[k - 1] + dy * t, (Math.toDegrees(Math.atan2(dx, -dy)) + 360) % 360}; }
+                f += l;
+            }
+            return new double[]{punti[nPunti * 2 - 2], punti[nPunti * 2 - 1], ultimaRotta};
+        }
+    }
 
     /** Tappe: x, y, x, y... La prima è la partenza. */
-    private Giro giro(double[] tappe, double rotta, Scelte q) {
+    Giro giro(double[] tappe, double rotta, Scelte q) { return giro(tappe, rotta, q, 4000, "end"); }
+    /** chiusura: "end" arrivo, "via" tappa, "" pezzo che continua su un'altra mappa. */
+    Giro giro(double[] tappe, double rotta, Scelte q, double raggio, String chiusura) {
         Giro g = new Giro();
+        g.modo = q.breve ? "short" : "fast";
         Racconto r = new Racconto(g);
         for (int k = 0; k + 3 < tappe.length; k += 2) {
-            Aggancio s = aggancia(tappe[k], tappe[k + 1], k == 0 ? rotta : -1, 4000, true), d = aggancia(tappe[k + 2], tappe[k + 3], -1, 4000, true);
+            Aggancio s = aggancia(tappe[k], tappe[k + 1], k == 0 ? rotta : -1, raggio, true), d = aggancia(tappe[k + 2], tappe[k + 3], -1, raggio, true);
             if (s.tratto < 0 || d.tratto < 0) return null;
             double ro = k == 0 ? rotta : r.ultimaRotta;
             int[] p = trova(s, d, ro, q, true);
             if (p == null) p = trova(s, d, ro, q, false);
             if (p == null) return null;
-            r.tappa(s, d, p, k + 4 >= tappe.length);
+            r.tappa(s, d, p, k + 4 >= tappe.length ? chiusura : "via");
         }
         r.chiudi();
         return g;
     }
 
-    /** Più veloce, più breve e alternativa, senza doppioni. solo: una sola proposta, per il ricalcolo. */
-    String percorsi(double[] tappe, double rotta, String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti, boolean solo) {
+    interface Primo { void ecco(String json); }
+    /** Più veloce, più breve e alternativa, senza doppioni. solo: una sola proposta, per il ricalcolo. La prima si consegna subito. */
+    String percorsi(double[] tappe, double rotta, String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti, boolean solo, Primo primo) {
+        List<Giro> l = giri(tappe, rotta, scelte(modo, noPedaggi, noAutostrade, noTraghetti), solo, 4000, primo);
+        StringBuilder o = new StringBuilder("[");
+        for (int i = 0; i < l.size(); i++) o.append(i == 0 ? "" : ",").append(json(l.get(i)));
+        return o.append("]").toString();
+    }
+    static Scelte scelte(String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti) {
         Scelte q = new Scelte();
         q.noPedaggi = noPedaggi; q.noAutostrade = noAutostrade; q.noTraghetti = noTraghetti; q.breve = "short".equals(modo);
-        Giro a = giro(tappe, rotta, q);
-        if (a == null) return "[]";
+        return q;
+    }
+    static String json(Giro g) { return "{\"modo\":\"" + g.modo + "\"," + g.json; }
+
+    List<Giro> giri(double[] tappe, double rotta, Scelte q, boolean solo, double raggio, Primo primo) {
+        Giro a = giro(tappe, rotta, q, raggio, "end");
+        if (a == null) return new ArrayList<>();
         List<Giro> l = new ArrayList<>();
-        List<String> n = new ArrayList<>();
-        l.add(a); n.add(q.breve ? "short" : "fast");
+        l.add(a);
         if (!solo) {
+            if (primo != null) primo.ecco("[" + json(a) + "]");
             q.evita = a.usati;
-            Giro c = giro(tappe, rotta, q);
+            Giro c = giro(tappe, rotta, q, raggio, "end");
             q.evita = null;
-            if (c != null && !uguali(c, a) && c.secondi < a.secondi * 1.45 + 120) { l.add(c); n.add("alt"); }
-            q.breve = true;
-            Giro b = giro(tappe, rotta, q);
-            if (b != null && b.metri < a.metri * .97 - 100 && !uguali(b, a) && (c == null || !uguali(b, c))) { l.add(l.size() > 1 ? 2 : 1, b); n.add(l.size() > 2 ? 2 : 1, "short"); }
+            if (c != null && !uguali(c, a) && c.secondi < a.secondi * 1.45 + 120) { c.modo = "alt"; l.add(c); } else c = null;
+            if (!q.breve) {
+                q.breve = true;
+                Giro b = giro(tappe, rotta, q, raggio, "end");
+                q.breve = false;
+                if (b != null && b.metri < a.metri * .97 - 100 && !uguali(b, a) && (c == null || !uguali(b, c))) l.add(b);
+            }
         }
-        StringBuilder o = new StringBuilder("[");
-        for (int i = 0; i < l.size(); i++) o.append(i == 0 ? "" : ",").append("{\"modo\":\"").append(n.get(i)).append("\",").append(l.get(i).json);
-        return o.append("]").toString();
+        return l;
     }
     private static boolean uguali(Giro a, Giro b) { double c = 0; for (Map.Entry<Integer, Double> e : a.lunghi.entrySet()) if (b.lunghi.containsKey(e.getKey())) c += e.getValue(); return c > .85 * Math.min(a.metri, b.metri); }
 
@@ -477,7 +505,7 @@ final class Strade {
 
         Racconto(Giro x) { g = x; }
         int nome(String s) { Integer i = indice.get(s); if (i == null) { indice.put(s, i = nomi.size()); nomi.add(s); } return i; }
-        void punto(int x, int y) { if (n > 0 && x == px && y == py) return; if (n > 0) punti.append(','); punti.append(n == 0 ? x : x - px).append(',').append(n == 0 ? y : y - py); px = x; py = y; n++; }
+        void punto(int x, int y) { if (n > 0 && x == px && y == py) return; if (n > 0) punti.append(','); punti.append(n == 0 ? x : x - px).append(',').append(n == 0 ? y : y - py); px = x; py = y; if (n * 2 + 2 > g.punti.length) g.punti = Arrays.copyOf(g.punti, n * 4); g.punti[n * 2] = x; g.punti[n * 2 + 1] = y; g.nPunti = ++n; }
 
         void scrivi() {
             if (mPunto < 0) return;
@@ -495,7 +523,7 @@ final class Strade {
             mPunto = Math.max(0, n - 1); mTipo = tipo; mAng = ang; mNome = nm; mUscita = uscita; mDist = g.metri;
         }
 
-        void tappa(Aggancio s, Aggancio d, int[] arc, boolean fine) {
+        void tappa(Aggancio s, Aggancio d, int[] arc, String chiusura) {
             for (int i = 0; i < arc.length; i++) {
                 int e = arc[i], tr = e >> 1, at = at(tr), sg = segni(at);
                 double t0 = i == 0 ? (e & 1) == 1 ? s.t : 1 - s.t : 0, t1 = i == arc.length - 1 ? (e & 1) == 1 ? d.t : 1 - d.t : 1;
@@ -533,7 +561,8 @@ final class Strade {
                 if (ultimaRotta < -1) ultimaRotta += 360;
             }
             scrivi();
-            mPunto = n - 1; mTipo = fine ? "end" : "via"; mAng = 0; mNome = ""; mUscita = 0;
+            if (chiusura.isEmpty()) return;
+            mPunto = n - 1; mTipo = chiusura; mAng = 0; mNome = ""; mUscita = 0;
             scrivi();
         }
 
@@ -581,6 +610,7 @@ final class Strade {
         }
 
         void chiudi() {
+            g.ultimaRotta = ultimaRotta < 0 ? -1 : ultimaRotta;
             StringBuilder o = g.json = new StringBuilder();
             o.append("\"m\":").append(Math.round(g.metri)).append(",\"s\":").append(Math.round(g.secondi)).append(",\"ped\":").append(g.pedaggio).append(",\"aut\":").append(g.autostrada).append(",\"tra\":").append(g.traghetto)
                 .append(",\"p\":[").append(punti).append("],\"t\":[").append(parti).append("],\"k\":[").append(passi).append("],\"c\":[").append(ctl).append("],\"n\":[");

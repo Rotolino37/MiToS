@@ -17,6 +17,7 @@ final class Naviga {
     private final Eco eco;
     private final ExecutorService lavoro = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "strade"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
     private volatile List<Strade> aperte = Collections.emptyList();
+    private volatile Strade rete;
     private volatile int ultimaCerca, ultimoGiro;
     private String firma = "";
 
@@ -39,9 +40,14 @@ final class Naviga {
                 for (File x : f) {
                     Strade gia = null;
                     for (Strade q : aperte) if (q.nome.equals(x.getName()) && q.byteTotali == x.length()) gia = q;
+                    if (rete != null && rete.nome.equals(x.getName()) && rete.byteTotali == x.length()) gia = rete;
                     try { n.add(gia != null ? gia : new Strade(x)); if (gia == null) Registro.info("Navigatore", "Strade aperte: " + x.getName()); }
-                    catch (Exception e) { Registro.errore("Navigatore", "Strade non lette: " + x.getName(), e); }
+                    catch (Exception | OutOfMemoryError e) { Registro.avviso("Navigatore", "Strade non lette: " + x.getName() + ": " + e); }
                 }
+                Strade principali = null;
+                for (Strade q : n) if (q.nome.startsWith("rete-")) principali = q;
+                n.remove(principali);
+                rete = principali;
                 aperte = n;
                 firma = s.toString();
             }
@@ -100,6 +106,53 @@ final class Naviga {
         eco.grezzo("trovati", o.append("],\"ms\":").append(android.os.SystemClock.elapsedRealtime() - t).append("}").toString());
     }
 
+    /**
+     * Viaggio su mappe diverse: strade principali in mezzo, strade di ogni mappa nei primi e negli ultimi chilometri.
+     * Ogni proposta è un elenco di pezzi, che la pagina unisce.
+     */
+    private String lungo(double[] p, double rotta, Strade.Scelte q, boolean solo) {
+        List<List<Strade.Giro>> proposte = new ArrayList<>();
+        int tratte = p.length / 2 - 1;
+        for (int k = 0; k < tratte; k++) {
+            double[] t = {p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]};
+            String fine = k == tratte - 1 ? "end" : "via";
+            Strade s = scegli(t);
+            List<List<Strade.Giro>> qui = new ArrayList<>();
+            if (s != null) { Strade.Giro g = s.giro(t, rotta, q, 4000, fine); if (g != null) qui.add(Collections.singletonList(g)); }
+            else for (Strade.Giro base : rete.giri(t, rotta, q, solo || tratte > 1, 25000, null)) {
+                List<Strade.Giro> l = unisci(t, rotta, q, base, fine);
+                if (l != null) qui.add(l);
+            }
+            if (qui.isEmpty()) return "[]";
+            if (k == 0) for (List<Strade.Giro> l : qui) proposte.add(new ArrayList<>(l));
+            else proposte.get(0).addAll(qui.get(0));
+            List<Strade.Giro> u = proposte.get(0);
+            rotta = u.get(u.size() - 1).ultimaRotta;
+        }
+        StringBuilder o = new StringBuilder("[");
+        for (List<Strade.Giro> l : proposte) {
+            o.append(o.length() > 1 ? "," : "").append("{\"modo\":\"").append(l.get(l.size() / 2).modo).append("\",\"parti\":[");
+            for (int i = 0; i < l.size(); i++) o.append(i == 0 ? "" : ",").append(Strade.json(l.get(i)));
+            o.append("]}");
+        }
+        return o.append("]").toString();
+    }
+
+    private List<Strade.Giro> unisci(double[] t, double rotta, Strade.Scelte q, Strade.Giro base, String fine) {
+        List<Strade.Giro> l = new ArrayList<>();
+        Strade da = scegli(t[0], t[1]), a = scegli(t[2], t[3]);
+        double primo = Math.min(base.metri / 3, 5000 + rete.lontananza(t[0], t[1], 25000)), ultimo = Math.min(base.metri / 3, 5000 + rete.lontananza(t[2], t[3], 25000));
+        double[] x = base.a(primo), y = base.a(base.metri - ultimo);
+        Strade.Giro g = da == null ? null : da.giro(new double[]{t[0], t[1], x[0], x[1]}, rotta, q, 4000, "");
+        if (g != null) l.add(g);
+        Strade.Giro m = rete.giro(new double[]{g == null ? t[0] : x[0], g == null ? t[1] : x[1], a == null ? t[2] : y[0], a == null ? t[3] : y[1]}, g == null ? rotta : x[2], q, 25000, a == null ? fine : "");
+        if (m == null) return null;
+        m.modo = base.modo;
+        l.add(m);
+        if (a != null) { Strade.Giro z = a.giro(new double[]{y[0], y[1], t[2], t[3]}, y[2], q, 4000, fine); if (z == null) return null; l.add(z); }
+        return l;
+    }
+
     void percorsi(int id, String tappe, double rotta, String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti, boolean solo) {
         ultimoGiro = id;
         lavoro.execute(() -> {
@@ -111,8 +164,12 @@ final class Naviga {
                 double[] p = new double[a.length()];
                 for (int i = 0; i < p.length; i++) p[i] = a.getDouble(i);
                 Strade s = scegli(p);
-                if (s == null) errore = aperte.isEmpty() ? "Strade non installate" : "Fuori dalle mappe installate";
-                else { r = s.percorsi(p, rotta, modo, noPedaggi, noAutostrade, noTraghetti, solo); if (r.length() < 3) errore = "Percorso non trovato"; }
+                if (s == null) {
+                    if (aperte.isEmpty()) errore = "Strade non installate";
+                    else if (rete == null) errore = "Per andare su un'altra mappa scarica le strade principali";
+                    else { r = lungo(p, rotta, Strade.scelte(modo, noPedaggi, noAutostrade, noTraghetti), solo); if (r.length() < 3) errore = "Percorso non trovato"; }
+                }
+                else { r = s.percorsi(p, rotta, modo, noPedaggi, noAutostrade, noTraghetti, solo, j -> { if (id == ultimoGiro) eco.grezzo("percorsi", "{\"id\":" + id + ",\"altri\":true,\"ms\":" + (android.os.SystemClock.elapsedRealtime() - t) + ",\"errore\":\"\",\"l\":" + j + "}"); }); if (r.length() < 3) errore = "Percorso non trovato"; }
             } catch (OutOfMemoryError e) { errore = "Memoria insufficiente"; Registro.avviso("Navigatore", "Percorso: memoria insufficiente"); }
             catch (Exception e) { errore = "Percorso non trovato"; Registro.errore("Navigatore", "Percorso", e); }
             if (id != ultimoGiro) return;

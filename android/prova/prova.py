@@ -131,7 +131,7 @@ ok("avvio", avvia())
 if MODERNO: time.sleep(2); tocca_testo('OK')  # avviso di Android 14 per le app nate per versioni vecchie
 ok("mappa copiata nella memoria interna", attendi(lambda: any(m["id"] == "veneto" for m in nat("mappe")["locali"]), 60), shell("ls -l /sdcard/MiToS/mappe"))
 ok("strade aperte", attendi(lambda: len(nat("strade")["l"]) == 1, 60), str(nat("strade"))[:200])
-def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;window.nat=function(e,d){{if(e==='{ev}'){{window.nat=o;r(JSON.stringify(d))}}else if(o)o(e,d)}};MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})}})", 40)
+def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;window.nat=function(e,d){{if(e==='{ev}'&&!d.altri){{window.nat=o;r(JSON.stringify(d))}}else if(o)o(e,d)}};MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})}})", 40)
 r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
@@ -276,6 +276,19 @@ if not MODERNO:
         avvia(); ok("download ripreso e verificato", attendi(lambda: any(x["file"] == v["file"] and x["byte"] == v["byte"] for x in nat("mappe")["locali"]), 600, 3), str(nat("mappe")["locali"]))
         ok("vecchia versione tolta", len(nat("mappe")["locali"]) == 1)
     else: ok("elenco mappe da GitHub", False)
+# chiavetta finta: un disco virtuale di Android
+avvia(); adb("root", bene=False); time.sleep(4); adb("wait-for-device")
+shell("sm set-virtual-disk true", bene=False); time.sleep(6)
+disco = (re.findall(r"disk:\S+", shell("sm list-disks", bene=False)) or [""])[0]
+if disco: shell(f"sm partition {disco} public", bene=False); time.sleep(8)
+vol = (re.findall(r"public:\S+ mounted (\S+)", shell("sm list-volumes public", bene=False)) or [""])[0]
+if vol:
+    shell(f"D=/mnt/media_rw/{vol}/MiToS/mappe; mkdir -p $D && cat /sdcard/MiToS/mappe/veneto-*.strade > $D/slovenia-20260101.strade; echo nonvalido > $D/croazia-20260101.pmtiles; sync")
+    avvia(); nat("chiavetta")
+    ok("mappe copiate dalla chiavetta", attendi(lambda: "slovenia-20260101.strade" in shell("ls /sdcard/MiToS/mappe"), 90), shell("ls /sdcard/MiToS/mappe").replace("\n", " "))
+    time.sleep(5); ok("file non valido rifiutato", "croazia" not in shell("ls /sdcard/MiToS/mappe"))
+    shell("sm set-virtual-disk false", bene=False)
+else: print("--      chiavetta finta non disponibile", disco, shell("sm list-volumes all", bene=False)[:200])
 via = False
 sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
 ok("nessuna chiusura imprevista", not re.search(r"FATAL EXCEPTION[\s\S]{0,300}it\.mitos\.auto", open(f"{OUT}/{API}-logcat.txt", errors="ignore").read()) and "Chiusura imprevista" not in shell("cat /sdcard/MiToS/log/*.log"))
