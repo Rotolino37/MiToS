@@ -299,6 +299,8 @@ shell("sm set-virtual-disk true", bene=False)
 disco = attendi(lambda: re.findall(r"disk:\S+", shell("sm list-disks", bene=False)), 60, 2)
 attendi(lambda: "emulated" in shell("sm list-volumes all | grep mounted", bene=False), 60, 2)
 if disco: print(shell(f"sm partition {disco[0]} public", t=90, bene=False))
+time.sleep(5)
+for x in re.findall(r"(public:\S+) unmounted", shell("sm list-volumes all", bene=False)): print(x, shell(f"sm mount {x}", t=60, bene=False))
 vol = (attendi(lambda: re.findall(r"public:\S+ mounted (\S+)", shell("sm list-volumes public", bene=False)), 60, 2) or [""])[0]
 attendi(lambda: "MiToS" in shell("ls /sdcard", bene=False), 60, 2)
 if vol:

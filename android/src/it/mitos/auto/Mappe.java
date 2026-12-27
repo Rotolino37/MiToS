@@ -182,6 +182,12 @@ final class Mappe {
                 if (f != null) r.add(f);
             } catch (Exception e) { Registro.avviso("Mappe", "Memoria esterna non letta: " + e); }
         }
+        // la radio chiama le chiavette /storage/USB0, USB1...: se Android non le elenca si guardano le cartelle
+        List<File> altre = new ArrayList<>();
+        File[] l = new File("/storage").listFiles();
+        if (l != null) Collections.addAll(altre, l);
+        for (int i = 0; i < 4; i++) altre.add(new File("/storage/USB" + i));
+        for (File f : altre) if (!f.getName().matches("emulated|self|sdcard0|enc_emulated") && !r.contains(f) && f.isDirectory()) r.add(f);
         return r;
     }
 
