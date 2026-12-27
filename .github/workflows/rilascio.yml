@@ -1,0 +1,64 @@
+name: Rilascio
+# Pubblica la versione indicata in versione.json: contenuti, app e indice degli aggiornamenti.
+# Parte da "Run workflow" o da strumenti/mitos_repo.bat. Serve la firma nei segreti della repo (voce 7 dello script).
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Novità, una riga"
+        default: ""
+permissions:
+  contents: write
+concurrency: rilascio
+jobs:
+  rilascio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Controlli
+        env:
+          P12: ${{ secrets.CHIAVE_P12 }}
+          PW: ${{ secrets.CHIAVE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$P12" ] && [ -n "$PW" ] || { echo "::error::Manca la firma: apri strumenti/mitos_repo.bat e scegli 'Prepara la firma'"; exit 1; }
+          V=$(jq -r .nome versione.json); echo "V=$V" >> $GITHUB_ENV
+          ! gh release view "v$V" -R $R >/dev/null 2>&1 || { echo "::error::La versione $V esiste già: cambia versione.json"; exit 1; }
+          if gh release download -R $R -p aggiornamento.json -D prima 2>/dev/null; then
+            [ $(jq .contenuti versione.json) -gt $(jq .contenuti.n prima/aggiornamento.json) ] || { echo "::error::Il numero dei contenuti deve crescere"; exit 1; }
+            [ $(jq .nativo versione.json) -ge $(jq .apk.n prima/aggiornamento.json) ] || { echo "::error::Il numero dell'app non può scendere"; exit 1; }
+          fi
+      - name: Compilazione
+        run: |
+          set -euo pipefail
+          mkdir -p tmp out
+          gh release download mappe -R $R -p 'veneto-*.pmtiles' -p mappe.json -D tmp
+          M=$(jq -r '.mappe[]|select(.id=="veneto")|.file' tmp/mappe.json)
+          echo "$(jq -r '.mappe[]|select(.id=="veneto")|.sha256' tmp/mappe.json)  tmp/$M" | sha256sum -c
+          android/compila.sh tmp/app.apk
+          android/compila.sh tmp/pieno.apk --mappa "tmp/$M"
+          android/pacchetto.sh "out/contenuti-$(jq .contenuti versione.json).zip"
+      - name: Firma
+        env:
+          P12: ${{ secrets.CHIAVE_P12 }}
+          MITOS_CHIAVE_PASSWORD: ${{ secrets.CHIAVE_PASSWORD }}
+          MITOS_CHIAVE: /tmp/mitos.p12
+        run: |
+          set -euo pipefail
+          umask 077; printf %s "$P12" | base64 -d > $MITOS_CHIAVE; trap 'rm -f $MITOS_CHIAVE' EXIT
+          android/firma.sh tmp/app.apk "out/MiToS-$V.apk"
+          android/firma.sh tmp/pieno.apk "out/MiToS-$V-con-Veneto.apk"
+      - name: Pubblicazione
+        env:
+          NOTE: ${{ inputs.note }}
+        run: |
+          set -euo pipefail
+          android/indice.sh out/contenuti-*.zip "out/MiToS-$V.apk" "https://github.com/$R/releases/download/v$V" > out/aggiornamento.json
+          { [ -z "$NOTE" ] || printf '%s\n\n' "$NOTE"; printf 'Prima installazione: `MiToS-%s-con-Veneto.apk`. Poi gli aggiornamenti arrivano da soli.\n\nMappe: dati © OpenStreetMap contributors, ODbL.\n' "$V"; } > note.md
+          gh release create "v$V" out/* -R $R --target "$GITHUB_SHA" --title "MiToS $V" --notes-file note.md --latest

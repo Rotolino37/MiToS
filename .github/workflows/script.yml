@@ -1,0 +1,27 @@
+name: Script Windows
+on:
+  push:
+    paths: ["strumenti/*.bat", .github/workflows/script.yml]
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lettura e funzioni senza accesso
+        shell: powershell
+        run: |
+          $env:MITOS_SOLO_CONTROLLO='1'
+          $o = cmd /c "strumenti\mitos_repo.bat < nul"; $o
+          if(-not ($o -match 'Script leggibile')){ exit 1 }
+          # funzioni che non richiedono GitHub: strumenti, aree, indice, ritaglio di un'area piccola
+          $t=Get-Content -LiteralPath strumenti\mitos_repo.bat -Raw; Set-Location $env:TEMP
+          $env:MITOS_SOLO_CONTROLLO='1'; . ([scriptblock]::Create($t.Substring($t.LastIndexOf('#INIZIO#'))))
+          $p=Pmtiles; & $p version
+          $a=Aree; if($a.veneto.nome -ne 'Veneto'){ exit 1 }
+          Scarica-Strumento 'cli/cli' 'windows_amd64\.zip$' 'gh.exe'; & (Join-Path $DATI 'gh.exe') --version
+          $m=Indice; if($m){ $m.mappe | Format-Table id,byte,data }
+          function Read-Host($x){ '1' }
+          Mappa-Locale
+          Get-ChildItem $DATI | Format-Table Name,Length
+          if(-not (Get-ChildItem $DATI -Filter 'veneto-*.pmtiles')){ exit 1 }
