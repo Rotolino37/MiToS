@@ -1,0 +1,23 @@
+name: Prova ambiente
+on:
+  push:
+    branches: [prova-ci]
+permissions:
+  contents: write
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Raccolta
+        run: |
+          mkdir -p /tmp/e && cd /tmp/e
+          { date; ls $ANDROID_HOME; ls $ANDROID_HOME/build-tools $ANDROID_HOME/platforms; java -version 2>&1; gradle --version; df -h /; } > ambiente.txt 2>&1 || true
+          for g in 0 1 2 3; do u=https://build.protomaps.com/$(date -u -d "-$g day" +%Y%m%d).pmtiles; echo "$u $(curl -sI -o /dev/null -w '%{http_code}' $u)"; done > protomaps.txt
+          cp $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)lib/apksigner.jar .
+      - name: Esito su ramo
+        run: |
+          cd /tmp/e && git init -q -b ci-esito && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Esito prova"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-esito
