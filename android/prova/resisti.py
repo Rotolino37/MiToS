@@ -11,7 +11,7 @@ shell("wm size 1280x720"); shell("wm density 160"); shell("svc power stayon true
 sic = "--bypass-low-target-sdk-block " if API >= 34 else ""
 adb(f"install {sic}{APK}/finto.apk"); adb(f"install {sic}{APK}/prova1.apk")
 for g in range(GIRI):
-    adb("logcat -b all -c", bene=False); shell(f"pm clear {P}")
+    adb("logcat -b all -c", bene=False); shell(f"pm clear {P}"); time.sleep(2)
     if g % 2 == 0:  # metà dei giri con la finestra dei permessi lasciata aperta, metà senza
         shell(f"am start -W -n {P}/.MainActivity"); time.sleep(4); shell(f"am force-stop {P}")
     for p in PERMESSI: shell(f"pm grant {P} android.permission.{p}")

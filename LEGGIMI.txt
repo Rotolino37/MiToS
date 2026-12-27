@@ -1,4 +1,9 @@
-MiToS 0.8 - prima app Android (base: 0.7)
+MiToS 0.8.1 - prima app Android (base: 0.7)
+
+DALLA 0.8 ALLA 0.8.1
+ Corretta una chiusura improvvisa: il motore web si agganciava ai font di Google
+ Play Services e, quando quel servizio si riavviava, Android chiudeva anche MiToS.
+ La 0.8 non va installata.
 
 COSA CAMBIA
  1. MiToS diventa un'app. La pagina resta la stessa, dentro un guscio Android.
@@ -17,7 +22,7 @@ COSA CAMBIA
  8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
 INSTALLAZIONE
- 1. Copia MiToS-0.8-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.8.1-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa il launcher predefinito: si apre dalla sua icona.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiToS 0.8</title>
+<title>MiToS 0.8.1</title>
 <style>
 @font-face{font-family:Manrope;src:url(assets/font/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
 :root{--bg:#0c0c0d;--s1:#141416;--s2:#202023;--line:#ffffff14;--tx:#f3f0ea;--t2:#c5c2bc;--t3:#afaba6;--ac:#c1121f;--acin:#fff;--ink:#ff6b70;--ok:#2e7d52;color-scheme:dark}
@@ -663,7 +663,7 @@ const NETS=[['Hotspot iPhone','Rete salvata, segnale ottimo',false],['Rete di ca
 const PAL={corsa:['Corsa','Nero grafite e rosso',['#141416','#202023','#c1121f','#f3f0ea']],avorio:['Avorio','Chiaro per il giorno',['#f5f2ec','#ffffff','#a50f1b','#1b1a19']],notte:['Notte','Blu profondo e rosso',['#101724','#1b2434','#c4202e','#eef1f6']],champagne:['Champagne','Il rosso resta solo sull\'auto',['#171511','#24211a','#c9aa6c','#f2ede3']],
 verde:['Quadrifoglio','Verde bosco',['#111a15','#1b2720','#1f7a4d','#edf3ee']],azzurro:['Azzurro','Grafite e blu',['#11161d','#1c242f','#2a66c8','#eef2f7']],carbonio:['Carbonio','Grigi e bianco',['#151516','#242426','#e4e4e6','#f4f4f5']],rame:['Rame','Bruno caldo',['#1a1411','#281f1a','#b2531f','#f5ebe4']],ambra:['Ambra','Strumenti anni 80',['#14110b','#211c12','#eda020','#fbecd0']],petrolio:['Petrolio','Verde acqua scuro',['#0f1a1c','#19292c','#15757f','#e9f3f4']],ghiaccio:['Ghiaccio','Chiaro e freddo',['#f3f6f9','#ffffff','#1d5fb0','#14191f']],salvia:['Salvia','Chiaro e verde',['#f1f4ee','#ffffff','#3a6842','#181c17']]};
 const LIGHT=['avorio','ghiaccio','salvia'];
-let theme=store.get('theme','corsa'),copyOn=true,logF='Tutti',ver='0.8',upd=0,updP=0,updT;
+let theme=store.get('theme','corsa'),copyOn=true,logF='Tutti',ver='0.8.1',upd=0,updP=0,updT;
 if(!PAL[theme])theme='corsa';$('#screen').dataset.theme=theme;
 const ST=[['MiToS'],['look','Aspetto','l:palette','#b0485a'],['home','Schermata Home','l:layout-dashboard','#7a5ac0'],['pwr','Accensione e stand-by','l:power','#c0562a'],['nav','Navigatore','l:navigation','#2f7dd2'],['alr','Avvisi','l:bell-ring','#d3222c'],['maps','Mappe offline','l:map','#2e8d5e'],['cp','CarPlay','l:monitor-smartphone','#3f8f4f'],['tel','Telefono','l:phone','#2e8d5e'],['aud','Audio','l:volume-2','#c0562a'],['fuel','Consumi e costi','l:fuel','#a9851c'],['upd','Aggiornamenti','l:cloud-download','#2f7dd2'],['log','Registro e debug','l:bug','#6b7280'],
 ['Veicolo'],['veh','Dati e scadenze','l:car-front','#c1353c'],['lock','Porte e specchi','l:car','#7a5ac0'],['light','Luci e tergicristalli','l:sun-dim','#b8860b'],['cam','Retrocamera','l:video','#2f7dd2'],['wheel','Volante e tasti','l:gamepad-2','#4f6b8a'],['can','CANbus','l:cable','#6b7280'],
@@ -680,7 +680,7 @@ const rg=(k,...a)=>isLive('x_'+k)?rgRaw(k,...a):off()+(DEMO?rgRaw(k,...a):''),rg
 const x=(i,k,t,s)=>R(i,t,s,sw('x_'+k,SX[k],t)),c=(i,k,t,s)=>R(i,t,s,sw('cfg_'+k,CFG[k],t)),s=(i,k,t,o,d)=>R(i,t,d,segs('xv',k,SX[k],o)),cs=(i,k,t,o,d)=>R(i,t,d,segs('cv',k,CFG[k],o)),r=(i,k,t,a,b,u,d,st)=>R(i,t,d,rg(k,a,b,u,st)),v=(i,t,q,d)=>R(i,t,d,V(q)),e=(i,t,d)=>R(i,t,d,`<button class="btn" ${t==='Processi in esecuzione'?'data-go="tool" data-tool="mon"':`data-sub="${SUBT[t]}"`}>Apri ${ic('l:chevron-right')}</button>`),na=(i,t,d)=>R(i,t,d||'Il protocollo CAN attuale non lo fornisce',V('Non disponibile'),'na');
 const wifiOff=()=>{if(!CP.wired)cpDrop('Wi-Fi spento')};
 let lastChk='oggi alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-const SV=[{n:'MiToS',i:'l:layout-dashboard',d:'Da github.com/Rotolino37/MiToS',cur:'0.8',nw:'0.9'},{n:'Decoder CANbus',i:'l:cable',d:'Non aggiornarlo: dopo l\'ultimo aggiornamento è comparso l\'avviso sulla porta seriale',cur:'H1H2FT050A-240716',nw:null,stop:1},{n:'Car Link 2.0',i:'l:monitor-smartphone',d:'CarPlay, pacchetto com.syu.carlink',cur:'2.26.0920',nw:null,stop:1},{n:'Motore WebView',i:'l:globe',d:'Chrome: serve a MiToS, non si disattiva',cur:'134.0.6998.108',nw:null},{n:'Firmware MCU',i:'l:cpu',d:'Solo lettura, nessun aggiornamento da qui',cur:'2024.02.23',nw:null,stop:1}].map(q=>({st:0,p:0,prev:null,...q}));
+const SV=[{n:'MiToS',i:'l:layout-dashboard',d:'Da github.com/Rotolino37/MiToS',cur:'0.8.1',nw:'0.9'},{n:'Decoder CANbus',i:'l:cable',d:'Non aggiornarlo: dopo l\'ultimo aggiornamento è comparso l\'avviso sulla porta seriale',cur:'H1H2FT050A-240716',nw:null,stop:1},{n:'Car Link 2.0',i:'l:monitor-smartphone',d:'CarPlay, pacchetto com.syu.carlink',cur:'2.26.0920',nw:null,stop:1},{n:'Motore WebView',i:'l:globe',d:'Chrome: serve a MiToS, non si disattiva',cur:'134.0.6998.108',nw:null},{n:'Firmware MCU',i:'l:cpu',d:'Solo lettura, nessun aggiornamento da qui',cur:'2024.02.23',nw:null,stop:1}].map(q=>({st:0,p:0,prev:null,...q}));
 const rp=()=>{if(S.view==='set'&&sec==='upd')setPane()};
 function svRun(i){const q=SV[i];if(!q||!q.nw||q.st||(q.stop&&S.moving))return;q.st=1;q.p=0;log('Aggiornamenti',q.n+': download '+q.nw);rp();
  const pz=()=>{const c=S.view==='carplay';if(c&&!q.hold){q.hold=1;log('Aggiornamenti',q.n+': in pausa, CarPlay aperto')}if(!c)q.hold=0;return c};const t=setInterval(()=>{if(pz())return;q.p+=5;const b=$('#sb'+i);if(b)b.style.width=q.p+'%';if(q.p<100)return;clearInterval(t);q.st=2;q.p=0;log('Aggiornamenti',q.n+': backup creato, installazione');rp();

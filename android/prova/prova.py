@@ -5,6 +5,7 @@ import websocket  # websocket-client
 
 APK, OUT, API = sys.argv[1], sys.argv[2], int(sys.argv[3])
 P = "it.mitos.auto"
+NATIVO = json.load(open("versione.json"))["nativo"]
 os.makedirs(OUT, exist_ok=True)
 esiti = []
 MODERNO = API >= 30  # la WebView delle immagini vecchie non capisce la pagina: lì si prova solo la parte nativa
@@ -84,7 +85,10 @@ def tocca_testo(modello):
 
 
 def avvia():
-    shell(f"am start -W -n {P}/.MainActivity")
+    # senza -W: se Android sta ancora chiudendo l'app precedente, l'attesa non finirebbe più
+    for _ in range(3):
+        shell(f"am start -n {P}/.MainActivity")
+        if attendi(lambda: js("typeof MiToSNativo") == "object", 25): break
     return attendi(lambda: js("typeof MiToSNativo") == "object", 60)
 
 
@@ -185,10 +189,10 @@ ok("ritorno davanti", avvia())
 # ---------- aggiornamento dei contenuti ----------
 prima = nat("info")["contenuti"]
 if MODERNO:
-    pubblica(prima + 1, 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A"); js("MiToSNativo.controlla()"); time.sleep(12)
+    pubblica(prima + 1, NATIVO, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A"); js("MiToSNativo.controlla()"); time.sleep(12)
     ok("in marcia non si riavvia", js("typeof CONTENUTI_PROVA") == "undefined")
 marcia = False
-pubblica(prima + 1, 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A")
+pubblica(prima + 1, NATIVO, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A")
 js("MiToSNativo.controlla()")
 if MODERNO:
     fatto = attendi(lambda: nat("info")["contenuti"] == prima + 1 and js("typeof S") == "object" and js("CONTENUTI_PROVA") == 1, 90)
@@ -197,17 +201,17 @@ else:
     fatto = attendi(lambda: nat("info")["contenuti"] == prima + 1, 30); nat("pronta")
 i = nat("info"); ok("contenuti aggiornati e riavvio da solo", fatto and i["precedente"] == prima, f'{i["contenuti"]}, precedente {i["precedente"]}'); time.sleep(6)
 if MODERNO:
-    pubblica(prima + 2, 1, f"{APK}/contenuti-rotti.zip", f"{APK}/prova2.apk", "prova B")
+    pubblica(prima + 2, NATIVO, f"{APK}/contenuti-rotti.zip", f"{APK}/prova2.apk", "prova B")
     js("MiToSNativo.controlla()")
     ok("versione rotta: ritorno da solo", attendi(lambda: "torno alla precedente" in shell("cat /sdcard/MiToS/log/*.log") or "non risponde" in shell("cat /sdcard/MiToS/log/*.log"), 120))
     ok("pagina di nuovo attiva", attendi(lambda: nat("info")["contenuti"] == prima + 1 and js("typeof S") == "object", 40), str(nat("info")["contenuti"]))
 
 # ---------- aggiornamento dell'app ----------
-pubblica(prima + 1, 2, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova C")
+pubblica(prima + 1, NATIVO + 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova C")
 shell(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); shell(f"am force-stop {P}"); avvia(); time.sleep(3)
 js("MiToSNativo.controlla()"); time.sleep(8); js("MiToSNativo.installaApp()")
 trovato = attendi(lambda: tocca_testo("INSTALL|UPDATE|Install|Update"), 60, 2); foto("installa")
-ok("app aggiornata con un solo tocco", trovato and attendi(lambda: "versionCode=2" in shell(f"dumpsys package {P} | grep versionCode"), 60), shell(f"dumpsys package {P} | grep versionCode"))
+ok("app aggiornata con un solo tocco", trovato and attendi(lambda: f"versionCode={NATIVO + 1} " in shell(f"dumpsys package {P} | grep versionCode"), 60), shell(f"dumpsys package {P} | grep versionCode"))
 ok("avvio dopo l'aggiornamento", avvia()); ok("mappe conservate", nat("mappe")["locali"], str(nat("mappe")["locali"]))
 
 # ---------- mappa da GitHub con ripresa ----------
