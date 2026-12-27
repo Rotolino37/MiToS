@@ -1,0 +1,49 @@
+name: Resistenza app
+# Ripete molte volte primo avvio e navigatore e registra il motivo di ogni chiusura.
+on:
+  workflow_dispatch:
+  push:
+    branches: [collaudo]
+    paths: [android/prova/resisti.py, .github/workflows/resistenza.yml]
+permissions:
+  contents: read
+jobs:
+  resisti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, matrix: { gruppo: [1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: APK di prova, chiave usa e getta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MITOS_CHIAVE: /tmp/prova.p12
+          MITOS_CHIAVE_PASSWORD: soloprova
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -keystore $MITOS_CHIAVE -storetype PKCS12 -alias mitos -keyalg RSA -keysize 2048 -validity 30 -storepass $MITOS_CHIAVE_PASSWORD -dname CN=prova 2>/dev/null
+          mkdir -p /tmp/t out && gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64*' -D /tmp/t && tar xzf /tmp/t/*.tar.gz -C /tmp/t pmtiles
+          for g in 0 1 2 3 4; do S=https://build.protomaps.com/$(date -u -d "-$g day" +%Y%m%d).pmtiles; curl -sfI $S >/dev/null && break; done
+          /tmp/t/pmtiles extract $S veneto-20200101.pmtiles --bbox=12.18,45.63,12.30,45.70 --maxzoom=15 2>&1 | tail -1
+          android/compila.sh n1.apk --mappa veneto-20200101.pmtiles --prova https://github.com/${{ github.repository }}/releases/download/prova
+          android/prova/finto.sh n3.apk
+          android/firma.sh n1.apk out/prova1.apk; android/firma.sh n3.apk out/finto.apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install -q websocket-client
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disk-size: 6000M
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: python3 -u android/prova/resisti.py out esito 34 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "esito-${{ matrix.gruppo }}", path: esito, retention-days: 3, if-no-files-found: ignore }

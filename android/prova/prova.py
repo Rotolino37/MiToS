@@ -30,6 +30,11 @@ def foto(n):
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 
 
+def motivo():
+    """Se il collaudo si interrompe, dice perché l'app si è chiusa."""
+    print(shell(f"dumpsys activity exit-info {P} | head -30", bene=False)); print(adb("logcat -b crash -d -t 80", bene=False), flush=True)
+
+
 def attendi(f, t=30, passo=.5):
     fine = time.time() + t
     while time.time() < fine:
@@ -44,7 +49,8 @@ def attendi(f, t=30, passo=.5):
 
 def js(expr, t=15):
     """Valuta nella pagina davanti."""
-    pid = shell(f"pidof {P}").split()[0]
+    pid = (shell(f"pidof {P}", bene=False).split() or [None])[0]
+    if not pid: raise RuntimeError("MiToS non è in esecuzione")
     adb(f"forward tcp:9333 localabstract:webview_devtools_remote_{pid}")
     pag = [p for p in json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5)) if "mitos.invalid" in p.get("url", "")]
     w = websocket.create_connection(pag[0]["webSocketDebuggerUrl"], timeout=t, suppress_origin=True)
@@ -92,6 +98,9 @@ def pubblica(cn, an, contenuti, apk, nome):
         if subprocess.run(["gh", "release", "upload", "prova", contenuti, apk, f"{APK}/aggiornamento.json", "--clobber"]).returncode == 0: break
         time.sleep(5)
     attendi(lambda: json.load(urllib.request.urlopen(base + f"/aggiornamento.json?t={time.time()}"))["contenuti"]["n"] == cn, 60, 3)
+
+
+sys.excepthook = lambda a, b, c: (sys.__excepthook__(a, b, c), motivo())
 
 
 # ---------- preparazione ----------
