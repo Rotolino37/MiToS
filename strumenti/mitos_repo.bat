@@ -14,11 +14,12 @@ $R='Rotolino37/MiToS'
 $QUI=(Get-Location).Path
 $DATI=Join-Path $QUI 'mitos_repo'
 New-Item -ItemType Directory -Force $DATI | Out-Null
+function Riprova($b){ foreach($i in 1..4){ try{ return (& $b) }catch{ if($i -eq 4){throw}; Start-Sleep ($i*3) } } }
 function Scarica-Strumento($repo,$modello,$exe){
-  $r=Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{'User-Agent'='mitos'}
+  $r=Riprova {Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{'User-Agent'='mitos'}}
   $a=$r.assets | Where-Object {$_.name -match $modello} | Select-Object -First 1
   $z=Join-Path $DATI 'strumento.zip'; $t=Join-Path $DATI 'strumento'
-  Invoke-WebRequest $a.browser_download_url -OutFile $z -UseBasicParsing
+  Riprova {Invoke-WebRequest $a.browser_download_url -OutFile $z -UseBasicParsing}
   if($a.digest -and $a.digest -ne ('sha256:'+(Get-FileHash $z -Algorithm SHA256).Hash.ToLower())){throw "Impronta non corretta: $($a.name)"}
   if(Test-Path $t){Remove-Item $t -Recurse -Force}
   Expand-Archive $z $t -Force
@@ -48,7 +49,7 @@ function Pmtiles{
   if(-not(Test-Path $p)){Write-Host 'Scarico lo strumento ufficiale pmtiles...';Scarica-Strumento 'protomaps/go-pmtiles' 'Windows_x86_64\.zip$' 'pmtiles.exe'}
   $p
 }
-function Aree{ Invoke-RestMethod "https://raw.githubusercontent.com/$R/main/mappe/elenco.json" -Headers @{'User-Agent'='mitos'} }
+function Aree{ Riprova {Invoke-RestMethod "https://raw.githubusercontent.com/$R/main/mappe/elenco.json" -Headers @{'User-Agent'='mitos'}} }
 function Indice{
   try{ $w=New-Object Net.WebClient; $w.Encoding=[Text.Encoding]::UTF8; $w.Headers['User-Agent']='mitos'; $w.DownloadString("https://github.com/$R/releases/download/mappe/mappe.json") | ConvertFrom-Json }catch{ $null }
 }
@@ -78,7 +79,7 @@ function Mappa-Locale{
   foreach($g in 0..6){$d=(Get-Date).ToUniversalTime().AddDays(-$g).ToString('yyyyMMdd');$u="https://build.protomaps.com/$d.pmtiles"
     try{$q=[Net.WebRequest]::Create($u);$q.Method='HEAD';$q.GetResponse().Close();$src=$u;break}catch{}}
   if(-not $src){throw 'Nessuna mappa mondiale raggiungibile'}
-  $geo=Join-Path $DATI "$a.geojson"; Invoke-WebRequest "https://raw.githubusercontent.com/$R/main/mappe/aree/$a.geojson" -OutFile $geo -UseBasicParsing
+  $geo=Join-Path $DATI "$a.geojson"; Riprova {Invoke-WebRequest "https://raw.githubusercontent.com/$R/main/mappe/aree/$a.geojson" -OutFile $geo -UseBasicParsing}
   $out=Join-Path $DATI "$a-$d.pmtiles"
   $ErrorActionPreference='Continue'; & $p extract $src $out "--region=$geo" --maxzoom=15; $c=$LASTEXITCODE; $ErrorActionPreference='Stop'
   if($c -ne 0){throw 'Ritaglio non riuscito'}
@@ -114,7 +115,7 @@ function Scarica-Mappa{
   Write-Host "Fatto: $p" -ForegroundColor Green; Write-Host 'Da chiavetta: copialo nella memoria interna della radio, cartella MiToS\mappe.'
 }
 function Pubblica{
-  $v=Invoke-RestMethod "https://raw.githubusercontent.com/$R/main/versione.json" -Headers @{'User-Agent'='mitos'}
+  $v=Riprova {Invoke-RestMethod "https://raw.githubusercontent.com/$R/main/versione.json" -Headers @{'User-Agent'='mitos'}}
   Write-Host "Versione nella repo: $($v.nome), contenuti $($v.contenuti), app $($v.nativo)"
   if((Read-Host 'La radio la scarichera'' da sola. Pubblico? (s/n)') -notmatch '^[sS]'){Write-Host 'Annullato';return}
   Gh workflow run rilascio.yml -R $R -f "note=$(Read-Host 'Novita'' in una riga (facoltativo)')"
