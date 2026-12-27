@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -35,7 +36,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     private final Handler h = new Handler(Looper.getMainLooper());
     private WebView web;
     private volatile boolean davanti;
-    private boolean caricata;
+    private boolean caricata, casa, ripresa;
     Contenuti contenuti;
     Mappe mappe;
     Auto auto;
@@ -80,7 +81,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         caricata = false;
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web = new WebView(this);
-        web.setBackgroundColor(Color.BLACK);
+        web.setBackgroundColor(ripresa ? Color.BLACK : Color.TRANSPARENT); // al primo avvio si vede la foto di avvio finché la pagina non è pronta
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -107,7 +108,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         });
         setContentView(web);
         intero();
-        web.loadUrl(PAGINA);
+        web.loadUrl(ripresa ? PAGINA + "?ripresa" : PAGINA);
+        ripresa = true;
         if (contenuti.inProva()) h.postDelayed(scaduta, 30000);
     }
 
@@ -139,11 +141,40 @@ public class MainActivity extends Activity implements Mappe.Eco {
     @Override protected void onResume() {
         super.onResume();
         davanti = true;
+        if (web == null) creaWeb();
         web.onResume();
         web.resumeTimers();
         auto.avvia();
         gps.avvia();
         evento("davanti", new JSONObject());
+        if (casa) { casa = false; evento("casa", new JSONObject()); }
+    }
+
+    /** Tasto Home, di Android o della radio. */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        casa = i.hasCategory(Intent.CATEGORY_HOME) || "com.syu.home".equals(i.getAction());
+    }
+
+    private ComponentName launcher() {
+        android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        return r == null ? null : new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+    }
+    boolean predefinito() { ComponentName c = launcher(); return c != null && getPackageName().equals(c.getPackageName()); }
+
+    /** Il launcher della radio resta installato e si apre da qui. */
+    boolean launcherRadio() {
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        ComponentName scelto = null;
+        for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(home, 0)) {
+            String p = r.activityInfo.packageName;
+            if (p.equals(getPackageName()) || p.equals("com.android.settings")) continue;
+            if (scelto == null || p.equals("com.android.launcher21")) scelto = new ComponentName(p, r.activityInfo.name);
+        }
+        if (scelto == null) return false;
+        final Intent i = home.setComponent(scelto).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        h.post(() -> { try { startActivity(i); } catch (Exception e) { Registro.errore("App", "Launcher della radio", e); } });
+        return true;
     }
 
     /** CarPlay o un'altra app davanti: pagina, GPS, segnali e rete fermi. */
@@ -152,8 +183,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         davanti = false;
         gps.ferma();
         auto.ferma();
-        web.onPause();
-        web.pauseTimers();
+        if (web != null) { web.onPause(); web.pauseTimers(); }
         Registro.scarica();
         super.onPause();
     }
@@ -166,7 +196,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
     }
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("(function(){try{if(S.view==='home')return 'esci';hwBack();return ''}catch(e){return 'esci'}})()", r -> { if (r == null || r.contains("esci")) moveTaskToBack(true); });
+        if (web == null) return;
+        web.evaluateJavascript("(function(){try{if(S.view==='home')return 'esci';hwBack();return ''}catch(e){return 'esci'}})()", r -> { if ((r == null || r.contains("esci")) && !predefinito()) moveTaskToBack(true); });
     }
 
     @Override public void onTrimMemory(int l) {
@@ -208,7 +239,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
                 .put("Accesa da, minuti", android.os.SystemClock.elapsedRealtime() / 60000)
                 .put("GPS", gps.stato()).put("MiToS davanti", davanti ? "sì" : "no"));
             o.put("nativo", Versioni.NATIVO).put("contenuti", contenuti.numeroAttuale()).put("nome", contenuti.nome())
-                .put("precedente", contenuti.haPrecedente() ? contenuti.numeroPrecedente() : 0).put("installare", aggiorna.puoInstallare());
+                .put("precedente", contenuti.haPrecedente() ? contenuti.numeroPrecedente() : 0).put("installare", aggiorna.puoInstallare()).put("launcher", predefinito());
             o.put("auto", auto.tutto());
             JSONArray l = mappe.locali();
             o.put("mappe", l);
@@ -237,6 +268,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
                     byte[] b = mappe.leggi(p.substring(6), Long.parseLong(u.getQueryParameter("da")), Integer.parseInt(u.getQueryParameter("n")));
                     return risposta(200, "OK", "application/octet-stream", new ByteArrayInputStream(b));
                 }
+                if (p.startsWith("icone/")) return risposta(200, "OK", "image/png", new ByteArrayInputStream(Icone.png(MainActivity.this, p.substring(6))));
                 if (p.isEmpty()) p = "index.html";
                 if (p.contains("..")) throw new FileNotFoundException(p);
                 return risposta(200, "OK", tipo(p), contenuti.apri(p));
@@ -276,6 +308,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         @Override public void onPageFinished(WebView v, String url) {
             if (v != web) return;
             caricata = true;
+            h.postDelayed(() -> { getWindow().setBackgroundDrawableResource(android.R.color.black); if (web != null) web.setBackgroundColor(Color.BLACK); }, 1500);
             Registro.info("Sistema", "Pagina caricata, contenuti " + contenuti.numeroAttuale());
             if (davanti) evento("davanti", new JSONObject());
         }
@@ -283,7 +316,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
         /** Con 1 GB di RAM Android può chiudere il motore web: si riparte invece di cadere. */
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             Registro.riga("E", "Sistema", d.didCrash() ? "Motore web caduto" : "Motore web chiuso per mancanza di memoria");
-            if (v == web) ricarica(); else v.destroy();
+            // con CarPlay davanti non si ricarica nulla: la pagina rinasce al ritorno
+            if (v == web && !davanti) { web = null; caricata = false; h.removeCallbacks(scaduta); setContentView(new View(MainActivity.this)); v.destroy(); }
+            else if (v == web) ricarica(); else v.destroy();
             return true;
         }
     }

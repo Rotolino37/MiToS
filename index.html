@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiToS 0.8.1</title>
+<title>MiToS 0.8.2</title>
 <style>
 @font-face{font-family:Manrope;src:url(assets/font/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
 :root{--bg:#0c0c0d;--s1:#141416;--s2:#202023;--line:#ffffff14;--tx:#f3f0ea;--t2:#c5c2bc;--t3:#afaba6;--ac:#c1121f;--acin:#fff;--ink:#ff6b70;--ok:#2e7d52;color-scheme:dark}
@@ -284,7 +284,7 @@ body.car{padding:0}body.car #bezel{display:none}#wrap{margin:0 auto;position:rel
 #apps,#tool{background:var(--bg);display:flex;flex-direction:column}
 #aBody{padding:24px 32px;height:100%;overflow:auto}.ah{display:flex;gap:16px;align-items:center;margin-bottom:20px}
 #web{flex:1;display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 16px}#web input{flex:1;min-width:0;height:48px;font-size:18px;color:var(--tx);outline:0}#web:focus-within{border-color:var(--ink)}
-.ag{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 8px}.ap1{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:18px;min-width:0}.ap1:active{background:var(--s1)}.ap1 b{font-weight:500;margin-top:6px}.ap1 .t3{font-size:18px;text-align:center;line-height:1.25}
+.ain{width:76px;height:76px;object-fit:contain}.ag{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 8px}.ap1{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:18px;min-width:0}.ap1:active{background:var(--s1)}.ap1 b{font-weight:500;margin-top:6px}.ap1 .t3{font-size:18px;text-align:center;line-height:1.25}
 .ai1{position:relative;width:76px;height:76px;border-radius:22px;display:grid;place-items:center;background:color-mix(in srgb,var(--h) 78%,#000);color:#fff;flex:none}.ai1 svg{width:38px;height:38px;stroke-width:1.6}.ai1 em{position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:var(--s2);color:var(--tx);display:grid;place-items:center}.ai1 em svg{width:15px;height:15px;stroke-width:2}
 #ash{position:absolute;inset:0;background:#000b;display:grid;place-items:center;animation:fade .2s;z-index:6}.asb{position:relative;width:560px;padding:28px;display:grid;justify-items:center;text-align:center;gap:10px;animation:pop .28s cubic-bezier(.16,1,.3,1)}.asb h3{font-size:24px}.asb .ctrl{margin-top:12px;gap:12px}
 /* strumenti */
@@ -380,6 +380,8 @@ body.car{padding:0}body.car #bezel{display:none}#wrap{margin:0 auto;position:rel
 #off.fade{opacity:0;transition:opacity .5s ease}
 #off.load .bar i{animation:barLoad 12s cubic-bezier(.1,.7,.2,1) .2s both}
 #off.load .sweep{animation:sweepLoop 4.6s ease-in-out .9s infinite}
+/* nell'app l'intro parte dalla foto di avvio: auto e nome già fermi al loro posto, poi luce e barra */
+#off.foto .stage,#off.foto .car,#off.foto .refl,#off.foto .name{animation:none}#off.foto .sweep{animation-delay:.35s}#off.foto .bar{animation:offIn .5s ease-out .2s both}
 @keyframes barLoad{from{width:0}to{width:92%}}
 @keyframes sweepLoop{0%{background-position:130% 0}38%,100%{background-position:-30% 0}}
 @keyframes offIn{from{opacity:0}to{opacity:1}}
@@ -393,7 +395,7 @@ body.car{padding:0}body.car #bezel{display:none}#wrap{margin:0 auto;position:rel
 <div id="usbw" hidden role="status"><span data-i="l:usb"></span><div><b>Porta USB: Computer</b><span>CarPlay e chiavette non funzionano</span></div><button class="btn" id="usbb">Torna a Chiavette</button></div>
 <div id="rear" hidden></div>
 <div id="toast" hidden role="status"></div><div id="dim"></div><div id="black" hidden></div>
-<div id="off" class="load"><div class="stage"><div class="floor"></div><div class="refl"></div><div class="car"></div><div class="sweep"></div><div class="name">MiToS</div><div class="bar"><i></i></div></div></div>
+<div id="off" class="load"><div class="stage"><div class="floor"></div><div class="refl"></div><div class="car"></div><div class="sweep"></div><div class="name">MiToS</div><div class="bar"><i></i></div></div></div><script>if(window.MiToSNativo)document.getElementById("off").classList.add("foto")</script>
 <style>
 /* 0.6: misure da guida. Testi da 18 px, tasti da 64 px, brano da 76 px */
 #screen{font-size:18px;line-height:1.35}
@@ -663,7 +665,7 @@ const NETS=[['Hotspot iPhone','Rete salvata, segnale ottimo',false],['Rete di ca
 const PAL={corsa:['Corsa','Nero grafite e rosso',['#141416','#202023','#c1121f','#f3f0ea']],avorio:['Avorio','Chiaro per il giorno',['#f5f2ec','#ffffff','#a50f1b','#1b1a19']],notte:['Notte','Blu profondo e rosso',['#101724','#1b2434','#c4202e','#eef1f6']],champagne:['Champagne','Il rosso resta solo sull\'auto',['#171511','#24211a','#c9aa6c','#f2ede3']],
 verde:['Quadrifoglio','Verde bosco',['#111a15','#1b2720','#1f7a4d','#edf3ee']],azzurro:['Azzurro','Grafite e blu',['#11161d','#1c242f','#2a66c8','#eef2f7']],carbonio:['Carbonio','Grigi e bianco',['#151516','#242426','#e4e4e6','#f4f4f5']],rame:['Rame','Bruno caldo',['#1a1411','#281f1a','#b2531f','#f5ebe4']],ambra:['Ambra','Strumenti anni 80',['#14110b','#211c12','#eda020','#fbecd0']],petrolio:['Petrolio','Verde acqua scuro',['#0f1a1c','#19292c','#15757f','#e9f3f4']],ghiaccio:['Ghiaccio','Chiaro e freddo',['#f3f6f9','#ffffff','#1d5fb0','#14191f']],salvia:['Salvia','Chiaro e verde',['#f1f4ee','#ffffff','#3a6842','#181c17']]};
 const LIGHT=['avorio','ghiaccio','salvia'];
-let theme=store.get('theme','corsa'),copyOn=true,logF='Tutti',ver='0.8.1',upd=0,updP=0,updT;
+let theme=store.get('theme','corsa'),copyOn=true,logF='Tutti',ver='0.8.2',upd=0,updP=0,updT;
 if(!PAL[theme])theme='corsa';$('#screen').dataset.theme=theme;
 const ST=[['MiToS'],['look','Aspetto','l:palette','#b0485a'],['home','Schermata Home','l:layout-dashboard','#7a5ac0'],['pwr','Accensione e stand-by','l:power','#c0562a'],['nav','Navigatore','l:navigation','#2f7dd2'],['alr','Avvisi','l:bell-ring','#d3222c'],['maps','Mappe offline','l:map','#2e8d5e'],['cp','CarPlay','l:monitor-smartphone','#3f8f4f'],['tel','Telefono','l:phone','#2e8d5e'],['aud','Audio','l:volume-2','#c0562a'],['fuel','Consumi e costi','l:fuel','#a9851c'],['upd','Aggiornamenti','l:cloud-download','#2f7dd2'],['log','Registro e debug','l:bug','#6b7280'],
 ['Veicolo'],['veh','Dati e scadenze','l:car-front','#c1353c'],['lock','Porte e specchi','l:car','#7a5ac0'],['light','Luci e tergicristalli','l:sun-dim','#b8860b'],['cam','Retrocamera','l:video','#2f7dd2'],['wheel','Volante e tasti','l:gamepad-2','#4f6b8a'],['can','CANbus','l:cable','#6b7280'],
@@ -680,7 +682,7 @@ const rg=(k,...a)=>isLive('x_'+k)?rgRaw(k,...a):off()+(DEMO?rgRaw(k,...a):''),rg
 const x=(i,k,t,s)=>R(i,t,s,sw('x_'+k,SX[k],t)),c=(i,k,t,s)=>R(i,t,s,sw('cfg_'+k,CFG[k],t)),s=(i,k,t,o,d)=>R(i,t,d,segs('xv',k,SX[k],o)),cs=(i,k,t,o,d)=>R(i,t,d,segs('cv',k,CFG[k],o)),r=(i,k,t,a,b,u,d,st)=>R(i,t,d,rg(k,a,b,u,st)),v=(i,t,q,d)=>R(i,t,d,V(q)),e=(i,t,d)=>R(i,t,d,`<button class="btn" ${t==='Processi in esecuzione'?'data-go="tool" data-tool="mon"':`data-sub="${SUBT[t]}"`}>Apri ${ic('l:chevron-right')}</button>`),na=(i,t,d)=>R(i,t,d||'Il protocollo CAN attuale non lo fornisce',V('Non disponibile'),'na');
 const wifiOff=()=>{if(!CP.wired)cpDrop('Wi-Fi spento')};
 let lastChk='oggi alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-const SV=[{n:'MiToS',i:'l:layout-dashboard',d:'Da github.com/Rotolino37/MiToS',cur:'0.8.1',nw:'0.9'},{n:'Decoder CANbus',i:'l:cable',d:'Non aggiornarlo: dopo l\'ultimo aggiornamento è comparso l\'avviso sulla porta seriale',cur:'H1H2FT050A-240716',nw:null,stop:1},{n:'Car Link 2.0',i:'l:monitor-smartphone',d:'CarPlay, pacchetto com.syu.carlink',cur:'2.26.0920',nw:null,stop:1},{n:'Motore WebView',i:'l:globe',d:'Chrome: serve a MiToS, non si disattiva',cur:'134.0.6998.108',nw:null},{n:'Firmware MCU',i:'l:cpu',d:'Solo lettura, nessun aggiornamento da qui',cur:'2024.02.23',nw:null,stop:1}].map(q=>({st:0,p:0,prev:null,...q}));
+const SV=[{n:'MiToS',i:'l:layout-dashboard',d:'Da github.com/Rotolino37/MiToS',cur:'0.8.2',nw:'0.9'},{n:'Decoder CANbus',i:'l:cable',d:'Non aggiornarlo: dopo l\'ultimo aggiornamento è comparso l\'avviso sulla porta seriale',cur:'H1H2FT050A-240716',nw:null,stop:1},{n:'Car Link 2.0',i:'l:monitor-smartphone',d:'CarPlay, pacchetto com.syu.carlink',cur:'2.26.0920',nw:null,stop:1},{n:'Motore WebView',i:'l:globe',d:'Chrome: serve a MiToS, non si disattiva',cur:'134.0.6998.108',nw:null},{n:'Firmware MCU',i:'l:cpu',d:'Solo lettura, nessun aggiornamento da qui',cur:'2024.02.23',nw:null,stop:1}].map(q=>({st:0,p:0,prev:null,...q}));
 const rp=()=>{if(S.view==='set'&&sec==='upd')setPane()};
 function svRun(i){const q=SV[i];if(!q||!q.nw||q.st||(q.stop&&S.moving))return;q.st=1;q.p=0;log('Aggiornamenti',q.n+': download '+q.nw);rp();
  const pz=()=>{const c=S.view==='carplay';if(c&&!q.hold){q.hold=1;log('Aggiornamenti',q.n+': in pausa, CarPlay aperto')}if(!c)q.hold=0;return c};const t=setInterval(()=>{if(pz())return;q.p+=5;const b=$('#sb'+i);if(b)b.style.width=q.p+'%';if(q.p<100)return;clearInterval(t);q.st=2;q.p=0;log('Aggiornamenti',q.n+': backup creato, installazione');rp();
@@ -965,7 +967,7 @@ function natTutti(){const s=nj('segnali');if(s)for(const k in s.valori){const[m,
 const natRef=k=>{if(S.view!=='set'||sec!==k||natQ)return;natQ=setTimeout(()=>{natQ=0;if(S.view==='set'&&sec===k)setPane()},900)};
 /* riavvio da solo: da fermo, senza chiamate né percorso attivo */
 let natR=0;function natRiavvia(){clearTimeout(natR);if(UPS.stato!=='pronto')return;if(speed>5||active||S.view==='nav'||!$('#call').hidden)return natR=setTimeout(natRiavvia,5000);flash('MiToS aggiornato: riavvio',1500);natR=setTimeout(()=>NT.riavvia(),1300)}
-window.nat=(ev,d)=>{if(!NAT)return;if(ev==='gps')gpsIn(d);else if(ev==='auto'){natSig(d.m,d.c,d.v);natRef('can')}else if(ev==='collegato')natRef('can');else if(ev==='davanti'){natTutti();GP.t=GP.t?performance.now()-3000:0}
+window.nat=(ev,d)=>{if(!NAT)return;if(ev==='gps')gpsIn(d);else if(ev==='auto'){natSig(d.m,d.c,d.v);natRef('can')}else if(ev==='collegato')natRef('can');else if(ev==='casa'){aS=null;if(S.view!=='home')go('home')}else if(ev==='davanti'){natTutti();GP.t=GP.t?performance.now()-3000:0}
  else if(ev==='memoria'){if(S.view!=='nav')mapFree()}
  else if(ev==='indice'){MIX=d.errore?{mappe:MIX&&MIX.mappe||[],errore:d.errore}:d;natRef('maps')}
  else if(ev==='mappe'){if(S.view==='nav')natMaps();natRef('maps')}
@@ -1386,16 +1388,20 @@ const APPS=[
 ['CPU Info','l:cpu','#4f6b8a','sys','no','Scheda hardware','Open source, senza pubblicità. Completa il monitor di MiToS con sensori e temperature.','F-Droid. Android 7 o superiore'],
 ['Impostazioni','l:settings','#6b7280','sys','yes','MiToS, veicolo, sistema','',''],['Cartella','l:folder','#b8860b','sys','yes','File e chiavette','',''],
 ['Radio','l:radio-tower','#c0562a','media','yes','FM e AM','',''],['Musica','l:music','#b0485a','media','yes','Dall\'iPhone','',''],['Video','l:clapperboard','#7a5ac0','media','yes','Solo a veicolo fermo','',''],['Waze','l:traffic-cone','#2f7dd2','net','yes','Richiede internet','','']];
-let aF='Tutte',aS=null;const AF=[['Tutte',''],['Internet','net'],['Negozi','store'],['Strumenti','tool'],['Sistema','sys'],['Multimedia','media']];const AST=store.get('apps',{});
+let aF='Tutte',aS=null;const AF=[...(NAT&&NT.tutteApp?[['Sulla radio','nat']]:[]),['Tutte',''],['Internet','net'],['Negozi','store'],['Strumenti','tool'],['Sistema','sys'],['Multimedia','media']];const AST=store.get('apps',{});
 const appMsg=n=>n+(DEMO?': nella radio si apre l\'app':': avvio da MiToS non attivo');
 const APK={Fulguris:'net.slions.fulguris.full.fdroid','F-Droid':'org.fdroid.fdroid','App Store SYU':'com.syu.market',Cartella:'com.syu.filemanager',Radio:'com.syu.radio',Musica:'com.syu.music',Video:'com.syu.video',Waze:'com.waze','App Manager':'io.github.muntashirakon.AppManager'},AIN=NAT?nj('app',Object.values(APK).join(','))||{}:{};
 const apriApp=n=>NAT&&APK[n]&&AIN[APK[n]]&&NT.apri(APK[n]);
 const ast=a=>NAT&&APK[a[0]]?(AIN[APK[a[0]]]?'yes':'no'):AST[a[0]]||a[4];
-function appsPane(){const f=AF.find(q=>q[0]===aF)[1];$('#aBody').innerHTML=`<div class="ah"><form id="web"><span>${ic('search')}</span><input id="wq" autocomplete="off" placeholder="Cerca sul web con ${SX.browser}" aria-label="Cerca sul web"><button class="btn pri">Cerca</button></form><div class="seg">${AF.map(q=>`<button data-af="${q[0]}" aria-pressed="${q[0]===aF}">${q[0]}</button>`).join('')}</div></div><div class="ag">${APPS.map((a,i)=>[a,i]).filter(([a])=>!f||a[3]===f).map(([a,i])=>{const s=ast(a);return`<button class="ap1" data-ap="${i}"><span class="ai1" style="--h:${a[2]}">${ic(a[1])}${s==='lock'?`<em>${ic('l:lock')}</em>`:''}</span><b>${a[0]}</b><span class="t3">${s==='no'?'Da installare':s==='try'?'Da provare':a[5]}</span></button>`}).join('')}</div>${aS!==null?sheet(APPS[aS]):''}`;
+/* app vere della radio, launcher originale compreso */
+let ALLA=null;if(NAT&&NT.tutteApp)aF='Sulla radio';const NOMI={'com.syu.settings':'Impostazioni radio','com.android.settings':'Impostazioni Android','com.syu.carlink':'CarPlay'};
+function natApps(){ALLA=ALLA||nj('tutteApp')||[];const pr=a=>NOMI[a.p]?0:1;return '<button class="ap1" data-anl><span class="ai1" style="--h:#6b7280">'+ic('l:layout-dashboard')+'</span><b>Launcher della radio</b><span class="t3">Quello originale</span></button>'+[...ALLA].sort((a,b)=>pr(a)-pr(b)).map(a=>`<button class="ap1" data-anp="${esc(a.p)}"><img class="ain" src="icone/${esc(a.p)}" alt="" loading="lazy"><b>${esc(NOMI[a.p]||a.n)}</b></button>`).join('')}
+function appsPane(){const f=AF.find(q=>q[0]===aF)[1];$('#aBody').innerHTML=`<div class="ah"><form id="web"><span>${ic('search')}</span><input id="wq" autocomplete="off" placeholder="Cerca sul web con ${SX.browser}" aria-label="Cerca sul web"><button class="btn pri">Cerca</button></form><div class="seg">${AF.map(q=>`<button data-af="${q[0]}" aria-pressed="${q[0]===aF}">${q[0]}</button>`).join('')}</div></div><div class="ag">${f==='nat'?natApps():APPS.map((a,i)=>[a,i]).filter(([a])=>!f||a[3]===f).map(([a,i])=>{const s=ast(a);return`<button class="ap1" data-ap="${i}"><span class="ai1" style="--h:${a[2]}">${ic(a[1])}${s==='lock'?`<em>${ic('l:lock')}</em>`:''}</span><b>${a[0]}</b><span class="t3">${s==='no'?'Da installare':s==='try'?'Da provare':a[5]}</span></button>`}).join('')}</div>${aS!==null?sheet(APPS[aS]):''}`;
  $('#web').onsubmit=e=>{e.preventDefault();const q=$('#wq').value.trim();if(!q)return;log('App','Ricerca web aperta in '+SX.browser);window.open('https://duckduckgo.com/?q='+encodeURIComponent(q),'_blank','noopener')}}
 function sheet(a){const s=ast(a);return `<div id="ash"><div class="float asb"><span class="ai1" style="--h:${a[2]}">${ic(a[1])}</span><h3>${a[0]}</h3><p>${a[6]||a[5]}</p>${a[7]?`<p class="t3">${a[7]}</p>`:''}<div class="ctrl"><button class="btn" data-ax>Chiudi</button>${s==='lock'?'':s==='yes'?`<button class="btn pri" data-aop="${a[0]}">Apri</button>`:`<button class="btn pri" data-ain="${a[0]}">${s==='try'?'Installa e prova':'Installa'}</button>`}</div></div></div>`}
 $('#apps').addEventListener('click',e=>{if(e.target.id==='ash'){aS=null;return appsPane()}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.af){aF=d.af;appsPane()}if(d.ax!==undefined){aS=null;appsPane()}
+ if(d.anl!==undefined){if(!NT.launcherRadio())flash('Launcher della radio non trovato',3000);return}if(d.anp){if(!NT.apri(d.anp))flash('App non avviabile',3000);else log('App','Aperta: '+d.anp);return}
+ if(d.af){aF=d.af;ALLA=null;appsPane()}if(d.ax!==undefined){aS=null;appsPane()}
  if(d.ap){const a=APPS[+d.ap];if(a[3]==='tool')return go('tool',null,a[4]);if(a[0]==='Impostazioni')return go('set');if(apriApp(a[0]))return;if(a[0]==='Radio')return go('radio');if(a[0]==='Musica'){tab='now';return go('phone')}if(a[0]==='Cartella'){go('set','mem');sub='sto';return setPane()}if(ast(a)==='yes'&&!a[6])return flash(appMsg(a[0]));aS=+d.ap;appsPane()}
  if(d.aop){aS=null;appsPane();if(apriApp(d.aop))return;flash(appMsg(d.aop))}
  if(d.ain){if(!DEMO)return flash('Installazione da MiToS non attiva: usa F-Droid',3000);b.disabled=true;b.textContent='Download';log('App','Installazione simulata: '+d.ain);setTimeout(()=>{AST[d.ain]='yes';store.set('apps',AST);if(aS!==null&&APPS[aS][0]===d.ain)appsPane();flash(d.ain+' installata, simulato')},1400)}});
@@ -1536,7 +1542,7 @@ setInterval(tick,1000);log('Sistema','Avvio completato');cpConnect();if(SX.start
 const S=window.S,box=$('#car'),stage=$('#stage'),msg=$('#carmsg'),PA='assets/mito/';
 const A=$('#carA'),HM={"hero": [-100.13605, -113.828122, 364.614343, -28.481608, 36.455211, 451.519346, 0.04719, -0.0604, 1.0]};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const hideSplash=()=>{const o=document.getElementById('off');if(!o.classList.contains('load'))return;if(NT&&performance.now()<3000)return void setTimeout(hideSplash,3000-performance.now());o.classList.add('fade');setTimeout(()=>{if(o.classList.contains('load')){o.hidden=true;o.classList.remove('load','fade')}},500)};
+const hideSplash=()=>{const o=document.getElementById('off');if(!o.classList.contains('load'))return;if(NT&&!/[?&]ripresa/.test(location.search)&&performance.now()<3000)return void setTimeout(hideSplash,3000-performance.now());o.classList.add('fade');setTimeout(()=>{if(o.classList.contains('load')){o.hidden=true;o.classList.remove('load','fade')}},500)};
 const ess=()=>CFG.anim==='Essenziali';
 
 /* proiezione del piano d'appoggio per ciascuna camera (omografia) */

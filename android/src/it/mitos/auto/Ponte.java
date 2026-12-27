@@ -28,6 +28,8 @@ final class Ponte {
         for (String p : elenco.split(",")) try { o.put(p, a.getPackageManager().getLaunchIntentForPackage(p) != null); } catch (Exception ignore) {}
         return o.toString();
     }
+    @JavascriptInterface public String tutteApp() { return Icone.elenco(a).toString(); }
+    @JavascriptInterface public boolean launcherRadio() { return a.launcherRadio(); }
     @JavascriptInterface public boolean apri(String pacchetto) { return a.apri(pacchetto); }
 
     @JavascriptInterface public void controlla() { a.aggiorna.controlla(true); }

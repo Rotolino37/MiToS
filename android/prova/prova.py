@@ -121,6 +121,10 @@ foto("permessi")
 shell(f"am force-stop {P}")
 for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"): shell(f"pm grant {P} android.permission.{p}")
 
+# MiToS può fare da launcher: per ora resta quello di Android, così il tasto Home porta davvero a un'altra app
+altro = [x.strip() for x in shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME").splitlines() if "/" in x and P not in x and "settings" not in x]
+print("launcher di Android:", altro, shell(f"cmd package set-home-activity {altro[0]}"))
+
 # ---------- avvio e mappa ----------
 ok("avvio", avvia())
 if MODERNO: time.sleep(2); tocca_testo('OK')  # avviso di Android 14 per le app nate per versioni vecchie
@@ -205,6 +209,31 @@ if MODERNO:
     js("MiToSNativo.controlla()")
     ok("versione rotta: ritorno da solo", attendi(lambda: "torno alla precedente" in shell("cat /sdcard/MiToS/log/*.log") or "non risponde" in shell("cat /sdcard/MiToS/log/*.log"), 120))
     ok("pagina di nuovo attiva", attendi(lambda: nat("info")["contenuti"] == prima + 1 and js("typeof S") == "object", 40), str(nat("info")["contenuti"]))
+
+# ---------- launcher ----------
+davanti = lambda: shell("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'")
+ok("non è launcher senza chiederlo", nat("info")["launcher"] is False)
+el = nat("tutteApp"); ok("elenco app", len(el) > 3 and all(a["n"] and a["p"] for a in el) and P not in [a["p"] for a in el], str([a["n"] for a in el])[:160])
+ok("icone", js(f"fetch('/icone/{el[0]['p']}').then(r=>r.arrayBuffer()).then(b=>b.byteLength)") > 300)
+ok("icona inesistente rifiutata", js("fetch('/icone/non.esiste').then(r=>r.status)") == 404)
+shell(f"cmd package set-home-activity {P}/.MainActivity"); shell("input keyevent 4"); shell("am start -a android.settings.SETTINGS"); time.sleep(4)
+ok("altra app davanti", P not in davanti(), davanti()[:120])
+shell("input keyevent 3"); ok("tasto Home di Android apre MiToS", attendi(lambda: P in davanti(), 15), davanti()[:120])
+ok("è il launcher", attendi(lambda: nat("info")["launcher"] is True, 15))
+if MODERNO: js("go('apps')")
+shell("am start -a android.settings.SETTINGS"); time.sleep(3); shell(f"am start -a com.syu.home -p {P}"); ok("tasto Home della radio apre MiToS", attendi(lambda: P in davanti(), 15))
+if MODERNO: ok("e torna alla schermata principale", attendi(lambda: js("S.view==='home'"), 10)); foto("casa")
+shell("input keyevent 4"); time.sleep(2); ok("Indietro non lo chiude", P in davanti())
+js("MiToSNativo.launcherRadio()"); ok("launcher originale raggiungibile", attendi(lambda: altro[0].split("/")[0] in davanti(), 15), davanti()[:120])
+# motore web chiuso mentre c'è un'altra app davanti: non si ricarica finché non si torna
+if API < 30: adb("root"); time.sleep(3); adb("wait-for-device")
+time.sleep(3); mot = [r.split()[1] for r in shell("ps -A").splitlines() if "sandboxed_process" in r]
+if mot and "uid=0" in (adb("root") and shell("id")):
+    prima_pid = shell(f"pidof {P}"); shell("kill -9 " + " ".join(mot)); time.sleep(5)
+    ok("motore web chiuso, app viva e ferma", shell(f"pidof {P}") == prima_pid and not [r for r in shell("ps -A").splitlines() if "sandboxed_process" in r])
+    shell("input keyevent 3"); ok("al ritorno la pagina rinasce", attendi(lambda: js("typeof MiToSNativo") == "object", 40))
+else: print("motore web non chiudibile qui:", mot)
+shell(f"cmd package set-home-activity {altro[0]}"); avvia(); time.sleep(3)
 
 # ---------- aggiornamento dell'app ----------
 pubblica(prima + 1, NATIVO + 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova C")

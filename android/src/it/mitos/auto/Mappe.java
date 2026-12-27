@@ -39,6 +39,9 @@ final class Mappe {
         lavoro.execute(() -> {
             String nome = null;
             try {
+                boolean atteso = false;
+                for (int i = 0; i < 60 && !android.os.Environment.MEDIA_MOUNTED.equals(android.os.Environment.getExternalStorageState()); i++) { atteso = true; Thread.sleep(1000); }
+                if (atteso) eco.evento("mappe", new JSONObject().put("cambio", true));
                 String[] l = ctx.getAssets().list("mappe");
                 if (l != null) for (String x : l) if (x.endsWith(".pmtiles")) nome = x;
                 if (nome == null) return;
