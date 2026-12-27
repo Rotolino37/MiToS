@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Plancia - scarica mappe
+title MiToS - scarica mappe
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=Get-Content -LiteralPath '%~f0' -Raw; $i=$t.LastIndexOf('#INIZIO#'); Invoke-Expression $t.Substring($i)"
 echo.
@@ -12,7 +12,7 @@ $ErrorActionPreference='Stop'
 try{
 if(-not(Test-Path 'pmtiles.exe')){
   Write-Host 'Scarico lo strumento ufficiale pmtiles da GitHub (protomaps/go-pmtiles)...'
-  $r=Invoke-RestMethod 'https://api.github.com/repos/protomaps/go-pmtiles/releases/latest' -Headers @{'User-Agent'='plancia'}
+  $r=Invoke-RestMethod 'https://api.github.com/repos/protomaps/go-pmtiles/releases/latest' -Headers @{'User-Agent'='mitos'}
   $a=$r.assets | Where-Object {$_.name -match 'Windows_x86_64\.zip$'} | Select-Object -First 1
   Invoke-WebRequest $a.browser_download_url -OutFile 'pmtiles.zip' -UseBasicParsing
   Expand-Archive 'pmtiles.zip' '.' -Force; Remove-Item 'pmtiles.zip'

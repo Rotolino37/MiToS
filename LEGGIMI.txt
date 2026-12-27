@@ -1,0 +1,35 @@
+MiToS 0.7 - bozza del 27/12/2026 (base: 0.6)
+
+COSA CAMBIA
+ 1. Home, in alto a destra: cartello del limite e velocità, anche senza
+    navigazione. Oltre il limite (più la tolleranza impostata) diventa rosso.
+    Si toglie da Impostazioni > Schermata Home.
+ 2. Limite superato: popup senza suono in guida libera e in Home. Il suono resta
+    solo nel navigatore con un percorso attivo.
+ 3. Autovelox, semafori con telecamera e tutor: la musica sfuma in 0,6 s, passa
+    l'avviso, poi risale in 1,2 s. Livello in Impostazioni > Avvisi: No, 40%,
+    20% (predefinito), Muto. "Prova l'abbassamento" lo fa sentire.
+ 4. Riserva: popup più notifica fissa in Home con il distributore più vicino.
+    Toccandola si apre l'elenco dei distributori. Sparisce a riserva rientrata.
+ 5. Strade e limiti (400 KB) separati dalla mappa: la Home legge solo quelli, la
+    mappa si carica ancora solo aprendo il navigatore.
+ 6. Corretto: da fermo, fuori dal navigatore, la velocità restava bloccata.
+
+COME PROVARE (sul PC, pulsanti sotto lo schermo)
+ Oltre il limite, Riserva carburante, Avvia musica dall'iPhone.
+
+INSTALLAZIONE SULLA RADIO
+ 1. Rinomina la cartella MiToS già presente in MiToS_0.6.
+ 2. Copia la nuova cartella MiToS, intera, nella memoria interna.
+ 3. In Chrome apri  file:///sdcard/MiToS/index.html
+ Le impostazioni restano. Sulla radio la modalità dimostrativa parte spenta:
+ si accende da Impostazioni > Opzioni sviluppatore.
+
+RITORNO ALLA 0.6
+ Apri  file:///sdcard/MiToS_0.6/index.html
+ 
+
+LIMITI
+ È una pagina web: fuori dalla dimostrazione limite e velocità sono "Non
+ disponibile" (serve il GPS), la riserva non arriva dal CANbus e la musica vera
+ non si abbassa. Per questo serve l'app Android.
