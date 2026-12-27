@@ -169,7 +169,12 @@ def gira():
         sh(f"adb emu geo fix {lon:.5f} 45.6650 15 8 {27 if marcia else 0}", bene=False); lon += .00018 if marcia else 0; time.sleep(1)
         if lon > 12.29: lon = 12.230
 threading.Thread(target=gira, daemon=True).start()
-ok("GPS ricevuto", attendi(lambda: nat("info")["sistema"]["GPS"] == "Attivo", 60))
+gps = attendi(lambda: nat("info")["sistema"]["GPS"] == "Attivo", 60)
+if not gps:
+    print("stato GPS:", nat("info")["sistema"]["GPS"], "| console:", sh("adb emu geo fix 12.23 45.665 15 8 27", bene=False)[:200])
+    print(re.sub(r"\d+\.\d{4,}", "#", shell("dumpsys location | grep -A45 'gps provider'", bene=False))[:3500])
+    print(shell("logcat -d -t 4000 | grep -i 'gnss\\|location' | tail -25", bene=False)[:3500])
+ok("GPS ricevuto", gps)
 if MODERNO:
     js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
@@ -310,7 +315,7 @@ else:
 if dove:
     for d in dove:
         d += "/MiToS/mappe"
-        shell(f"mkdir -p {d} && head -c {80000000 if MODERNO else 3000000} $(ls /sdcard/MiToS/mappe/veneto-*.strade | head -1) > {d}/slovenia-20260101.strade; echo nonvalido > {d}/croazia-20260101.pmtiles; chmod -R 755 {d[:-12]}; sync")
+        shell(f"mkdir -p {d} && cat /sdcard/MiToS/mappe/veneto-*.strade | head -c {80000000 if MODERNO else 3000000} > {d}/slovenia-20260101.strade; echo nonvalido > {d}/croazia-20260101.pmtiles; chmod -R 755 {d[:-12]}; sync")
     avvia(); nat("chiavetta")
     ok("mappe copiate dalla chiavetta", attendi(lambda: "slovenia-20260101.strade" in shell("ls /sdcard/MiToS/mappe").split(), 90), shell("ls /sdcard/MiToS/mappe").replace("\n", " "))
     time.sleep(5); ok("file non valido rifiutato", "croazia-20260101" not in shell("ls /sdcard/MiToS/mappe"))
