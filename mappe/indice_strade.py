@@ -8,9 +8,12 @@ with open(f, "rb") as s:
     s.seek(0)
     while b := s.read(1 << 20): h.update(b)
 n = os.path.basename(f)
-for m in o["mappe"]:
+voce = {"file": n, "data": data, "byte": os.path.getsize(f), "sha256": h.hexdigest(), "url": f"https://github.com/{repo}/releases/download/mappe/{n}"}
+for m in [] if area == "rete" else o["mappe"]:
     if m["id"] == area:
-        m["strade"] = {"file": n, "data": data, "byte": os.path.getsize(f), "sha256": h.hexdigest(), "url": f"https://github.com/{repo}/releases/download/mappe/{n}"}
+        m["strade"] = voce
         break
-else: sys.exit("Area non in elenco: " + area)
+else:
+    if area != "rete": sys.exit("Area non in elenco: " + area)
+    o["rete"] = voce
 json.dump(o, open(indice, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

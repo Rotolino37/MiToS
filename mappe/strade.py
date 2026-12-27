@@ -17,6 +17,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 PBF, OUT, AREA, DATA = sys.argv[1:5]
+RETE = AREA == "rete"  # sole strade principali di tutte le aree, per i viaggi da una mappa all'altra: niente ricerca
 QUI = os.path.dirname(os.path.abspath(__file__))
 MONDO = 32768 * 4096
 T0 = time.time()
@@ -293,7 +294,7 @@ SA, SB = np.array(SA, np.int64), np.array(SB, np.int64); SV = np.array(SVERSO)
 av, ind = SV >= 0, SV <= 0
 r = np.concatenate([SA[av], SB[ind]]); d = np.concatenate([SB[av], SA[ind]])
 _, et = connected_components(coo_matrix((np.ones(len(r), np.int8), (r, d)), shape=(N, N)), directed=True, connection="strong")
-grande = np.argmax(np.bincount(et)); isola = (et[SA] != grande) | (et[SB] != grande)
+quanti = np.bincount(et); isola = (et[SA] != et[SB]) | (quanti[et[SA]] < 300)  # le isole vere hanno più di 300 incroci
 dico(f"rete principale {100 * (1 - isola.mean()):.1f}% dei tratti")
 AT = np.zeros(M, np.int64); noti = 0
 for i, (cl, segni, lim) in enumerate(SAT):
@@ -372,6 +373,7 @@ if sole_nome:
     sx, sy = mondo(np.array([q[1] for q in sole_nome]), np.array([q[2] for q in sole_nome]))
     for q, z, a, b in zip(sole_nome, comune([q[1] for q in sole_nome], [q[2] for q in sole_nome]), sx, sy): gruppi[(q[0], z)].append((a, b, 1))
 voci = []
+if RETE: gruppi, luoghi, poi, civici = {}, [], [], []
 for (n, z), p in gruppi.items():
     q = np.array(p, float); cx, cy = np.average(q[:, 0], weights=q[:, 2]), np.average(q[:, 1], weights=q[:, 2]); k = np.argmin(np.hypot(q[:, 0] - cx, q[:, 1] - cy))
     voci.append((n, z, int(q[k, 0]), int(q[k, 1]), 1000))

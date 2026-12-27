@@ -29,9 +29,10 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$AREE" ] || AREE=$(grep -v '^#' mappe/AGGIORNA_STRADE | head -1)
-          [ "$AREE" != tutte ] || AREE="veneto slovenia croazia svizzera italia-nord italia-centro italia-sud"
+          [ "$AREE" != tutte ] || AREE="veneto slovenia croazia svizzera italia-centro italia-sud italia-nord rete"
           mkdir -p dati out; G=https://download.geofabrik.de/europe
           prendi() { [ -e "dati/$1" ] || curl -sfL --retry 4 -o "dati/$1" "$2"; }
+          PRINCIPALI='w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link'
           for n in $AREE; do
             case $n in
               veneto) F=nord-est.pbf; prendi $F $G/italy/nord-est-latest.osm.pbf;;
@@ -39,10 +40,14 @@ jobs:
               croazia) F=hr.pbf; prendi $F $G/croatia-latest.osm.pbf;;
               svizzera) F=ch.pbf; prendi $F $G/switzerland-latest.osm.pbf;;
               italia-*) F=it.pbf; prendi $F $G/italy-latest.osm.pbf;;
+              rete) F=it.pbf; prendi it.pbf $G/italy-latest.osm.pbf; prendi si.pbf $G/slovenia-latest.osm.pbf; prendi hr.pbf $G/croatia-latest.osm.pbf; prendi ch.pbf $G/switzerland-latest.osm.pbf;;
               *) echo "Area sconosciuta: $n"; exit 1;;
             esac
             D=$(osmium fileinfo -g header.option.osmosis_replication_timestamp dati/$F | cut -c1-10 | tr -d -); [ ${#D} = 8 ] || D=$(date -u +%Y%m%d)
-            osmium extract -p mappe/aree/$n.geojson -s smart -S types=multipolygon,boundary --overwrite -o dati/area.pbf dati/$F
+            if [ $n = rete ]; then
+              for k in it si hr ch; do osmium tags-filter --overwrite -o dati/r-$k.pbf dati/$k.pbf "$PRINCIPALI" w/route=ferry r/type=restriction,enforcement n/highway=speed_camera,traffic_signals wr/landuse=residential,commercial,retail,industrial; done
+              osmium merge --overwrite -o dati/area.pbf dati/r-it.pbf dati/r-si.pbf dati/r-hr.pbf dati/r-ch.pbf
+            else osmium extract -p mappe/aree/$n.geojson -s smart -S types=multipolygon,boundary --overwrite -o dati/area.pbf dati/$F; fi
             ls -l dati/area.pbf; rm -f out/*
             python3 mappe/strade.py dati/area.pbf out/$n-$D.strade $n $D
             for t in 1 2 3; do gh release upload mappe out/$n-$D.strade -R $R --clobber && break; [ $t = 3 ] && exit 1; sleep 20; done
