@@ -44,6 +44,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Gps gps;
     Aggiorna aggiorna;
     Debug debug;
+    Naviga naviga;
+    Radio radio;
+    private boolean chiamateNostre, inChiamata;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -51,10 +54,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
         MainActivity altra = viva;
         if (altra != null && !altra.isFinishing()) {
             if (predefinito() && !getIntent().hasCategory(Intent.CATEGORY_HOME)) {
-                startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClass(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                // si chiude in onStop, a MiToS già davanti: prima, Android 8.1 tornerebbe all'app precedente
                 doppia = true;
-                h.postDelayed(this::finishAndRemoveTask, 4000);
+                Porta.apri(this, false);
+                finish();
                 return;
             }
             altra.finishAndRemoveTask();
@@ -67,11 +69,16 @@ public class MainActivity extends Activity implements Mappe.Eco {
         gps = new Gps(this, this);
         debug = new Debug(this::stato);
         auto = new Auto(this, new Auto.Eco() {
-            public void segnale(String m, int c, int[] v) {
-                try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v))); } catch (Exception ignore) {}
+            public void segnale(String m, int c, int[] v, String[] s) {
+                if ("bt".equals(m) && c == 9 && v != null && v.length > 0) telefono(v[0]);
+                try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v == null ? new int[0] : v)).put("s", s == null ? null : new JSONArray(s))); } catch (Exception ignore) {}
             }
+            public void rubrica(int n) { try { evento("rubrica", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
             public void collegato(boolean si) { try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
         });
+        naviga = new Naviga(this, this::grezzo);
+        naviga.aggiorna();
+        radio = new Radio(this);
         creaWeb();
         if (manca()) requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         else mappe.primaCopia();
@@ -85,6 +92,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     @Override public void onRequestPermissionsResult(int r, String[] p, int[] e) {
         Registro.info("Sistema", "Permessi: posizione " + ok(Manifest.permission.ACCESS_FINE_LOCATION) + ", memoria " + ok(Manifest.permission.WRITE_EXTERNAL_STORAGE));
         mappe.primaCopia();
+        naviga.aggiorna();
         if (davanti) gps.avvia();
     }
     private String ok(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED ? "sì" : "no"; }
@@ -159,8 +167,10 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (web == null) creaWeb();
         web.onResume();
         web.resumeTimers();
+        radio.togli();
         auto.avvia();
         gps.avvia();
+        barraVecchia(!chiamateNostre);
         evento("davanti", new JSONObject());
         aCasa();
     }
@@ -171,7 +181,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     /** Tasto Home, di Android o della radio. */
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        casa = i.hasCategory(Intent.CATEGORY_HOME) || "com.syu.home".equals(i.getAction());
+        casa = i.hasCategory(Intent.CATEGORY_HOME) || i.getBooleanExtra("casa", false);
     }
 
     private ComponentName launcher() {
@@ -195,18 +205,26 @@ public class MainActivity extends Activity implements Mappe.Eco {
         return true;
     }
 
-    /** CarPlay o un'altra app davanti: pagina, GPS, segnali e rete fermi. */
-    @Override protected void onStop() {
-        super.onStop();
-        if (doppia) finishAndRemoveTask();
+    /** Con MiToS davanti le chiamate si vedono qui: a com.syu.ms si chiede di non aprire la sua schermata. */
+    void chiamate(boolean si) { h.post(() -> { chiamateNostre = si; if (davanti) barraVecchia(!si); }); }
+    private void barraVecchia(boolean si) {
+        sendBroadcast(new Intent("com.android.ecar.send").putExtra("ecarSendKey", si ? "HideCallUI" : "BluetoothMakeCall"));
+    }
+    /** com.syu.ms dimentica la richiesta alla fine di ogni chiamata: si ripete. */
+    private void telefono(int stato) {
+        boolean ora = stato >= 3 && stato != 6;
+        if (inChiamata && !ora && chiamateNostre) for (long ms : new long[]{400, 1500, 4000}) h.postDelayed(() -> { if (davanti && chiamateNostre) barraVecchia(false); }, ms);
+        inChiamata = ora;
     }
 
+    /** CarPlay o un'altra app davanti: pagina, GPS, segnali e rete fermi. */
     @Override protected void onPause() {
         if (doppia) { super.onPause(); return; }
         evento("dietro", new JSONObject());
         davanti = false;
         gps.ferma();
         auto.ferma();
+        barraVecchia(true);
         if (web != null) { web.onPause(); web.pauseTimers(); }
         Registro.scarica();
         super.onPause();
@@ -217,6 +235,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (viva == this) viva = null;
         if (debug == null) { super.onDestroy(); return; } // copia mai nata
         debug.ferma("chiusura");
+        radio.chiudi();
         if (web != null) { web.resumeTimers(); web.destroy(); web = null; }
         super.onDestroy();
     }
@@ -235,7 +254,11 @@ public class MainActivity extends Activity implements Mappe.Eco {
     }
 
     @Override public void evento(String nome, JSONObject d) {
-        final String js = "window.nat&&nat(" + JSONObject.quote(nome) + "," + d.toString().replace("\u2028", " ").replace("\u2029", " ") + ")";
+        if ("mappe".equals(nome) && naviga != null) naviga.aggiorna();
+        grezzo(nome, d.toString());
+    }
+    private void grezzo(String nome, String json) {
+        final String js = "window.nat&&nat(" + JSONObject.quote(nome) + "," + json.replace("\u2028", " ").replace("\u2029", " ") + ")";
         h.post(() -> { if (web != null && davanti && caricata) web.evaluateJavascript(js, null); });
     }
     @Override public boolean davanti() { return davanti; }

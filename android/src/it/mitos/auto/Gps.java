@@ -46,7 +46,7 @@ final class Gps implements LocationListener {
         if (!visto) { visto = true; Registro.info("GPS", "Primo punto, precisione " + Math.round(l.getAccuracy()) + " m"); }
         try {
             JSONObject o = new JSONObject().put("lat", l.getLatitude()).put("lon", l.getLongitude())
-                .put("v", l.hasSpeed() ? l.getSpeed() * 3.6 : 0).put("p", l.getAccuracy());
+                .put("v", l.hasSpeed() ? l.getSpeed() * 3.6 : 0).put("p", l.getAccuracy()).put("t", l.getTime());
             if (l.hasBearing() && l.getSpeed() > 1) o.put("d", l.getBearing());
             eco.evento("gps", o);
         } catch (Exception ignore) {}

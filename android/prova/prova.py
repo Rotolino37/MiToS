@@ -74,7 +74,8 @@ def nat(f, *a):
     except (TypeError, ValueError): return v
 
 
-def segnale(mod, cod, v): shell(f"am broadcast -n com.syu.ms/app.Cambia --ei mod {mod} --ei cod {cod} --ei v {v}")
+def segnale(mod, cod, v, s=""): shell(f"am broadcast -n com.syu.ms/app.Cambia --ei mod {mod} --ei cod {cod} --ei v {v}" + (f" --es s {s}" if s else ""))
+def comandi(m): return [r for r in adb("logcat -d -s FintoSyu").splitlines() if f"COMANDO {m}." in r]
 
 
 def tocca_testo(modello):
@@ -129,6 +130,11 @@ print("launcher di Android:", altro, shell(f"cmd package set-home-activity {altr
 ok("avvio", avvia())
 if MODERNO: time.sleep(2); tocca_testo('OK')  # avviso di Android 14 per le app nate per versioni vecchie
 ok("mappa copiata nella memoria interna", attendi(lambda: any(m["id"] == "veneto" for m in nat("mappe")["locali"]), 60), shell("ls -l /sdcard/MiToS/mappe"))
+ok("strade aperte", attendi(lambda: len(nat("strade")["l"]) == 1, 60), str(nat("strade"))[:200])
+def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;window.nat=function(e,d){{if(e==='{ev}'){{window.nat=o;r(JSON.stringify(d))}}else if(o)o(e,d)}};MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})}})", 40)
+r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
+r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
+ok("strada e limite", "nm" in nat("strada", 71673524, 47935280, -1, 0), str(nat("strada", 71673524, 47935280, -1, 0))[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
 ok("percorsi fuori cartella rifiutati", js("Promise.all(['/mappe/..%2F..%2Fx.pmtiles?da=0&n=5','/..%2F..%2Fshared_prefs%2Fcontenuti.xml'].map(u=>fetch(u).then(r=>r.status))).then(s=>s.join())") == "404,404")
 if MODERNO:
@@ -143,7 +149,16 @@ v = attendi(lambda: (lambda x: x if len(x) >= 4 and x.get("canbus.100") == [64] 
 ok("porta, bagagliaio, retromarcia, autonomia ricevuti", v and v["canbus.1"] == [1] and v["main.12"] == [1], str(v))
 if MODERNO:
     ok("porte nella pagina", attendi(lambda: js("S.doors.l&&S.doors.trunk"), 8)); time.sleep(2); foto("porte")
-ok("nessun comando inviato all'auto", "COMANDO RICEVUTO" not in adb("logcat -d -s FintoSyu"))
+ok("comandi al CANbus rifiutati", nat("comando", 7, 111, "[1]", "") is False and nat("comando", 0, 40, "[1]", "") is False and not comandi(7))
+nat("comando", 1, 13, "[1,9830]", ""); ok("comando alla radio FM", attendi(lambda: any("1.13 [1, 9830]" in r for r in comandi(1)), 6))
+segnale(2, 7, 0, "Telefono"); segnale(2, 9, 2)
+if MODERNO:
+    ok("telefono collegato nella pagina", attendi(lambda: js("S.bt&&btName()") == "Telefono", 8))
+    ok("CarPlay non parte da solo", (segnale(0, 166, 1), attendi(lambda: any("0.166 [0]" in r for r in comandi(0)), 8))[1])
+    segnale(2, 8, 0, "Prova_0000000100"); segnale(2, 9, 4); ok("chiamata in arrivo con la maschera di MiToS", attendi(lambda: js("!document.querySelector('#call').hidden&&document.querySelector('#cName').textContent") == "Prova", 8)); foto("chiamata")
+    js("document.querySelector('#cActs [data-c=ans]').click()"); ok("risposta inviata", attendi(lambda: any(" 2.9 " in r for r in comandi(2)), 6))
+    segnale(2, 9, 2); ok("chiamata chiusa", attendi(lambda: js("document.querySelector('#call').hidden"), 8))
+ok("numeri di telefono fuori dal registro e dallo stato", "0000000100" not in shell("cat /sdcard/MiToS/log/*.log") and "0000000100" not in str(nat("info")))
 segnale(7, 1, 0); segnale(7, 5, 0); segnale(0, 12, 0)
 
 # ---------- GPS ----------
@@ -226,7 +241,7 @@ copie = lambda: len(set(re.findall(r"Hist +#\d+: ActivityRecord\{(\w+) \w+ " + r
 time.sleep(5); ok("e resta davanti, una copia sola", P in davanti() and copie() == 1, f"{copie()} copie, {davanti()[:110]}")
 if MODERNO: ok("e torna alla schermata principale", attendi(lambda: js("S.view==='home'"), 10)); foto("casa")
 shell("input keyevent 4"); time.sleep(2); ok("Indietro non lo chiude", P in davanti())
-shell(f"am start -n {altro[0]}"); time.sleep(3); shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {P}/.MainActivity"); time.sleep(6)
+shell(f"am start -n {altro[0]}"); time.sleep(3); shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {P}/.Porta"); time.sleep(6)
 ok("aperto dall'icona resta una copia sola", P in davanti() and copie() == 1 and js("typeof MiToSNativo") == "object", f"{copie()} copie, {davanti()[:110]}")
 shell("input keyevent 3"); time.sleep(3); ok("e il tasto Home non ne crea altre", P in davanti() and copie() == 1, f"{copie()} copie")
 js("MiToSNativo.launcherRadio()"); ok("launcher originale raggiungibile", attendi(lambda: altro[0].split("/")[0] in davanti(), 15), davanti()[:120])

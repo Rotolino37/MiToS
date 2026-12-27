@@ -44,8 +44,11 @@ jobs:
           gh release download mappe -R $R -p 'veneto-*.pmtiles' -p mappe.json -D tmp
           M=$(jq -r '.mappe[]|select(.id=="veneto")|.file' tmp/mappe.json)
           echo "$(jq -r '.mappe[]|select(.id=="veneto")|.sha256' tmp/mappe.json)  tmp/$M" | sha256sum -c
+          S=$(jq -r '.mappe[]|select(.id=="veneto")|.strade.file' tmp/mappe.json)
+          gh release download mappe -R $R -p "$S" -D tmp
+          echo "$(jq -r '.mappe[]|select(.id=="veneto")|.strade.sha256' tmp/mappe.json)  tmp/$S" | sha256sum -c
           android/compila.sh tmp/app.apk
-          android/compila.sh tmp/pieno.apk --mappa "tmp/$M"
+          android/compila.sh tmp/pieno.apk --mappa "tmp/$M" --mappa "tmp/$S"
           android/pacchetto.sh "out/contenuti-$(jq .contenuti versione.json).zip"
       - name: APK non firmati
         if: env.FIRMA == 'no'

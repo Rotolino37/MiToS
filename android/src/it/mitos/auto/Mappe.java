@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Mappe PMTiles in MiToS/mappe. Nome dei file: area-AAAAMMGG.pmtiles. */
+/** Mappe PMTiles e file stradali in MiToS/mappe. Nome dei file: area-AAAAMMGG.pmtiles e area-AAAAMMGG.strade. */
 final class Mappe {
     static final String INDICE = "https://github.com/" + Versioni.REPO + "/releases/download/mappe/mappe.json";
     interface Eco { void evento(String nome, JSONObject d); boolean davanti(); }
@@ -32,47 +32,64 @@ final class Mappe {
 
     private File cartella() { return Posti.mappe(ctx); }
     private static boolean nomeValido(String n) { return n != null && n.matches("[a-z0-9-]{1,60}\\.pmtiles"); }
-    private static String area(String file) { return file.replaceFirst("-\\d{8}\\.pmtiles$", "").replace(".pmtiles", ""); }
+    private static boolean stradeValide(String n) { return n != null && n.matches("[a-z0-9-]{1,60}\\.strade"); }
+    private static String area(String file) { return file.replaceFirst("\\.(parte|copia)$", "").replaceFirst("\\.(pmtiles|strade)$", "").replaceFirst("-\\d{8}$", ""); }
+    private static boolean nostro(String n) { return n.contains(".pmtiles") || n.contains(".strade"); }
 
-    /** Primo avvio: il Veneto passa dall'APK alla memoria interna. */
+    /** Primo avvio, o app nuova: il Veneto passa dall'APK alla memoria interna, mappa e strade. */
     void primaCopia() {
         lavoro.execute(() -> {
-            String nome = null;
             try {
                 boolean atteso = false;
                 for (int i = 0; i < 60 && !android.os.Environment.MEDIA_MOUNTED.equals(android.os.Environment.getExternalStorageState()); i++) { atteso = true; Thread.sleep(1000); }
-                if (atteso) eco.evento("mappe", new JSONObject().put("cambio", true));
+                if (atteso) cambio();
                 String[] l = ctx.getAssets().list("mappe");
-                if (l != null) for (String x : l) if (x.endsWith(".pmtiles")) nome = x;
-                if (nome == null) return;
-                File dir = cartella(), dst = new File(dir, nome);
-                String[] gia = dir.list();
-                if (gia != null) for (String x : gia) if (area(x).equals(area(nome)) && x.endsWith(".pmtiles")) return;
-                long tot;
-                try (android.content.res.AssetFileDescriptor fd = ctx.getAssets().openFd("mappe/" + nome)) { tot = fd.getLength(); }
-                if (dir.getUsableSpace() < tot + 200_000_000L) throw new IOException("Spazio insufficiente");
-                Registro.info("Mappe", "Copia di " + nome + " nella memoria interna");
-                File parte = new File(dst.getPath() + ".copia");
-                try (InputStream in = ctx.getAssets().open("mappe/" + nome); FileOutputStream o = new FileOutputStream(parte)) {
-                    byte[] b = new byte[1 << 17];
-                    long n = 0, ultimo = 0;
-                    int k;
-                    while ((k = in.read(b)) > 0) {
-                        o.write(b, 0, k);
-                        n += k;
-                        long ora = System.currentTimeMillis();
-                        if (ora - ultimo > 700) { ultimo = ora; avanza(area(nome), n, tot, "copia"); }
-                    }
-                    o.getFD().sync();
-                }
-                if (parte.length() != tot || !parte.renameTo(dst)) throw new IOException("Copia incompleta");
-                Registro.info("Mappe", "Mappa del Veneto pronta");
-                eco.evento("mappe", new JSONObject().put("cambio", true));
-            } catch (Exception e) {
-                Registro.errore("Mappe", "Copia della mappa non riuscita", e);
-                errore(nome == null ? "" : area(nome), e);
-            }
+                if (l != null) for (String x : l) if (nomeValido(x) || stradeValide(x)) copia(x);
+            } catch (Exception e) { Registro.errore("Mappe", "Copia non riuscita", e); }
         });
+    }
+
+    private void copia(String nome) {
+        try {
+            String fine = nome.substring(nome.lastIndexOf('.'));
+            File dir = cartella(), dst = new File(dir, nome);
+            String[] gia = dir.list();
+            if (gia != null) for (String x : gia) if (area(x).equals(area(nome)) && x.endsWith(fine) && x.compareTo(nome) >= 0) return;
+            long tot;
+            try (android.content.res.AssetFileDescriptor fd = ctx.getAssets().openFd("mappe/" + nome)) { tot = fd.getLength(); }
+            if (dir.getUsableSpace() < tot + 200_000_000L) throw new IOException("Spazio insufficiente");
+            Registro.info("Mappe", "Copia di " + nome + " nella memoria interna");
+            File parte = new File(dst.getPath() + ".copia");
+            try (InputStream in = ctx.getAssets().open("mappe/" + nome); FileOutputStream o = new FileOutputStream(parte)) {
+                byte[] b = new byte[1 << 17];
+                long n = 0, ultimo = 0;
+                int k;
+                while ((k = in.read(b)) > 0) {
+                    o.write(b, 0, k);
+                    n += k;
+                    long ora = System.currentTimeMillis();
+                    if (ora - ultimo > 700) { ultimo = ora; avanza(area(nome), n, tot, "copia"); }
+                }
+                o.getFD().sync();
+            }
+            copia = "";
+            if (parte.length() != tot || !parte.renameTo(dst)) throw new IOException("Copia incompleta");
+            togliVecchi(area(nome), nome);
+            Registro.info("Mappe", nome + " pronto");
+            cambio();
+        } catch (Exception e) {
+            Registro.errore("Mappe", "Copia di " + nome + " non riuscita", e);
+            errore(area(nome), e);
+        }
+    }
+
+    private void cambio() { try { eco.evento("mappe", new JSONObject().put("cambio", true)); } catch (Exception ignore) {} }
+
+    /** Toglie le altre versioni dello stesso tipo di file per la stessa area. */
+    private void togliVecchi(String id, String tieni) {
+        String fine = tieni.substring(tieni.lastIndexOf('.'));
+        File[] l = cartella().listFiles();
+        if (l != null) for (File f : l) if (!f.getName().equals(tieni) && f.getName().contains(fine) && area(f.getName()).equals(id)) { chiudi(f.getName()); f.delete(); }
     }
 
     JSONArray locali() {
@@ -81,7 +98,10 @@ final class Mappe {
         if (l != null) for (File f : l) {
             String n = f.getName();
             if (!nomeValido(n)) continue;
-            try { a.put(new JSONObject().put("id", area(n)).put("file", n).put("byte", f.length())); } catch (Exception ignore) {}
+            String st = "";
+            long bs = 0;
+            for (File g : l) if (stradeValide(g.getName()) && area(g.getName()).equals(area(n))) { st = g.getName(); bs = g.length(); }
+            try { a.put(new JSONObject().put("id", area(n)).put("file", n).put("byte", f.length()).put("strade", st).put("byteStrade", bs)); } catch (Exception ignore) {}
         }
         return a;
     }
@@ -91,7 +111,7 @@ final class Mappe {
         try {
             JSONObject parti = new JSONObject();
             File[] l = cartella().listFiles();
-            if (l != null) for (File f : l) if (f.getName().endsWith(".pmtiles.parte")) parti.put(area(f.getName().replace(".parte", "")), f.length());
+            if (l != null) for (File f : l) if (f.getName().endsWith(".pmtiles.parte")) parti.put(area(f.getName()), f.length());
             synchronized (coda) { o.put("coda", new JSONArray(coda)); }
             o.put("locali", locali()).put("parti", parti).put("liberi", cartella().getUsableSpace()).put("copia", copia);
         } catch (Exception ignore) {}
@@ -112,26 +132,33 @@ final class Mappe {
 
     void scarica(String json) {
         final JSONObject m;
+        final JSONObject st;
         final String id, file, url, sha;
         final long tot;
         try {
             m = new JSONObject(json);
             id = m.getString("id"); file = m.getString("file"); url = m.getString("url"); sha = m.getString("sha256"); tot = m.getLong("byte");
-            if (!nomeValido(file) || !url.startsWith("https://github.com/" + Versioni.REPO + "/releases/download/mappe/")) throw new IOException("Voce non valida");
+            st = m.optJSONObject("strade");
+            String da = "https://github.com/" + Versioni.REPO + "/releases/download/mappe/";
+            if (!nomeValido(file) || !url.startsWith(da) || st != null && (!stradeValide(st.getString("file")) || !st.getString("url").startsWith(da))) throw new IOException("Voce non valida");
         } catch (Exception e) { Registro.errore("Mappe", "Richiesta non valida", e); return; }
         synchronized (coda) { fermi.remove(id); if (!coda.add(id)) return; }
         Registro.info("Mappe", id + ": download richiesto, " + tot / 1000000 + " MB");
         lavoro.execute(() -> {
             try {
-                File dst = new File(cartella(), file);
-                Scarica.file(url, dst, tot, sha, new Scarica.Guida() {
+                Scarica.Guida g = new Scarica.Guida() {
                     public boolean attivo() { return eco.davanti(); }
                     public boolean annullato() { synchronized (coda) { return fermi.contains(id); } }
                     public void avanzamento(long n, long t, String fase) { avanza(id, n, t, fase); }
-                });
-                // la versione vecchia della stessa area si toglie solo adesso
-                File[] l = cartella().listFiles();
-                if (l != null) for (File f : l) if (!f.getName().equals(file) && f.getName().contains(".pmtiles") && area(f.getName().replace(".parte", "").replace(".copia", "")).equals(id)) { chiudi(f.getName()); f.delete(); }
+                };
+                // prima le strade, piccole: servono anche con una mappa già installata
+                if (st != null && !new File(cartella(), st.getString("file")).isFile()) {
+                    Scarica.file(st.getString("url"), new File(cartella(), st.getString("file")), st.getLong("byte"), st.getString("sha256"), g);
+                    togliVecchi(id, st.getString("file"));
+                }
+                File dst = new File(cartella(), file);
+                if (dst.length() != tot) Scarica.file(url, dst, tot, sha, g);
+                togliVecchi(id, file); // la versione vecchia si toglie solo adesso
                 Registro.info("Mappe", id + ": installata e verificata");
             } catch (Scarica.Annullato e) {
                 Registro.info("Mappe", id + ": in pausa");
@@ -140,7 +167,7 @@ final class Mappe {
                 errore(id, e);
             } finally {
                 synchronized (coda) { coda.remove(id); fermi.remove(id); }
-                try { eco.evento("mappe", new JSONObject().put("cambio", true)); } catch (Exception ignore) {}
+                cambio();
             }
         });
     }
@@ -150,7 +177,7 @@ final class Mappe {
     void elimina(String id) {
         pausa(id);
         File[] l = cartella().listFiles();
-        if (l != null) for (File f : l) if (f.getName().contains(".pmtiles") && area(f.getName().replace(".parte", "").replace(".copia", "")).equals(id)) { chiudi(f.getName()); f.delete(); }
+        if (l != null) for (File f : l) if (nostro(f.getName()) && area(f.getName()).equals(id)) { chiudi(f.getName()); f.delete(); }
         Registro.info("Mappe", id + ": eliminata");
     }
 

@@ -17,14 +17,25 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Segnali dell'auto da com.syu.ms, in sola lettura: si registrano soltanto gli ascoltatori, nessun comando.
- * Codici delle transazioni ricavati dall'APK 26.1202: toolkit 1 = modulo; modulo 3 = ascolta, 4 = smetti; ascoltatore 1 = dato.
+ * Collegamento a com.syu.ms: segnali dell'auto, radio FM, Bluetooth del telefono, sorgente audio.
+ * Codici ricavati dall'APK 26.1202: toolkit 1 = modulo; modulo 1 = comando, 3 = ascolta, 4 = smetti; ascoltatore 1 = dato.
+ * Al CANbus non si inviano mai comandi: passano solo quelli elencati in AMMESSI.
+ * Nomi e numeri del telefono restano in memoria: mai nel registro, nella pagina di controllo o su disco.
  */
 final class Auto {
-    interface Eco { void segnale(String modulo, int codice, int[] v); void collegato(boolean si); }
+    interface Eco { void segnale(String modulo, int codice, int[] v, String[] s); void rubrica(int n); void collegato(boolean si); }
     private static final String TK = "com.syu.ipc.IRemoteToolkit", MO = "com.syu.ipc.IRemoteModule", CB = "com.syu.ipc.IModuleCallback";
-    private static final int PRINCIPALE = 0, CANBUS = 7;
-    private static final int[] COD_PRINCIPALE = {4, 12};
+    private static final int PRINCIPALE = 0, RADIO = 1, BT = 2, CANBUS = 7;
+    private static final int[] MODULI = {PRINCIPALE, RADIO, BT, CANBUS};
+    private static final String[] NOMI = {"main", "radio", "bt", "canbus"};
+    /** Principale: 0 sorgente audio, 4 luci, 12 retromarcia, 166 e 167 avvio automatico di CarPlay, 170 chiamata di CarPlay. */
+    private static final int[] COD_PRINCIPALE = {0, 4, 12, 166, 167, 170};
+    private static final int[] COD_RADIO = {0, 1, 3, 4, 13, 14, 16, 20, 21, 22, 27};
+    private static final int[] COD_BT = {0, 1, 2, 5, 7, 8, 9, 12, 13, 22, 24, 26, 28, 29, 34, 35, 49};
+    private static final java.util.Set<Integer> AMMESSI = new java.util.HashSet<>(Arrays.asList(
+        0, 166, 167, // sorgente audio, avvio automatico di CarPlay
+        1003, 1004, 1005, 1006, 1011, 1013, // radio
+        2000, 2001, 2002, 2003, 2005, 2006, 2007, 2009, 2010, 2011, 2013, 2020, 2024, 2026, 2027, 2035, 2036, 2037, 2050)); // Bluetooth
     private static final int[] COD_CANBUS = {0, 1, 2, 3, 4, 5, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 118};
 
     private final Context ctx;
@@ -32,14 +43,17 @@ final class Auto {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Map<String, String> ultimi = new TreeMap<>();
     private IBinder toolkit;
-    private final IBinder[] moduli = new IBinder[2];
+    private final IBinder[] moduli = new IBinder[MODULI.length];
+    private final Map<String, String> rubrica = new TreeMap<>(String.CASE_INSENSITIVE_ORDER); // nome\tnumero
     private boolean voluto, legato;
     private int tentativi;
     private volatile String stato = "Non avviato";
 
-    private final Ascolto aPrincipale = new Ascolto("main"), aCanbus = new Ascolto("canbus");
+    private final Ascolto[] ascolti = new Ascolto[MODULI.length];
+    private final Runnable avvisaRubrica;
 
-    Auto(Context c, Eco e) { ctx = c.getApplicationContext(); eco = e; }
+    Auto(Context c, Eco e) { ctx = c.getApplicationContext(); eco = e; for (int i = 0; i < ascolti.length; i++) ascolti[i] = new Ascolto(NOMI[i]); avvisaRubrica = () -> eco.rubrica(rubrica.size()); }
+    private static int[] codici(int i) { return i == 0 ? COD_PRINCIPALE : i == 1 ? COD_RADIO : i == 2 ? COD_BT : COD_CANBUS; }
 
     private final ServiceConnection filo = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName n, IBinder b) {
@@ -114,11 +128,14 @@ final class Auto {
 
     private void ascolta() {
         try {
-            moduli[0] = modulo(PRINCIPALE);
-            moduli[1] = modulo(CANBUS);
-            if (moduli[0] != null) for (int c : COD_PRINCIPALE) iscrivi(moduli[0], aPrincipale, c, true);
-            if (moduli[1] != null) for (int c : COD_CANBUS) iscrivi(moduli[1], aCanbus, c, true);
-            stato = moduli[1] != null ? "Collegato" : "Collegato, modulo CANbus assente";
+            // prima si toglie l'ascolto vecchio: chiedere due volte lo stesso codice raddoppia i dati
+            for (int i = 0; i < MODULI.length; i++) {
+                moduli[i] = modulo(MODULI[i]);
+                if (moduli[i] == null) continue;
+                for (int c : codici(i)) iscrivi(moduli[i], ascolti[i], c, false);
+                for (int c : codici(i)) iscrivi(moduli[i], ascolti[i], c, true);
+            }
+            stato = moduli[3] != null ? "Collegato" : "Collegato, modulo CANbus assente";
         } catch (Exception e) {
             stato = "Errore: " + e.getMessage();
             Registro.errore("Veicolo", "Ascolto non riuscito", e);
@@ -126,10 +143,40 @@ final class Auto {
     }
 
     private void smetti() {
-        if (moduli[0] != null) for (int c : COD_PRINCIPALE) iscrivi(moduli[0], aPrincipale, c, false);
-        if (moduli[1] != null) for (int c : COD_CANBUS) iscrivi(moduli[1], aCanbus, c, false);
-        moduli[0] = moduli[1] = null;
+        for (int i = 0; i < MODULI.length; i++) {
+            if (moduli[i] != null) for (int c : codici(i)) iscrivi(moduli[i], ascolti[i], c, false);
+            moduli[i] = null;
+        }
     }
+
+    /** Invia un comando ammesso. Vero se è partito. */
+    boolean comando(int m, int c, int[] v, String[] t) {
+        int i = m == PRINCIPALE ? 0 : m == RADIO ? 1 : m == BT ? 2 : -1;
+        if (i < 0 || !AMMESSI.contains(m * 1000 + c)) { Registro.avviso("Veicolo", "Comando non ammesso: " + m + "." + c); return false; }
+        IBinder b = moduli[i];
+        if (b == null) return false;
+        Parcel d = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(MO);
+            d.writeInt(c);
+            d.writeIntArray(v);
+            d.writeFloatArray(null);
+            d.writeStringArray(t);
+            b.transact(1, d, null, IBinder.FLAG_ONEWAY);
+            Registro.info("Veicolo", "Comando " + NOMI[i] + "." + c + (m == BT || v == null ? "" : " " + Arrays.toString(v)));
+            return true;
+        } catch (RemoteException e) {
+            Registro.avviso("Veicolo", "Comando " + NOMI[i] + "." + c + ": " + e);
+            return false;
+        } finally { d.recycle(); }
+    }
+
+    String rubricaJson() {
+        JSONArray a = new JSONArray();
+        synchronized (rubrica) { for (String k : rubrica.keySet()) { String[] q = k.split("\t", 2); a.put(new JSONArray(Arrays.asList(q))); } }
+        return a.toString();
+    }
+    void svuotaRubrica() { synchronized (rubrica) { rubrica.clear(); } }
 
     JSONObject tutto() {
         JSONObject o = new JSONObject();
@@ -150,12 +197,27 @@ final class Auto {
             d.enforceInterface(CB);
             final int c = d.readInt();
             final int[] v = d.createIntArray();
-            if (v == null) return true;
-            String k = mod + "." + c, s = Arrays.toString(v), prima;
-            synchronized (ultimi) { prima = ultimi.put(k, s); }
-            if (!s.equals(prima)) {
-                if (c < 90) Registro.info("Veicolo", "Segnale " + k + " = " + s);
-                h.post(() -> eco.segnale(mod, c, v));
+            d.createFloatArray();
+            final String[] t = d.createStringArray();
+            if ("bt".equals(mod)) {
+                if (c == 22) {
+                    if (t == null || t.length < 2 || t[0] == null || t[1] == null || t[1].isEmpty()) return true;
+                    synchronized (rubrica) { if (rubrica.size() < 6000) rubrica.put((t[0].isEmpty() ? t[1] : t[0]).replace('\t', ' ') + "\t" + t[1], ""); }
+                    h.removeCallbacks(avvisaRubrica);
+                    h.postDelayed(avvisaRubrica, 700);
+                    return true;
+                }
+                h.post(() -> eco.segnale(mod, c, v, t));
+                return true;
+            }
+            if (v == null && t == null) return true;
+            String k = mod + "." + c, s = v == null ? "" : Arrays.toString(v), prima;
+            // più dati con lo stesso codice (stazioni memorizzate): si distinguono dal primo numero
+            if ("radio".equals(mod) && c == 4 && v != null && v.length > 1) k += "." + v[0];
+            synchronized (ultimi) { prima = v == null ? null : ultimi.put(k, s); }
+            if (v == null || !s.equals(prima)) {
+                if (c < 90 && !"radio".equals(mod)) Registro.info("Veicolo", "Segnale " + k + " = " + s);
+                h.post(() -> eco.segnale(mod, c, v, t));
             }
             return true;
         }

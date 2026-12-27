@@ -28,7 +28,8 @@ jobs:
           for g in 0 1 2 3 4; do S=https://build.protomaps.com/$(date -u -d "-$g day" +%Y%m%d).pmtiles; curl -sfI $S >/dev/null && break; done
           /tmp/t/pmtiles extract $S veneto-20200101.pmtiles --bbox=12.18,45.63,12.30,45.70 --maxzoom=15 2>&1 | tail -1
           B=https://github.com/${{ github.repository }}/releases/download/prova
-          android/compila.sh n1.apk --mappa veneto-20200101.pmtiles --prova $B
+          gh release download mappe -R ${{ github.repository }} -p 'veneto-*.strade' -D s && mv s/*.strade veneto-20200101.strade
+          android/compila.sh n1.apk --mappa veneto-20200101.pmtiles --mappa veneto-20200101.strade --prova $B
           android/compila.sh n2.apk --prova $B --nativo $(( $(jq .nativo versione.json) + 1 ))
           android/prova/finto.sh n3.apk
           android/firma.sh n1.apk out/prova1.apk; android/firma.sh n2.apk out/prova2.apk; android/firma.sh n3.apk out/finto.apk

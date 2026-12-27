@@ -5,5 +5,5 @@ import android.content.Context;
 import android.content.Intent;
 
 public class Cambia extends BroadcastReceiver {
-    @Override public void onReceive(Context c, Intent i) { ToolkitService.modulo(i.getIntExtra("mod", 0)).cambia(i.getIntExtra("cod", 0), i.getIntExtra("v", 0)); }
+    @Override public void onReceive(Context c, Intent i) { ToolkitService.modulo(i.getIntExtra("mod", 0)).cambia(i.getIntExtra("cod", 0), i.getIntExtra("v", 0), i.getStringExtra("s") == null ? null : i.getStringExtra("s").split("_")); }
 }

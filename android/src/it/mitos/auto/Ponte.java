@@ -1,6 +1,7 @@
 package it.mitos.auto;
 
 import android.webkit.JavascriptInterface;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Funzioni a disposizione della pagina (window.MiToSNativo). Rispondono in JSON o niente. */
@@ -22,6 +23,29 @@ final class Ponte {
     @JavascriptInterface public void eliminaMappa(String id) { a.mappe.elimina(id); }
 
     @JavascriptInterface public String segnali() { return a.auto.tutto().toString(); }
+
+    /** Radio, telefono e sorgente audio. Passano solo i comandi elencati in Auto.AMMESSI: al CANbus nessuno. */
+    @JavascriptInterface public boolean comando(int modulo, int codice, String numeri, String testi) {
+        try {
+            JSONArray n = numeri == null || numeri.isEmpty() ? null : new JSONArray(numeri), t = testi == null || testi.isEmpty() ? null : new JSONArray(testi);
+            int[] v = n == null ? null : new int[n.length()];
+            for (int i = 0; n != null && i < v.length; i++) v[i] = n.getInt(i);
+            String[] s = t == null ? null : new String[t.length()];
+            for (int i = 0; t != null && i < s.length; i++) s[i] = t.getString(i);
+            return a.auto.comando(modulo, codice, v, s);
+        } catch (Exception e) { return false; }
+    }
+    @JavascriptInterface public String rubrica() { return a.auto.rubricaJson(); }
+    @JavascriptInterface public void svuotaRubrica() { a.auto.svuotaRubrica(); }
+    @JavascriptInterface public void chiamate(boolean si) { a.chiamate(si); }
+    @JavascriptInterface public void radioPronta() { a.runOnUiThread(() -> { if (a.radio.prepara()) a.evento("radioPronta", new JSONObject()); }); }
+
+    /** Navigatore senza rete: le risposte lunghe arrivano con gli eventi "trovati" e "percorsi". Coordinate della mappa. */
+    @JavascriptInterface public String strade() { return a.naviga.stato(); }
+    @JavascriptInterface public String strada(double x, double y, double rotta, double avanti) { return a.naviga.strada(x, y, rotta, avanti); }
+    @JavascriptInterface public void cerca(int id, String testo, double x, double y, int max) { if (testo != null && testo.length() < 120) a.naviga.cerca(id, testo, x, y, max); }
+    @JavascriptInterface public void vicini(int id, String categorie, double x, double y, int max) { a.naviga.vicini(id, categorie, x, y, max); }
+    @JavascriptInterface public void percorsi(int id, String tappe, double rotta, String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti, boolean solo) { a.naviga.percorsi(id, tappe, rotta, modo, noPedaggi, noAutostrade, noTraghetti, solo); }
 
     @JavascriptInterface public String app(String elenco) {
         JSONObject o = new JSONObject();
