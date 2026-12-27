@@ -1,0 +1,16 @@
+"""Aggiunge a mappe.json il file stradale di un'area. Uso: indice_strade.py mappe.json FILE.strade REPO AREA DATA"""
+import hashlib, json, os, sys
+indice, f, repo, area, data = sys.argv[1:6]
+o = json.load(open(indice, encoding="utf-8"))
+h = hashlib.sha256()
+with open(f, "rb") as s:
+    if s.read(8) != b"MITOSTR1": sys.exit("Non è un file stradale")
+    s.seek(0)
+    while b := s.read(1 << 20): h.update(b)
+n = os.path.basename(f)
+for m in o["mappe"]:
+    if m["id"] == area:
+        m["strade"] = {"file": n, "data": data, "byte": os.path.getsize(f), "sha256": h.hexdigest(), "url": f"https://github.com/{repo}/releases/download/mappe/{n}"}
+        break
+else: sys.exit("Area non in elenco: " + area)
+json.dump(o, open(indice, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

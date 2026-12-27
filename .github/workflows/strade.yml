@@ -1,0 +1,53 @@
+name: Strade
+# Prepara da OpenStreetMap i file per ricerca, percorsi e limiti senza rete e li aggiunge alla release "mappe".
+# Parte da "Run workflow" o cambiando mappe/AGGIORNA_STRADE, che contiene le aree da rifare.
+on:
+  workflow_dispatch:
+    inputs:
+      aree:
+        description: "Aree separate da spazio, oppure: tutte"
+        default: tutte
+  push:
+    branches: [main, collaudo]
+    paths: [mappe/AGGIORNA_STRADE]
+permissions:
+  contents: write
+concurrency: mappe
+jobs:
+  strade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AREE: ${{ inputs.aree }}
+      R: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strumenti
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && pip install -q osmium numpy scipy shapely
+      - name: Preparazione e pubblicazione
+        run: |
+          set -euo pipefail
+          [ -n "$AREE" ] || AREE=$(grep -v '^#' mappe/AGGIORNA_STRADE | head -1)
+          [ "$AREE" != tutte ] || AREE="veneto slovenia croazia svizzera italia-nord italia-centro italia-sud"
+          mkdir -p dati out; G=https://download.geofabrik.de/europe
+          prendi() { [ -e "dati/$1" ] || curl -sfL --retry 4 -o "dati/$1" "$2"; }
+          for n in $AREE; do
+            case $n in
+              veneto) F=nord-est.pbf; prendi $F $G/italy/nord-est-latest.osm.pbf;;
+              slovenia) F=si.pbf; prendi $F $G/slovenia-latest.osm.pbf;;
+              croazia) F=hr.pbf; prendi $F $G/croatia-latest.osm.pbf;;
+              svizzera) F=ch.pbf; prendi $F $G/switzerland-latest.osm.pbf;;
+              italia-*) F=it.pbf; prendi $F $G/italy-latest.osm.pbf;;
+              *) echo "Area sconosciuta: $n"; exit 1;;
+            esac
+            D=$(osmium fileinfo -g header.option.osmosis_replication_timestamp dati/$F | cut -c1-10 | tr -d -); [ ${#D} = 8 ] || D=$(date -u +%Y%m%d)
+            osmium extract -p mappe/aree/$n.geojson -s smart -S types=any --overwrite -o dati/area.pbf dati/$F
+            ls -l dati/area.pbf; rm -f out/*
+            python3 mappe/strade.py dati/area.pbf out/$n-$D.strade $n $D
+            for t in 1 2 3; do gh release upload mappe out/$n-$D.strade -R $R --clobber && break; [ $t = 3 ] && exit 1; sleep 20; done
+            gh release download mappe -R $R -p mappe.json -D out --clobber
+            python3 mappe/indice_strade.py out/mappe.json out/$n-$D.strade $R $n $D
+            gh release upload mappe out/mappe.json -R $R --clobber
+            gh release view mappe -R $R --json assets -q '.assets[].name' | grep "^$n-.*\.strade$" | grep -vx "$n-$D.strade" | while read -r v; do gh release delete-asset mappe "$v" -R $R -y; done || true
+          done
