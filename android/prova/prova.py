@@ -1,6 +1,6 @@
 """Collaudo su emulatore: installa, guida la WebView via DevTools, cattura schermate.
 Uso: prova.py CARTELLA_APK CARTELLA_ESITO LIVELLO_API"""
-import json, os, re, subprocess, sys, threading, time, urllib.request
+import math, json, os, re, subprocess, sys, threading, time, urllib.request
 import websocket  # websocket-client
 
 APK, OUT, API = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -290,6 +290,22 @@ if vol:
     time.sleep(5); ok("file non valido rifiutato", "croazia" not in shell("ls /sdcard/MiToS/mappe"))
     shell("sm set-virtual-disk false", bene=False)
 else: print("--      chiavetta finta non disponibile", disco, shell("sm list-volumes all", bene=False)[:200])
+# tutte le aree insieme, come sulla radio: spazio di indirizzi a 32 bit e 1 GB di memoria
+tutte = [x for x in os.listdir("tutte") if x.endswith(".strade")] if os.path.isdir("tutte") else []
+if tutte:
+    shell(f"am force-stop {P}"); shell("rm -f /sdcard/MiToS/mappe/*.strade")
+    for x in tutte: adb(f"push tutte/{x} /sdcard/MiToS/mappe/{x}", t=300)
+    shell("logcat -c", bene=False); avvia()
+    n = len([x for x in tutte if not x.startswith(("rete-", "veneto-"))])
+    ok("tutte le strade aperte", attendi(lambda: len(nat("strade")["l"]) == n, 90, 2), f'{len(nat("strade")["l"])} su {n}')
+    X = lambda lo: round((lo + 180) / 360 * 134217728)
+    Y = lambda la: round((1 - math.log(math.tan(math.radians(la)) + 1 / math.cos(math.radians(la))) / math.pi) / 2 * 134217728)
+    for nome, a, b, km in (("Treviso-Roma", (45.665, 12.245), (41.90, 12.45), (500, 620)), ("Treviso-Zurigo", (45.665, 12.245), (47.37, 8.54), (450, 640)), ("Treviso-Spalato", (45.665, 12.245), (43.51, 16.44), (530, 700)), ("Treviso-Palermo", (45.665, 12.245), (38.13, 13.33), (1250, 1600)), ("Treviso-Milano", (45.665, 12.245), (45.47, 9.18), (270, 330))):
+        r = json.loads(chiedi("percorsi", "percorsi", 9100, json.dumps([X(a[1]), Y(a[0]), X(b[1]), Y(b[0])]), -1, "fast", False, False, False, False))
+        m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
+        ok("viaggio " + nome, km[0] < m < km[1], f'{len(r["l"])} proposte, {m:.0f} km, {r["ms"]} ms {r["errore"]}')
+    r = json.loads(chiedi("trovati", "cerca", 9101, "piazza navona roma", X(12.245), Y(45.665), 5)); ok("ricerca in tutte le aree", r["l"] and "Navona" in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:160])
+    print("memoria:", re.sub(r"\s+", " ", " ".join(re.findall(r"(?:Native Heap|Dalvik Heap|TOTAL)\s+\d+.*", shell(f"dumpsys meminfo {P}"))[:3])))
 via = False
 sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
 ok("nessuna chiusura imprevista", not re.search(r"FATAL EXCEPTION[\s\S]{0,300}it\.mitos\.auto", open(f"{OUT}/{API}-logcat.txt", errors="ignore").read()) and "Chiusura imprevista" not in shell("cat /sdcard/MiToS/log/*.log"))

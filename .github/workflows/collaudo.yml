@@ -56,6 +56,10 @@ jobs:
       - name: Release di prova
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release view prova >/dev/null 2>&1 || gh release create prova --prerelease --title "Prove automatiche" --notes "File usati dal collaudo automatico. Non installare."
+      - name: Tutte le strade
+        if: matrix.api == 27
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download mappe -p '*.strade' -D tutte && ls -l tutte
       - name: Prova
         uses: reactivecircus/android-emulator-runner@v2
         env: { GH_TOKEN: "${{ github.token }}" }
