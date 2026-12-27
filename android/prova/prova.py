@@ -49,10 +49,11 @@ def js(expr, t=15):
     pag = [p for p in json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5)) if "mitos.invalid" in p.get("url", "")]
     w = websocket.create_connection(pag[0]["webSocketDebuggerUrl"], timeout=t, suppress_origin=True)
     try:
-        w.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
+        w.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"expression": f"Promise.resolve((0,eval)({json.dumps(expr)}))", "returnByValue": True, "awaitPromise": True}}))
         while True:
             r = json.loads(w.recv())
             if r.get("id") == 1:
+                if "error" in r: raise RuntimeError(str(r["error"]))
                 q = r["result"]
                 if "exceptionDetails" in q: raise RuntimeError(json.dumps(q["exceptionDetails"])[:500])
                 return q["result"].get("value")
@@ -67,6 +68,13 @@ def nat(f, *a):
 
 
 def segnale(mod, cod, v): shell(f"am broadcast -n com.syu.ms/app.Cambia --ei mod {mod} --ei cod {cod} --ei v {v}")
+
+
+def tocca_testo(modello):
+    shell("uiautomator dump /sdcard/u.xml"); x = shell("cat /sdcard/u.xml")
+    m = re.search(r'text="(?:' + modello + r')"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    if not m: return False
+    a = list(map(int, m.groups())); shell(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); return True
 
 
 def avvia():
@@ -102,6 +110,7 @@ for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "READ_EXTERNAL_STORA
 
 # ---------- avvio e mappa ----------
 ok("avvio", avvia())
+if MODERNO: time.sleep(2); tocca_testo('OK')  # avviso di Android 14 per le app nate per versioni vecchie
 ok("mappa copiata nella memoria interna", attendi(lambda: any(m["id"] == "veneto" for m in nat("mappe")["locali"]), 60), shell("ls -l /sdcard/MiToS/mappe"))
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
 ok("percorsi fuori cartella rifiutati", js("Promise.all(['/mappe/..%2F..%2Fx.pmtiles?da=0&n=5','/..%2F..%2Fshared_prefs%2Fcontenuti.xml'].map(u=>fetch(u).then(r=>r.status))).then(s=>s.join())") == "404,404")
@@ -121,11 +130,11 @@ ok("nessun comando inviato all'auto", "COMANDO RICEVUTO" not in adb("logcat -d -
 segnale(7, 1, 0); segnale(7, 5, 0); segnale(0, 12, 0)
 
 # ---------- GPS ----------
-via = True
+via = marcia = True
 def gira():
     lon = 12.230
     while via:
-        sh(f"adb emu geo fix {lon:.5f} 45.6650 15 8 27", bene=False); lon += .00018; time.sleep(1)
+        sh(f"adb emu geo fix {lon:.5f} 45.6650 15 8 {27 if marcia else 0}", bene=False); lon += .00018 if marcia else 0; time.sleep(1)
         if lon > 12.29: lon = 12.230
 threading.Thread(target=gira, daemon=True).start()
 ok("GPS ricevuto", attendi(lambda: nat("info")["sistema"]["GPS"] == "Attivo", 60))
@@ -160,10 +169,15 @@ a = shell("dumpsys location | grep -c it.mitos.auto.*gps", bene=False)
 u1 = shell(f"cat /proc/$(pidof {P})/stat").split(); time.sleep(10); u2 = shell(f"cat /proc/$(pidof {P})/stat").split()
 cpu = (int(u2[13]) + int(u2[14]) - int(u1[13]) - int(u1[14])) / 10
 ok("con un'altra app davanti il processore resta fermo", cpu < 3, f"{cpu:.1f}% di un core"); foto("dietro")
+if cpu >= 3: print(shell(f"top -H -b -n 1 -d 3 -p $(pidof {P}) | head -16"))
 ok("ritorno davanti", avvia())
 
 # ---------- aggiornamento dei contenuti ----------
 prima = nat("info")["contenuti"]
+if MODERNO:
+    pubblica(prima + 1, 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A"); js("MiToSNativo.controlla()"); time.sleep(12)
+    ok("in marcia non si riavvia", js("typeof CONTENUTI_PROVA") == "undefined")
+marcia = False
 pubblica(prima + 1, 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova A")
 js("MiToSNativo.controlla()")
 if MODERNO:
@@ -182,11 +196,7 @@ if MODERNO:
 pubblica(prima + 1, 2, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova C")
 shell(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); shell(f"am force-stop {P}"); avvia(); time.sleep(3)
 js("MiToSNativo.controlla()"); time.sleep(8); js("MiToSNativo.installaApp()")
-def tasto():
-    shell("uiautomator dump /sdcard/u.xml"); x = shell("cat /sdcard/u.xml")
-    m = re.search(r'text="(?:INSTALL|UPDATE|Install|Update)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-    if m: a = list(map(int, m.groups())); shell(f"input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}"); return True
-trovato = attendi(tasto, 60, 2); foto("installa")
+trovato = attendi(lambda: tocca_testo("INSTALL|UPDATE|Install|Update"), 60, 2); foto("installa")
 ok("app aggiornata con un solo tocco", trovato and attendi(lambda: "versionCode=2" in shell(f"dumpsys package {P} | grep versionCode"), 60), shell(f"dumpsys package {P} | grep versionCode"))
 ok("avvio dopo l'aggiornamento", avvia()); ok("mappe conservate", nat("mappe")["locali"], str(nat("mappe")["locali"]))
 

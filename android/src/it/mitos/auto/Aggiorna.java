@@ -24,7 +24,6 @@ final class Aggiorna {
     private final Mappe.Eco eco;
     private final ExecutorService lavoro = Executors.newSingleThreadExecutor();
     private volatile JSONObject ultimo;
-    private volatile File apk;
     private volatile boolean occupato;
 
     Aggiorna(Context c, Contenuti k, Mappe.Eco e) { ctx = c.getApplicationContext(); cont = k; eco = e; }
@@ -66,7 +65,8 @@ final class Aggiorna {
                     cont.installa(z, n);
                     z.delete();
                     dici("pronto", "contenuti", 1, 1, o.optString("nome"));
-                } else dici(nativo ? "app" : "aggiornato", "", 0, 0, o.optString("nome"));
+                } else if (cont.inAttesa()) dici("pronto", "contenuti", 1, 1, o.optString("nome"));
+                else dici(nativo ? "app" : "aggiornato", "", 0, 0, o.optString("nome"));
             } catch (Exception e) {
                 Registro.avviso("Aggiornamenti", "Controllo non riuscito: " + e);
                 dici("errore", "", 0, 0, e instanceof java.io.FileNotFoundException || String.valueOf(e.getMessage()).contains("404") ? "Nessuna release pubblicata" : "Non riuscito: " + e.getMessage());
@@ -86,7 +86,7 @@ final class Aggiorna {
             return;
         }
         final JSONObject o = ultimo;
-        if (o == null || occupato) return;
+        if (o == null || occupato) { Registro.avviso("Aggiornamenti", occupato ? "Un'altra operazione è in corso" : "Prima serve un controllo"); return; }
         occupato = true;
         lavoro.execute(() -> {
             try {
@@ -94,7 +94,7 @@ final class Aggiorna {
                 controllaUrl(a.getString("url"));
                 File f = new File(ctx.getCacheDir(), "MiToS-" + a.getInt("n") + ".apk");
                 Scarica.file(a.getString("url"), f, a.getLong("byte"), a.getString("sha256"), guida("app"));
-                apk = f;
+                Registro.info("Aggiornamenti", "App scaricata e verificata: chiedo conferma ad Android");
                 dici("conferma", "app", 1, 1, o.optString("nome"));
                 sessione(f);
             } catch (Exception e) {

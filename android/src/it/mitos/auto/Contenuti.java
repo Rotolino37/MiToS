@@ -21,6 +21,7 @@ final class Contenuti {
     private final SharedPreferences p;
     private final File base;
     private final int inApk;
+    private volatile int inUso; // versione della pagina aperta: resta quella finché non si ricarica
 
     Contenuti(Context c) {
         ctx = c.getApplicationContext();
@@ -53,6 +54,8 @@ final class Contenuti {
     synchronized int numeroAttuale() { int a = p.getInt("attuale", 0); return a == 0 ? inApk : a; }
     synchronized int numeroPrecedente() { int x = p.getInt("precedente", -1); return x < 0 ? -1 : x == 0 ? inApk : x; }
     synchronized boolean haPrecedente() { return p.getInt("precedente", -1) >= 0 && p.getInt("precedente", -1) != p.getInt("attuale", 0); }
+    /** Vero se c'è una versione installata che la pagina aperta non usa ancora. */
+    synchronized boolean inAttesa() { return inUso != p.getInt("attuale", 0); }
     synchronized int scartata() { return p.getInt("scartata", 0); }
 
     String nome() {
@@ -68,7 +71,9 @@ final class Contenuti {
     }
 
     /** All'avvio della pagina: se la versione in prova non era arrivata in fondo, si torna indietro. */
-    synchronized void primaDelCarico() {
+    synchronized void primaDelCarico() { controllaProva(); inUso = p.getInt("attuale", 0); }
+
+    private void controllaProva() {
         int prova = p.getInt("prova", -1), a = p.getInt("attuale", 0);
         if (prova < 0 || prova != a) return;
         int t = p.getInt("tentativi", 0);
@@ -78,9 +83,10 @@ final class Contenuti {
         } else p.edit().putInt("tentativi", t + 1).commit();
     }
 
-    synchronized boolean inProva() { return p.getInt("prova", -1) == p.getInt("attuale", 0) && p.getInt("prova", -1) > 0; }
+    synchronized boolean inProva() { return inUso == p.getInt("attuale", 0) && p.getInt("prova", -1) == p.getInt("attuale", 0) && p.getInt("prova", -1) > 0; }
 
     synchronized void pronta() {
+        if (inUso != p.getInt("attuale", 0)) return; // è ancora la pagina vecchia
         if (p.getInt("prova", -1) >= 0) Registro.info("Aggiornamenti", "Contenuti " + numeroAttuale() + " confermati");
         p.edit().putInt("prova", -1).putInt("tentativi", 0).commit();
     }
@@ -124,13 +130,12 @@ final class Contenuti {
         if (!tmp.renameTo(dst)) throw new IOException("Contenuti non spostabili");
         int a = p.getInt("attuale", 0), vecchia = p.getInt("precedente", -1);
         p.edit().putInt("precedente", a).putInt("attuale", n).putInt("prova", n).putInt("tentativi", 0).commit();
-        if (vecchia > 0 && vecchia != a && vecchia != n) Posti.elimina(cartella(vecchia));
+        if (vecchia > 0 && vecchia != a && vecchia != n && vecchia != inUso) Posti.elimina(cartella(vecchia));
         Registro.info("Aggiornamenti", "Contenuti " + n + " installati, conservata la versione " + numeroPrecedente());
     }
 
     InputStream apri(String percorso) throws IOException {
-        int a;
-        synchronized (this) { a = p.getInt("attuale", 0); }
+        int a = inUso;
         if (a == 0) return ctx.getAssets().open("web/" + percorso);
         File f = new File(cartella(a), percorso);
         if (!f.getCanonicalPath().startsWith(cartella(a).getCanonicalPath() + File.separator)) throw new IOException("Percorso non valido");

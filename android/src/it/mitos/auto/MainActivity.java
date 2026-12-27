@@ -108,7 +108,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         setContentView(web);
         intero();
         web.loadUrl(PAGINA);
-        if (contenuti.inProva()) h.postDelayed(scaduta, 40000);
+        if (contenuti.inProva()) h.postDelayed(scaduta, 30000);
     }
 
     /** Contenuti nuovi che non arrivano a dichiararsi pronti: si torna indietro senza aspettare il riavvio. */
@@ -172,7 +172,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     @Override public void onTrimMemory(int l) {
         super.onTrimMemory(l);
         if (l >= TRIM_MEMORY_RUNNING_LOW && web != null) {
-            Registro.avviso("Prestazioni", "Memoria scarsa, livello " + l);
+            if (l != TRIM_MEMORY_UI_HIDDEN) Registro.avviso("Prestazioni", "Memoria scarsa, livello " + l);
             web.evaluateJavascript("window.nat&&nat('memoria',{})", null);
         }
     }
