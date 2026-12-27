@@ -42,7 +42,7 @@ jobs:
               *) echo "Area sconosciuta: $n"; exit 1;;
             esac
             D=$(osmium fileinfo -g header.option.osmosis_replication_timestamp dati/$F | cut -c1-10 | tr -d -); [ ${#D} = 8 ] || D=$(date -u +%Y%m%d)
-            osmium extract -p mappe/aree/$n.geojson -s smart -S types=any --overwrite -o dati/area.pbf dati/$F
+            osmium extract -p mappe/aree/$n.geojson -s smart -S types=multipolygon,boundary --overwrite -o dati/area.pbf dati/$F
             ls -l dati/area.pbf; rm -f out/*
             python3 mappe/strade.py dati/area.pbf out/$n-$D.strade $n $D
             for t in 1 2 3; do gh release upload mappe out/$n-$D.strade -R $R --clobber && break; [ $t = 3 ] && exit 1; sleep 20; done

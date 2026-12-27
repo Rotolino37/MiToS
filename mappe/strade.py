@@ -3,11 +3,11 @@ Uso: strade.py DATI.osm.pbf USCITA.strade NOME_AREA AAAAMMGG
 Dati © OpenStreetMap contributors, ODbL. Coordinate in unità mondo: 32768 * 4096, le stesse della mappa.
 
 Formato (little endian): "MITOSTR1", numero di sezioni, poi per ognuna posizione e lunghezza in byte. Sezioni:
- 0 nodi x,y  1 primo arco per nodo  2 archi (tratto*2+verso)  3 tratti a,b,geometria,nome  4 tratti lunghezza dm, attributi
+ 0 nodi x,y  1 primo tratto per nodo  2 tratti che toccano il nodo (tratto*2, +1 se parte da qui)  3 tratti a,b,geometria,nome  4 tratti lunghezza dm, attributi
  5 geometria (scarti a 16 bit)  6 inizio nomi  7 nomi  8 divieti di svolta (arco, tratto, tipo)  9 griglia  10 inizio celle  11 celle
  12 voci di ricerca (testo, testo semplice, x, y, tipo, primo civico)  13 testi  14 testi semplici  15 civici (numero, x, y)
  16 controlli (x, y, tipo, limite, direzione, tratto)  17 descrizione  18 nodi: 1 semaforo
-Attributi: classe 4 bit, segni 9 bit, limite 8 bit, velocità 8 bit, limite stimato 1 bit."""
+Attributi: classe 4 bit, segni 9 bit, limite 8 bit, velocità 8 bit, limite stimato 1 bit, vietato in avanti, vietato indietro."""
 import json, math, os, re, struct, sys, time, unicodedata
 from collections import defaultdict
 import numpy as np
@@ -65,6 +65,16 @@ def limite(t):
     return 0
 
 
+# le relazioni complete si portano dietro strade lontane: si tiene il riquadro dell'area, con un margine
+fa = os.path.join(QUI, "aree", AREA + ".geojson")
+if os.path.exists(fa):
+    g = json.load(open(fa)); RX = shapely.union_all([shapely.from_geojson(json.dumps(f.get("geometry", f))) for f in g.get("features", [g])]).buffer(.05).bounds
+else: RX = (-180, -90, 180, 90)
+
+
+def dentro(x, y): return RX[0] < x < RX[2] and RX[1] < y < RX[3]
+
+
 # ---------------------------------------------------------------- strade
 vie = []      # attributi, primo e ultimo punto negli array
 idn, lon, lat = [], [], []
@@ -80,7 +90,7 @@ for w in osmium.FileProcessor(PBF, NODE | WAY).with_locations().with_filter(osmi
         base = h[:-5] if h.endswith("_link") else h
         if base == "pedestrian" and t.get("name"):
             p = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
-            if p: sole_nome.append((t.get("name"), *p[len(p) // 2]))
+            if p and dentro(*p[0]): sole_nome.append((t.get("name"), *p[len(p) // 2]))
             continue
         if base == "track" and acc in ("yes", "designated"): base, extra = "service", STERRATA
         elif base not in CLASSI: continue
@@ -96,7 +106,7 @@ for w in osmium.FileProcessor(PBF, NODE | WAY).with_locations().with_filter(osmi
     ow = t.get("oneway")
     verso = 1 if ow in ("yes", "1", "true") else -1 if ow == "-1" else 0 if ow in ("no", "reversible") else 1 if segni & ROTONDA or cl == 0 else 0
     p = [(n.ref, n.lon, n.lat) for n in w.nodes if n.location.valid()]
-    if len(p) < 2: continue
+    if len(p) < 2 or not (dentro(*p[0][1:]) or dentro(*p[-1][1:])): continue
     des = "; ".join(x for x in (t.get("destination:ref"), t.get("destination")) if x) if segni & SVINCOLO or cl < 2 else ""
     a = len(idn)
     for q in p: idn.append(q[0]); lon.append(q[1]); lat.append(q[2])
@@ -140,6 +150,7 @@ CHIAVI = ("highway", "barrier", "amenity", "shop", "tourism", "place", "railway"
 
 
 def raccogli(t, x, y, area):
+    if not dentro(x, y): return
     n = t.get("housenumber") or t.get("addr:housenumber")
     v = t.get("addr:street") or t.get("addr:place")
     if n and v: civici.append((v, n, x, y))
@@ -155,8 +166,7 @@ for n in osmium.FileProcessor(PBF, NODE).with_filter(osmium.filter.KeyFilter(*CH
     h, b = t.get("highway"), t.get("barrier")
     if h == "traffic_signals" or h == "crossing" and t.get("crossing") == "traffic_signals": semafori.add(n.id)
     if h == "speed_camera":
-        d = t.get("direction") or ""
-        camere[n.id] = [n.lon, n.lat, 0, limite(t), int(d) % 360 if d.isdigit() else -1]
+        camere[n.id] = [n.lon, n.lat, 0, limite(t), -1]  # "direction" è usata in due sensi opposti: non è affidabile
     if b in ("bollard", "block", "jersey_barrier", "log", "debris", "chain", "planter", "gate", "lift_gate", "swing_gate"):
         a = accesso(t)
         if a in CHIUSO or b in ("bollard", "block", "jersey_barrier", "log", "debris", "planter") and a not in ("yes", "designated", "permissive"): blocchi.add(n.id)
@@ -259,7 +269,7 @@ for iv, (wid, cl, segni, verso, lim, nome, ref, des, a, b) in enumerate(vie):
                 qx, qy = round(dx * m / passi), round(dy * m / passi); wx, wy = round(dx * (m - 1) / passi), round(dy * (m - 1) / passi)
                 geo.append((qx - wx) | 0); geo.append((qy - wy) | 0)
             px, py = xs[z], ys[z]
-        la = math.pi / 2 - 2 * math.atan(math.exp((ys[i] / MONDO * 2 - 1) * math.pi)) if False else math.atan(math.sinh(math.pi * (1 - 2 * ys[i] / MONDO)))
+        la = math.atan(math.sinh(math.pi * (1 - 2 * ys[i] / MONDO)))
         SL.append(max(1, round(L * MU * math.cos(la) * 10)))
         SA.append(na); SB.append(nb); SG.append(g0 // 2); SN.append(inome); SAT.append((cl, segni, lim)); SVIA.append(iv); SVERSO.append(verso)
         di_via[wid].append(len(SA) - 1)
@@ -302,8 +312,9 @@ for i, (cl, segni, lim) in enumerate(SAT):
     AT[i] = cl | segni << 4 | (lim if not segni & TRAGHETTO else 0) << 13 | max(1, round(vel)) << 21 | stim << 29
 dico(f"limiti segnati {100 * noti / M:.0f}% dei tratti")
 
-# archi percorribili per nodo
-arco = np.concatenate([np.flatnonzero(av) * 2 + 1, np.flatnonzero(ind) * 2]); da = np.concatenate([SA[av], SB[ind]])
+AT |= (~av).astype(np.int64) << 30 | (~ind).astype(np.int64) << 31
+# tratti che toccano ogni nodo
+arco = np.concatenate([np.arange(M) * 2 + 1, np.arange(M) * 2]); da = np.concatenate([SA, SB])
 o = np.lexsort((arco, da)); arco, da = arco[o], da[o]
 PRIMO = np.zeros(N + 1, np.int64); np.add.at(PRIMO, da + 1, 1); PRIMO = np.cumsum(PRIMO)
 
@@ -317,7 +328,7 @@ for f, via, to, tipo in rel_div:
         for verso, arrivo in ((1, SB[i]), (0, SA[i])):
             if arrivo == n:
                 for j in tt:
-                    if not (f == to and i != j and tipo == 0 and False): DIV.add((i * 2 + verso, j, tipo))
+                    DIV.add((i * 2 + verso, j, tipo))
 DIV = np.array(sorted(DIV), np.int64).reshape(-1, 3)
 dico(len(DIV), "divieti di svolta")
 
@@ -435,7 +446,7 @@ dico(len(ctl) // 6, "controlli usati")
 
 # ---------------------------------------------------------------- scrittura
 nb = [q.encode() for q in nomi]; io = np.cumsum([0] + [len(q) for q in nb])
-i4 = lambda a: np.asarray(a, "<i4").tobytes()
+i4 = lambda a: (np.asarray(a, np.int64) & 0xffffffff).astype("<u4").tobytes()
 desc = json.dumps({"area": AREA, "data": DATA, "tratti": M, "nodi": N, "voci": len(voci), "civici": len(CIV), "controlli": len(ctl) // 6, "limiti": round(100 * noti / M), "attribuzione": "© OpenStreetMap contributors, ODbL"}, ensure_ascii=False).encode()
 sez = [i4(np.stack([NX, NY], 1).ravel()), i4(PRIMO), i4(arco), i4(np.stack([SA, SB, SGa[:-1], np.array(SN)], 1).ravel()), i4(np.stack([np.array(SL), AT], 1).ravel()), np.asarray(GEO.ravel(), "<i2").tobytes(),
        i4(io), b"".join(nb), i4(DIV.ravel()), i4([gx0, gy0, gw, gh, CELLA]), i4(CP), i4(tr), i4(tab), bytes(tdis), bytes(tsem), i4([v for q in CIV for v in q[1:]]), i4(ctl), desc, np.array(NS, np.uint8).tobytes()]
