@@ -1,7 +1,21 @@
-MiToS 0.8.3 - prima app Android (base: 0.7)
+MiToS 0.9.0 - app Android per l'autoradio della MiTo
 
-DALLA 0.8.2 ALLA 0.8.3
- Aperto dall'icona mentre fa da launcher, non resta più in memoria due volte.
+DALLA 0.8.2 ALLA 0.9.0
+ 1. Navigatore senza rete: ricerca di vie, civici, luoghi e attività, tre percorsi,
+    indicazioni a voce, ricalcolo se si cambia strada. Dati nel file veneto-*.strade.
+ 2. Limite di velocità della strada vera, in Home e nel navigatore. In grigio
+    quando è solo stimato: in quel caso nessun avviso. Autovelox, semafori con
+    telecamera e tutor da OpenStreetMap, mai in Svizzera.
+ 3. Radio FM, musica, telefono, rubrica, registro e chiamate con le maschere di
+    MiToS. Rubrica e numeri restano solo in memoria, mai nel registro.
+ 4. Autonomia, consumi e viaggi dal CANbus in Home e in Dati e scadenze. Avviso
+    carburante ricavato dall'autonomia.
+ 5. CarPlay non si apre più da solo quando si collega il telefono. Si riattiva da
+    Impostazioni > CarPlay.
+ 6. Tolte le spiegazioni sotto le voci e le voci senza effetto. Nessun riquadro
+    azzurro sui tasti premuti.
+ 7. Se la radio perde l'ora, vale quella del GPS.
+ 8. Aperto dall'icona mentre fa da launcher, non resta più in memoria due volte.
 
 DALLA 0.8.1 ALLA 0.8.2
  1. MiToS può fare da launcher: risponde al tasto Home di Android e a quello della
@@ -25,7 +39,7 @@ COSA CAMBIA
  4. Porte, bagagliaio, cofano, luci e retromarcia letti dall'auto, in sola
     lettura. Con le luci accese lo schermo si abbassa. I valori grezzi di consumi
     e viaggi sono in Impostazioni > CANbus: da confrontare con il quadro.
- 5. CarPlay, Telefono, Radio e Musica aprono le app della radio.
+ 5. CarPlay apre Car Link.
  6. Aggiornamenti da GitHub, mai con un'altra app davanti. La pagina si aggiorna e
     si riavvia da sola, da fermo. L'app chiede un tocco su Installa.
  7. Controllo da telefono o PC: Impostazioni > Registro e debug > Pagina di
@@ -33,7 +47,7 @@ COSA CAMBIA
  8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
 INSTALLAZIONE
- 1. Copia MiToS-0.8.3-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.9.0-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa launcher da solo: va scelto come app Home.
@@ -47,5 +61,5 @@ RITORNO INDIETRO
    nella cartella MiToS della memoria interna, che puoi cancellare.
 
 ANCORA NO
- Ricerca e percorsi fuori da Firenze (demo), limiti di velocità, avvisi velox veri,
- popup sopra CarPlay, abbassamento della musica, riserva, porta USB, retrocamera.
+ Popup sopra CarPlay, abbassamento della musica durante gli avvisi, porta USB,
+ retrocamera, percorsi che attraversano due mappe diverse.

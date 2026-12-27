@@ -134,7 +134,7 @@ ok("strade aperte", attendi(lambda: len(nat("strade")["l"]) == 1, 60), str(nat("
 def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;window.nat=function(e,d){{if(e==='{ev}'){{window.nat=o;r(JSON.stringify(d))}}else if(o)o(e,d)}};MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})}})", 40)
 r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
-ok("strada e limite", "nm" in nat("strada", 71673524, 47935280, -1, 0), str(nat("strada", 71673524, 47935280, -1, 0))[:160])
+r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
 ok("percorsi fuori cartella rifiutati", js("Promise.all(['/mappe/..%2F..%2Fx.pmtiles?da=0&n=5','/..%2F..%2Fshared_prefs%2Fcontenuti.xml'].map(u=>fetch(u).then(r=>r.status))).then(s=>s.join())") == "404,404")
 if MODERNO:
