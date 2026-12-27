@@ -1,8 +1,17 @@
 package it.mitos.auto;
 
 import android.app.Application;
+import android.content.ContentResolver;
 
 public class App extends Application {
+    private ContentResolver fornitori;
+
+    /** Il motore web passa da qui: niente font di Google Play Services (vedi Fornitori). */
+    @Override public synchronized ContentResolver getContentResolver() {
+        if (fornitori == null) fornitori = Fornitori.crea(getBaseContext(), super.getContentResolver());
+        return fornitori;
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         Registro.avvia(this);

@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
   push:
     branches: [collaudo]
-    paths: [android/prova/resisti.py, .github/workflows/resistenza.yml]
+    paths: ["android/**", .github/workflows/resistenza.yml]
 permissions:
   contents: read
 jobs:
   resisti:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    strategy: { fail-fast: false, matrix: { gruppo: [1, 2, 3] } }
+    strategy: { fail-fast: false, matrix: { gruppo: [1, 2, font] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,6 +30,15 @@ jobs:
           android/compila.sh n1.apk --mappa veneto-20200101.pmtiles --prova https://github.com/${{ github.repository }}/releases/download/prova
           android/prova/finto.sh n3.apk
           android/firma.sh n1.apk out/prova1.apk; android/firma.sh n3.apk out/finto.apk
+          # varianti per la prova dei font: senza la correzione, e pagina vuota senza la correzione
+          cp n1.apk nuova.apk; android/firma.sh nuova.apk out/nuova.apk
+          python3 - <<'P'
+          p='android/src/it/mitos/auto/App.java'; s=open(p).read()
+          n=s.replace('Fornitori.crea(getBaseContext(), super.getContentResolver())','super.getContentResolver()'); assert n!=s; open(p,'w').write(n)
+          P
+          android/compila.sh v.apk; android/firma.sh v.apk out/vecchia.apk
+          echo '<!doctype html><title>vuota</title><script>addEventListener("load",()=>MiToSNativo.pronta&&MiToSNativo.pronta())</script>' > index.html
+          android/compila.sh u.apk; android/firma.sh u.apk out/vuota.apk
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -43,7 +52,7 @@ jobs:
           disk-size: 6000M
           ram-size: 3072M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: python3 -u android/prova/resisti.py out esito 34 12
+          script: ${{ matrix.gruppo == 'font' && 'python3 -u android/prova/font.py out esito 34 vecchia=cade vuota=? nuova=resta' || 'python3 -u android/prova/resisti.py out esito 34 12' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "esito-${{ matrix.gruppo }}", path: esito, retention-days: 3, if-no-files-found: ignore }
