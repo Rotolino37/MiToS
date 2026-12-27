@@ -16,6 +16,10 @@ DALLA 0.8.2 ALLA 0.9.0
     azzurro sui tasti premuti.
  7. Se la radio perde l'ora, vale quella del GPS.
  8. Aperto dall'icona mentre fa da launcher, non resta più in memoria due volte.
+ 9. Viaggi tra mappe diverse, se è scaricato anche il file "Strade principali".
+10. Tutte le mappe insieme: con una chiavetta preparata da
+    strumenti/mappe_su_chiavetta.bat (la copia parte da sola con MiToS aperto),
+    oppure con Impostazioni > Mappe offline > Scarica tutte.
 
 DALLA 0.8.1 ALLA 0.8.2
  1. MiToS può fare da launcher: risponde al tasto Home di Android e a quello della
@@ -62,4 +66,4 @@ RITORNO INDIETRO
 
 ANCORA NO
  Popup sopra CarPlay, abbassamento della musica durante gli avvisi, porta USB,
- retrocamera, percorsi che attraversano due mappe diverse.
+ retrocamera, CarPlay dentro una finestra di MiToS.

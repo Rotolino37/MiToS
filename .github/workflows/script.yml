@@ -10,12 +10,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Lettura e funzioni senza accesso
         shell: powershell
+        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           $env:MITOS_SOLO_CONTROLLO='1'
           $o = cmd /c "strumenti\mitos_repo.bat < nul"; $o
           if(-not ($o -match 'Script leggibile')){ exit 1 }
           # funzioni che non richiedono GitHub: strumenti, aree, indice, ritaglio di un'area piccola
           $t=Get-Content -LiteralPath strumenti\mitos_repo.bat -Raw; Set-Location $env:TEMP
+          # l'accesso evita il limite di richieste anonime delle macchine di GitHub
+          $t=$t.Replace("@{'User-Agent'='mitos'}","@{'User-Agent'='mitos';Authorization='Bearer '+`$env:GH_TOKEN}")
           $env:MITOS_SOLO_CONTROLLO='1'; . ([scriptblock]::Create($t.Substring($t.LastIndexOf('#INIZIO#'))))
           $p=Pmtiles; & $p version
           $a=Aree; if($a.veneto.nome -ne 'Veneto'){ exit 1 }
@@ -26,6 +29,7 @@ jobs:
           Get-ChildItem $DATI | Format-Table Name,Length
           if(-not (Get-ChildItem $DATI -Filter 'veneto-*.pmtiles')){ exit 1 }
       - name: Mappe su chiavetta
+        if: always()
         shell: powershell
         run: |
           $env:MITOS_SOLO_CONTROLLO='1'
