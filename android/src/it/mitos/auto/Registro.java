@@ -65,8 +65,9 @@ final class Registro {
             attesa.setLength(0);
         }
         try {
-            if (cartella == null || !cartella.canWrite()) {
-                cartella = new File(Posti.radice(ctx), "log");
+            File dove = new File(Posti.radice(ctx), "log"); // cambia dopo il primo consenso alla memoria
+            if (!dove.equals(cartella) || !cartella.canWrite()) {
+                cartella = dove;
                 if (!cartella.isDirectory() && !cartella.mkdirs()) return;
                 pulisci();
             }

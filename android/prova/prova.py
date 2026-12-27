@@ -91,7 +91,7 @@ def pubblica(cn, an, contenuti, apk, nome):
     for t in range(3):
         if subprocess.run(["gh", "release", "upload", "prova", contenuti, apk, f"{APK}/aggiornamento.json", "--clobber"]).returncode == 0: break
         time.sleep(5)
-    attendi(lambda: json.load(urllib.request.urlopen(base + "/aggiornamento.json"))["contenuti"]["n"] == cn, 60, 3)
+    attendi(lambda: json.load(urllib.request.urlopen(base + f"/aggiornamento.json?t={time.time()}"))["contenuti"]["n"] == cn, 60, 3)
 
 
 # ---------- preparazione ----------
@@ -141,7 +141,7 @@ ok("GPS ricevuto", attendi(lambda: nat("info")["sistema"]["GPS"] == "Attivo", 60
 if MODERNO:
     js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
-ok("nessuna coordinata nel registro", "45.66" not in shell("cat /sdcard/MiToS/log/*.log"))
+time.sleep(6); ok("nessuna coordinata nel registro", (lambda x: "Sistema" in x and "45.66" not in x)(shell("cat /sdcard/MiToS/log/*.log")))
 
 # ---------- pagina di controllo ----------
 ok("debug spento di partenza", nat("debug")["acceso"] is False)
@@ -166,10 +166,11 @@ if d.get("acceso"):
 # ---------- app davanti: tutto fermo ----------
 shell("am start -a android.settings.SETTINGS"); time.sleep(3)
 a = shell("dumpsys location | grep -c it.mitos.auto.*gps", bene=False)
-u1 = shell(f"cat /proc/$(pidof {P})/stat").split(); time.sleep(10); u2 = shell(f"cat /proc/$(pidof {P})/stat").split()
+pid = shell(f"pidof {P}").split()[0]; time.sleep(5)
+u1 = shell(f"cat /proc/{pid}/stat").split(); time.sleep(10); u2 = shell(f"cat /proc/{pid}/stat").split()
 cpu = (int(u2[13]) + int(u2[14]) - int(u1[13]) - int(u1[14])) / 10
 ok("con un'altra app davanti il processore resta fermo", cpu < 3, f"{cpu:.1f}% di un core"); foto("dietro")
-if cpu >= 3: print(shell(f"top -H -b -n 1 -d 3 -p $(pidof {P}) | head -16"))
+if cpu >= 3: print(shell(f"top -H -b -n 1 -p {pid} | head -16"))
 ok("ritorno davanti", avvia())
 
 # ---------- aggiornamento dei contenuti ----------

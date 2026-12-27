@@ -1,35 +1,33 @@
-MiToS 0.7 - bozza del 27/12/2026 (base: 0.6)
+MiToS 0.8 - prima app Android (base: 0.7)
 
 COSA CAMBIA
- 1. Home, in alto a destra: cartello del limite e velocità, anche senza
-    navigazione. Oltre il limite (più la tolleranza impostata) diventa rosso.
-    Si toglie da Impostazioni > Schermata Home.
- 2. Limite superato: popup senza suono in guida libera e in Home. Il suono resta
-    solo nel navigatore con un percorso attivo.
- 3. Autovelox, semafori con telecamera e tutor: la musica sfuma in 0,6 s, passa
-    l'avviso, poi risale in 1,2 s. Livello in Impostazioni > Avvisi: No, 40%,
-    20% (predefinito), Muto. "Prova l'abbassamento" lo fa sentire.
- 4. Riserva: popup più notifica fissa in Home con il distributore più vicino.
-    Toccandola si apre l'elenco dei distributori. Sparisce a riserva rientrata.
- 5. Strade e limiti (400 KB) separati dalla mappa: la Home legge solo quelli, la
-    mappa si carica ancora solo aprendo il navigatore.
- 6. Corretto: da fermo, fuori dal navigatore, la velocità restava bloccata.
+ 1. MiToS diventa un'app. La pagina resta la stessa, dentro un guscio Android.
+ 2. Mappe vere: il Veneto è già nell'installazione. Italia Nord, Centro, Sud e
+    isole, Slovenia, Croazia e Svizzera si scaricano da Impostazioni > Mappe
+    offline, con pausa e ripresa. Italia Nord comprende il Veneto.
+ 3. Posizione e velocità dal GPS, in Home e nel navigatore.
+ 4. Porte, bagagliaio, cofano, luci e retromarcia letti dall'auto, in sola
+    lettura. Con le luci accese lo schermo si abbassa. I valori grezzi di consumi
+    e viaggi sono in Impostazioni > CANbus: da confrontare con il quadro.
+ 5. CarPlay, Telefono, Radio e Musica aprono le app della radio.
+ 6. Aggiornamenti da GitHub, mai con un'altra app davanti. La pagina si aggiorna e
+    si riavvia da sola, da fermo. L'app chiede un tocco su Installa.
+ 7. Controllo da telefono o PC: Impostazioni > Registro e debug > Pagina di
+    controllo. Sola lettura, PIN nuovo ogni volta, si spegne dopo 30 minuti.
+ 8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
-COME PROVARE (sul PC, pulsanti sotto lo schermo)
- Oltre il limite, Riserva carburante, Avvia musica dall'iPhone.
+INSTALLAZIONE
+ 1. Copia MiToS-0.8-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+    della radio, oppure via ADB.
+ 2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
+ MiToS non diventa il launcher predefinito: si apre dalla sua icona.
 
-INSTALLAZIONE SULLA RADIO
- 1. Rinomina la cartella MiToS già presente in MiToS_0.6.
- 2. Copia la nuova cartella MiToS, intera, nella memoria interna.
- 3. In Chrome apri  file:///sdcard/MiToS/index.html
- Le impostazioni restano. Sulla radio la modalità dimostrativa parte spenta:
- si accende da Impostazioni > Opzioni sviluppatore.
+RITORNO INDIETRO
+ - Pagina: Impostazioni > Aggiornamenti > Versione precedente > Ripristina. Se una
+   versione nuova non parte, il ritorno è automatico.
+ - App: disinstallala. Nel sistema della radio non resta nulla; le mappe restano
+   nella cartella MiToS della memoria interna, che puoi cancellare.
 
-RITORNO ALLA 0.6
- Apri  file:///sdcard/MiToS_0.6/index.html
- 
-
-LIMITI
- È una pagina web: fuori dalla dimostrazione limite e velocità sono "Non
- disponibile" (serve il GPS), la riserva non arriva dal CANbus e la musica vera
- non si abbassa. Per questo serve l'app Android.
+ANCORA NO
+ Ricerca e percorsi fuori da Firenze (demo), limiti di velocità, avvisi velox veri,
+ popup sopra CarPlay, abbassamento della musica, riserva, porta USB, retrocamera.

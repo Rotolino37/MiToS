@@ -102,7 +102,7 @@ final class Scarica {
     }
 
     static String testo(String url) throws IOException {
-        HttpURLConnection c = apri(url, 0);
+        HttpURLConnection c = apri(url + "?t=" + System.currentTimeMillis(), 0); // l'indice va letto fresco, non dalla cache
         c.setUseCaches(false);
         try {
             if (c.getResponseCode() != 200) throw new IOException("Risposta " + c.getResponseCode());

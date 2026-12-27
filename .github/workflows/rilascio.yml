@@ -1,7 +1,10 @@
 name: Rilascio
 # Pubblica la versione indicata in versione.json: contenuti, app e indice degli aggiornamenti.
-# Parte da "Run workflow" o da strumenti/mitos_repo.bat. Serve la firma nei segreti della repo (voce 7 dello script).
+# Parte da "Run workflow", da strumenti/mitos_repo.bat o da un tag vX. Serve la firma nei segreti della repo (voce 7 dello script):
+# senza, compila lo stesso e lascia gli APK non firmati tra gli artefatti, senza pubblicare nulla.
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       note:
@@ -27,7 +30,7 @@ jobs:
           PW: ${{ secrets.CHIAVE_PASSWORD }}
         run: |
           set -euo pipefail
-          [ -n "$P12" ] && [ -n "$PW" ] || { echo "::error::Manca la firma: apri strumenti/mitos_repo.bat e scegli 'Prepara la firma'"; exit 1; }
+          if [ -n "$P12" ] && [ -n "$PW" ]; then echo FIRMA=si >> $GITHUB_ENV; else echo FIRMA=no >> $GITHUB_ENV; echo "::warning::Manca la firma: apri strumenti/mitos_repo.bat e scegli 'Prepara la firma'. Compilo senza pubblicare."; fi
           V=$(jq -r .nome versione.json); echo "V=$V" >> $GITHUB_ENV
           ! gh release view "v$V" -R $R >/dev/null 2>&1 || { echo "::error::La versione $V esiste già: cambia versione.json"; exit 1; }
           if gh release download -R $R -p aggiornamento.json -D prima 2>/dev/null; then
@@ -44,7 +47,14 @@ jobs:
           android/compila.sh tmp/app.apk
           android/compila.sh tmp/pieno.apk --mappa "tmp/$M"
           android/pacchetto.sh "out/contenuti-$(jq .contenuti versione.json).zip"
+      - name: APK non firmati
+        if: env.FIRMA == 'no'
+        run: mkdir nf && mv tmp/app.apk tmp/pieno.apk out/*.zip nf/
+      - uses: actions/upload-artifact@v4
+        if: env.FIRMA == 'no'
+        with: { name: non-firmati, path: nf, retention-days: 5, compression-level: 0 }
       - name: Firma
+        if: env.FIRMA == 'si'
         env:
           P12: ${{ secrets.CHIAVE_P12 }}
           MITOS_CHIAVE_PASSWORD: ${{ secrets.CHIAVE_PASSWORD }}
@@ -55,6 +65,7 @@ jobs:
           android/firma.sh tmp/app.apk "out/MiToS-$V.apk"
           android/firma.sh tmp/pieno.apk "out/MiToS-$V-con-Veneto.apk"
       - name: Pubblicazione
+        if: env.FIRMA == 'si'
         env:
           NOTE: ${{ inputs.note }}
         run: |
