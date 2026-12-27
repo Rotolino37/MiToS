@@ -34,6 +34,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity implements Mappe.Eco {
     static final String OSPITE = "mitos.invalid", PAGINA = "https://" + OSPITE + "/index.html";
     private final Handler h = new Handler(Looper.getMainLooper());
+    private static MainActivity viva;
     private WebView web;
     private volatile boolean davanti;
     private boolean caricata, casa, ripresa;
@@ -46,6 +47,17 @@ public class MainActivity extends Activity implements Mappe.Eco {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Una sola copia: Android tiene separate quella da launcher e quella aperta dall'icona
+        MainActivity altra = viva;
+        if (altra != null && !altra.isFinishing()) {
+            if (predefinito() && !getIntent().hasCategory(Intent.CATEGORY_HOME)) {
+                startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClass(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                finishAndRemoveTask();
+                return;
+            }
+            altra.finishAndRemoveTask();
+        }
+        viva = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         contenuti = new Contenuti(this);
         mappe = new Mappe(this, this);
@@ -193,6 +205,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
 
     @Override protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        if (viva == this) viva = null;
+        if (debug == null) { super.onDestroy(); return; } // copia mai nata
         debug.ferma("chiusura");
         if (web != null) { web.resumeTimers(); web.destroy(); web = null; }
         super.onDestroy();

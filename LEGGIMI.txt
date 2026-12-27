@@ -1,4 +1,7 @@
-MiToS 0.8.2 - prima app Android (base: 0.7)
+MiToS 0.8.3 - prima app Android (base: 0.7)
+
+DALLA 0.8.2 ALLA 0.8.3
+ Aperto dall'icona mentre fa da launcher, non resta più in memoria due volte.
 
 DALLA 0.8.1 ALLA 0.8.2
  1. MiToS può fare da launcher: risponde al tasto Home di Android e a quello della
@@ -30,7 +33,7 @@ COSA CAMBIA
  8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
 INSTALLAZIONE
- 1. Copia MiToS-0.8.2-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.8.3-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa launcher da solo: va scelto come app Home.
