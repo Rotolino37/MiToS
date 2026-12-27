@@ -1,0 +1,9 @@
+{
+ "veneto":        {"nome": "Veneto",        "ordine": 1},
+ "italia-nord":   {"nome": "Italia Nord",   "ordine": 2},
+ "italia-centro": {"nome": "Italia Centro", "ordine": 3},
+ "italia-sud":    {"nome": "Italia Sud e isole", "ordine": 4},
+ "slovenia":      {"nome": "Slovenia",      "ordine": 5},
+ "croazia":       {"nome": "Croazia",       "ordine": 6},
+ "svizzera":      {"nome": "Svizzera",      "ordine": 7}
+}

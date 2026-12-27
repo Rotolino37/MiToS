@@ -1,0 +1,59 @@
+name: Mappe
+# Ritaglia le mappe sui confini e le pubblica nella release "mappe".
+# Parte da "Run workflow", da strumenti/mitos_repo.bat o cambiando mappe/AGGIORNA.
+on:
+  workflow_dispatch:
+    inputs:
+      aree:
+        description: "Aree separate da spazio, oppure: tutte"
+        default: tutte
+  push:
+    branches: [main]
+    paths: [mappe/AGGIORNA]
+permissions:
+  contents: write
+concurrency: mappe
+jobs:
+  mappe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AREE: ${{ inputs.aree || 'tutte' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strumento pmtiles
+        run: |
+          mkdir -p /tmp/t && gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64*' -D /tmp/t
+          tar xzf /tmp/t/*.tar.gz -C /tmp/t pmtiles
+          pip install -q pmtiles
+      - name: Ritaglio
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for g in 0 1 2 3 4 5 6; do D=$(date -u -d "-$g day" +%Y%m%d); S=https://build.protomaps.com/$D.pmtiles; curl -sfI "$S" >/dev/null && break; S=; done
+          [ -n "$S" ] || { echo "Nessuna mappa mondiale raggiungibile"; exit 1; }
+          echo "DATA=$D" >> "$GITHUB_ENV"
+          for g in mappe/aree/*.geojson; do n=$(basename "$g" .geojson)
+            if [ "$AREE" != tutte ] && ! [[ " $AREE " == *" $n "* ]]; then continue; fi
+            /tmp/t/pmtiles extract "$S" "out/$n-$D.pmtiles" --region="$g" --maxzoom=15 --download-threads=8 2>&1 | tail -1
+            /tmp/t/pmtiles verify "out/$n-$D.pmtiles"
+          done
+          ls -l out/*.pmtiles
+      - name: Nessuna postazione velox nel pacchetto svizzero
+        run: |
+          for f in out/svizzera-*.pmtiles; do [ -e "$f" ] || continue; python3 mappe/controlla.py "$f"; done
+      - name: Pubblicazione
+        run: |
+          set -euo pipefail
+          R=${{ github.repository }}
+          gh release view mappe -R $R >/dev/null 2>&1 || gh release create mappe -R $R --latest=false --title "Mappe" --notes "In preparazione"
+          mkdir -p prima && gh release download mappe -R $R -p mappe.json -D prima 2>/dev/null || true
+          python3 mappe/indice.py out $R $DATA prima/mappe.json
+          # prima i file nuovi, poi l'indice, infine si tolgono quelli non più elencati
+          for f in out/*.pmtiles; do for t in 1 2 3; do gh release upload mappe "$f" -R $R --clobber && break; [ $t = 3 ] && exit 1; sleep 20; done; done
+          gh release upload mappe out/mappe.json -R $R --clobber
+          jq -r '.mappe[].file' out/mappe.json > tieni.txt
+          gh release view mappe -R $R --json assets -q '.assets[].name' | grep '\.pmtiles$' | grep -vxFf tieni.txt | while read -r v; do gh release delete-asset mappe "$v" -R $R -y; done || true
+          printf 'Mappe vettoriali per MiToS, formato PMTiles, ritagliate sui confini.\n\nDati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, licenza ODbL. Tessere [Protomaps](https://protomaps.com). Confini: ISTAT tramite openpolis (CC BY 4.0), Natural Earth.\n\nNessun pacchetto contiene postazioni di controllo della velocità.\n\nAggiornate con i dati del %s.\n' "$DATA" > note.md
+          gh release edit mappe -R $R --latest=false --notes-file note.md
