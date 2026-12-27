@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dati out; G=https://download.geofabrik.de/europe
-          prendi() { curl -sfL --retry 4 -o "dati/$1" "$2"; }
+          prendi() { curl -sfL --retry 8 --retry-delay 20 --retry-all-errors -o "dati/$1" "$2"; }
           PRINCIPALI='w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link'
           case $n in
             veneto) F=nord-est.pbf; prendi $F $G/italy/nord-est-latest.osm.pbf;;
