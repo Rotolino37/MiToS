@@ -10,7 +10,7 @@ Launcher per autoradio Android 8.1 (1280x720, ARM 32 bit, circa 1 GB di RAM) su 
 - `strumenti/mitos_repo.bat`: menu per PC Windows (mappe, firma, pubblicazione).
 - `tools/`: script per il collegamento ADB. `backup_3d/`: versione 3D precedente.
 
-L'app legge i segnali dell'auto in sola lettura e non si propone come launcher predefinito. La chiave di firma non è nella repo.
+L'app legge i segnali dell'auto in sola lettura. Può fare da launcher, ma solo se lo scegli. La chiave di firma non è nella repo.
 
 Mappe: dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, licenza ODbL, tessere [Protomaps](https://protomaps.com). Confini: ISTAT tramite openpolis (CC BY 4.0) e Natural Earth. Carattere Manrope (OFL), icone Lucide (ISC). Le postazioni di controllo della velocità in territorio svizzero sono rimosse dalle mappe.
 

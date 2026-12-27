@@ -35,7 +35,7 @@ jobs:
           N=$(jq .contenuti versione.json)
           cp index.html /tmp/i.html
           sed -i '0,/<script>/s//<script>window.CONTENUTI_PROVA=1;/' index.html && android/pacchetto.sh out/contenuti-buoni.zip $((N+1)) "prova A"
-          sed '0,/<script>/s//<script>rotto(((;/' /tmp/i.html > index.html && android/pacchetto.sh out/contenuti-rotti.zip $((N+2)) "prova B"
+          sed 's/<script>/<script>rotto(((;/' /tmp/i.html > index.html && android/pacchetto.sh out/contenuti-rotti.zip $((N+2)) "prova B"
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: out, retention-days: 3 }
   emulatore:
