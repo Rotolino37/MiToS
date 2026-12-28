@@ -25,7 +25,7 @@ public class Porta extends Activity {
 
     static void apri(Activity a, boolean casa) {
         Intent i = new Intent(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        if (predefinito(a)) i.addCategory(Intent.CATEGORY_HOME);
+        if (predefinito(a)) i.addCategory(Intent.CATEGORY_HOME).putExtra("resta", !casa); // resta: MiToS riappare dov'era, senza andare alla Home
         else i.setClass(a, MainActivity.class).putExtra("casa", casa);
         a.startActivity(i);
     }

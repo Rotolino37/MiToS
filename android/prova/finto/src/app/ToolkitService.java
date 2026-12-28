@@ -37,7 +37,12 @@ public class ToolkitService extends Service {
         @Override protected synchronized boolean onTransact(int c, Parcel d, Parcel r, int f) throws RemoteException {
             if (c < 1 || c > 4) return super.onTransact(c, d, r, f);
             d.enforceInterface("com.syu.ipc.IRemoteModule");
-            if (c == 1) { int k = d.readInt(); int[] v = d.createIntArray(); d.createFloatArray(); String[] t = d.createStringArray(); android.util.Log.i("FintoSyu", "COMANDO " + num + "." + k + " " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(t) + " fine"); return true; }
+            if (c == 1) { int k = d.readInt(); int[] v = d.createIntArray(); d.createFloatArray(); String[] t = d.createStringArray(); android.util.Log.i("FintoSyu", "COMANDO " + num + "." + k + " " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(t) + " fine");
+                // come la vera: la sorgente chiesta diventa quella attiva, la finestra del volume si nasconde
+                if (num == 0 && k == 0 && v != null && v.length > 0) cambia(0, v[0], null);
+                if (num == 4 && k == 0 && v != null && v.length > 0 && v[0] == -7) cambia(25, 0, null);
+                return true;
+            }
             if (c == 3) {
                 IBinder b = d.readStrongBinder();
                 int cod = d.readInt(), subito = d.readInt();

@@ -114,7 +114,7 @@ shell("wm size 1280x720"); shell("wm density 160"); shell("settings put system f
 shell("settings put secure immersive_mode_confirmations confirmed"); shell("svc power stayon true")
 print("Android", shell("getprop ro.build.version.release"), "WebView", re.findall(r"Current WebView package.*", shell("dumpsys webviewupdate"))[:1])
 sic = "--bypass-low-target-sdk-block " if API >= 34 else ""
-print(adb(f"install {sic}{APK}/finto.apk"), adb(f"install {sic}{APK}/prova1.apk"))
+print(adb(f"install {sic}{APK}/finto.apk"), adb(f"install {sic}{APK}/finta_radio.apk"), adb(f"install {sic}{APK}/prova1.apk"))
 segnale(7, 1, 0)
 shell(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
 ok("chiede posizione e memoria", "ermission" in shell("dumpsys activity top | grep -i 'ACTIVITY.*ermission'") or "GrantPermissions" in shell("dumpsys activity activities"))
@@ -161,6 +161,27 @@ if MODERNO:
 ok("numeri di telefono fuori dal registro e dallo stato", "0000000100" not in shell("cat /sdcard/MiToS/log/*.log") and "0000000100" not in str(nat("info")))
 segnale(7, 1, 0); segnale(7, 5, 0); segnale(0, 12, 0)
 
+# ---------- audio: radio in MiToS e in sottofondo ----------
+pulito = lambda: (time.sleep(.5), adb("logcat -c", bene=False))
+ultimo = lambda m: (comandi(m) or [""])[-1]
+finte = lambda t: [r for r in adb("logcat -d -s FintoSyu").splitlines() if "RADIO " + t in r]
+pulito(); nat("comando", 0, 0, "[1]", ""); js("MiToSNativo.radioPronta()")
+ok("motore della radio acceso senza schermata", attendi(lambda: finte("servizio com.syu.radio.msgservice mitos"), 10) and not finte("schermata"), str(finte("")))
+davanti0 = lambda: shell("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'")
+shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale(0, 0, 0)
+ok("radio ripresa con un'altra app davanti", attendi(lambda: "0.0 [1]" in ultimo(0), 8), ultimo(0)[-60:])
+pulito(); segnale(0, 0, 10); time.sleep(4); ok("un'app con audio proprio non viene disturbata", not comandi(0))
+ok("ritorno", avvia()); ok("al ritorno la radio riprende", attendi(lambda: any("0.0 [1]" in r for r in comandi(0)), 10), ultimo(0)[-60:])
+nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("spenta a mano resta spenta", not [r for r in comandi(0) if "0.0 [1]" in r])
+pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
+ok("proprietà di sistema fuori dalla portata della pagina", nat("comando", 0, 161, "", '["a","b"]') is False)
+if MODERNO:
+    segnale(4, 2, 15); ok("volume con la maschera di MiToS", attendi(lambda: js("!document.querySelector('#vol').hidden&&VOL.v===15"), 6)); foto("volume")
+    ok("nessuna app riaperta all'accensione", (segnale(0, 165, 1), attendi(lambda: any("0.165 [0]" in r for r in comandi(0)), 10))[1])
+    segnale(2, 9, 5); attendi(lambda: js("!!document.querySelector('#cActs [data-c=mute]')"), 8); js("document.querySelector('#cActs [data-c=mute]').click()")
+    ok("muto col comando giusto", attendi(lambda: any(" 2.42 " in r for r in comandi(2)), 6)); segnale(2, 42, 1)
+    ok("muto confermato dalla radio", attendi(lambda: js("document.querySelector('#cActs [data-c=mute]').getAttribute('aria-pressed')") == "true", 6)); segnale(2, 42, 0); segnale(2, 9, 2)
+
 # ---------- GPS ----------
 via = marcia = True
 def gira():
@@ -196,7 +217,9 @@ if d.get("acceso"):
     if c:
         s = http("/stato", cookie=c[1]); ok("stato completo", '"auto"' in s and '"registro"' in s and "RAM libera" in s)
         ok("rapporto scaricabile", "attachment" in http("/rapporto", cookie=c[1]))
-        ok("sola lettura", "405" in http("/stato", "x", c[1]).split("\n")[0])
+        ok("comandi rifiutati con ADB spento", "409" in http("/azione", "fai=pronto&testo=davanti", c[1]).split("\n")[0])
+        ok("comandi rifiutati senza PIN", "403" in http("/azione", "fai=accendi").split("\n")[0])
+        ok("il resto è in sola lettura", "405" in http("/stato", "x", c[1]).split("\n")[0])
     for _ in range(5): http("/entra", "pin=000000" if pin != "000000" else "pin=111111")
     ok("spento dopo 5 PIN sbagliati", attendi(lambda: nat("debug")["acceso"] is False, 10))
 
@@ -235,6 +258,7 @@ davanti = lambda: shell("dumpsys activity activities | grep -E 'mResumedActivity
 ok("non è launcher senza chiederlo", nat("info")["launcher"] is False)
 el = nat("tutteApp"); ok("elenco app", len(el) > 3 and all(a["n"] and a["p"] for a in el) and P not in [a["p"] for a in el], str([a["n"] for a in el])[:160])
 ok("icone", js(f"fetch('/icone/{el[0]['p']}').then(r=>r.arrayBuffer()).then(b=>b.byteLength)") > 300)
+ok("icona conservata su disco", el[0]["p"] in shell(f"run-as {P} ls cache/icone", bene=False), shell(f"run-as {P} ls cache/icone", bene=False)[:200])
 ok("icona inesistente rifiutata", js("fetch('/icone/non.esiste').then(r=>r.status)") == 404)
 shell(f"cmd package set-home-activity {P}/.MainActivity"); shell("input keyevent 4"); shell("am start -a android.settings.SETTINGS"); time.sleep(4)
 ok("altra app davanti", P not in davanti(), davanti()[:120])
@@ -249,6 +273,10 @@ shell("input keyevent 4"); time.sleep(2); ok("Indietro non lo chiude", P in dava
 shell(f"am start -n {altro[0]}"); time.sleep(3); shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {P}/.Porta"); time.sleep(6)
 ok("aperto dall'icona resta una copia sola", P in davanti() and copie() == 1 and js("typeof MiToSNativo") == "object", f"{copie()} copie, {davanti()[:110]}")
 shell("input keyevent 3"); time.sleep(3); ok("e il tasto Home non ne crea altre", P in davanti() and copie() == 1, f"{copie()} copie")
+if MODERNO: js("go('radio')")
+js("MiToSNativo.radioModo(true)"); shell("am force-stop com.syu.radio"); time.sleep(3); pulito(); js("MiToSNativo.radioPronta()")
+ok("ripiego: schermata originale e ritorno", attendi(lambda: finte("schermata"), 10) and (time.sleep(4) or P in davanti()), davanti()[:110]); js("MiToSNativo.radioModo(false)")
+if MODERNO: ok("e si resta sulla pagina Radio", js("S.view") == "radio", js("S.view"))
 js("MiToSNativo.launcherRadio()"); ok("launcher originale raggiungibile", attendi(lambda: altro[0].split("/")[0] in davanti(), 15), davanti()[:120])
 # motore web chiuso mentre c'è un'altra app davanti: non si ricarica finché non si torna
 if API < 30: adb("root"); time.sleep(3); adb("wait-for-device")
@@ -262,11 +290,32 @@ shell(f"cmd package set-home-activity {altro[0]}"); avvia(); time.sleep(3)
 
 # ---------- aggiornamento dell'app ----------
 pubblica(prima + 1, NATIVO + 1, f"{APK}/contenuti-buoni.zip", f"{APK}/prova2.apk", "prova C")
-shell(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); shell(f"am force-stop {P}"); avvia(); time.sleep(3)
+shell(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); shell(f"am force-stop {P}"); shell(f"cmd package set-home-activity {P}/.MainActivity"); avvia(); time.sleep(3); print("launcher prima:", nat("info")["launcher"])
 js("MiToSNativo.controlla()"); time.sleep(8); js("MiToSNativo.installaApp()")
 trovato = attendi(lambda: tocca_testo("INSTALL|UPDATE|Install|Update"), 60, 2); foto("installa")
 ok("app aggiornata con un solo tocco", trovato and attendi(lambda: f"versionCode={NATIVO + 1} " in shell(f"dumpsys package {P} | grep versionCode"), 60), shell(f"dumpsys package {P} | grep versionCode"))
-ok("avvio dopo l'aggiornamento", avvia()); ok("mappe conservate", nat("mappe")["locali"], str(nat("mappe")["locali"]))
+ok("avvio dopo l'aggiornamento", avvia()); i = nat("info"); ok("launcher conservato, oppure perdita riconosciuta", i["launcher"] or i["launcherPerso"], f'launcher {i["launcher"]}, perso {i["launcherPerso"]}')
+if i["launcher"]:  # si simula la perdita vista sulla radio
+    shell(f"cmd package set-home-activity {altro[0]}"); shell(f"am force-stop {P}"); avvia(); print("tolto a mano, non dall'aggiornamento: perso", nat("info")["launcherPerso"])
+shell(f"cmd package set-home-activity {altro[0]}")
+# ADB interno: sull'emulatore la porta si apre a mano, sulla radio la apre com.syu.ms
+pulito(); js("MiToSNativo.adbAccendi(true)"); ok("porta di debug chiesta a com.syu.ms", attendi(lambda: [r for r in comandi(0) if "service.adb.tcp.port, 5555" in r] and [r for r in comandi(0) if "ctl.restart, adbd" in r], 8) or nat("adb")["fase"] == "acceso", str(comandi(0))[-300:])
+if attendi(lambda: nat("adb")["fase"] == "errore", 20):
+    print("ADB interno senza porta:", nat("adb")); adb("root", bene=False); time.sleep(4); adb("wait-for-device")
+    shell("setprop service.adb.tcp.port 5555; setprop ctl.restart adbd", bene=False); time.sleep(6); adb("wait-for-device", bene=False); avvia(); js("MiToSNativo.adbAccendi(true)")
+for _ in range(20):
+    if nat("adb")["fase"] in ("acceso", "errore"): break
+    if tocca_testo("Allow|OK|ALLOW|Always allow from this computer"): time.sleep(1)
+    time.sleep(1)
+print("ADB interno:", nat("adb"), "ro.adb.secure", shell("getprop ro.adb.secure"))
+if nat("adb")["fase"] == "acceso":
+    ok("ADB interno: permesso ottenuto", "WRITE_SECURE_SETTINGS: granted=true" in shell(f"dumpsys package {P} | grep WRITE_SECURE"))
+    js("MiToSNativo.rimettiLauncher()"); ok("ADB interno: launcher rimesso", attendi(lambda: nat("info")["launcher"] is True, 15))
+    if MODERNO: foto("adb")
+    pulito(); js("MiToSNativo.adbAccendi(false)"); ok("ADB interno: porta richiusa", attendi(lambda: any("service.adb.tcp.port, -1" in r for r in comandi(0)), 8) and nat("adb")["fase"] == "spento")
+    shell(f"cmd package set-home-activity {altro[0]}")
+else: print("--      ADB interno non provabile su questa immagine")
+avvia(); ok("mappe conservate", nat("mappe")["locali"], str(nat("mappe")["locali"]))
 
 # ---------- mappa da GitHub con ripresa ----------
 if not MODERNO:

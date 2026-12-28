@@ -33,13 +33,27 @@ final class Ponte {
             for (int i = 0; n != null && i < v.length; i++) v[i] = n.getInt(i);
             String[] s = t == null ? null : new String[t.length()];
             for (int i = 0; t != null && i < s.length; i++) s[i] = t.getString(i);
+            if (modulo == 0 && codice == 0 && v != null && v.length > 0) { int n = v[0]; a.runOnUiThread(() -> a.suono.chiesta(n)); }
+            if (modulo == 2 && (codice == 3 || codice == 27)) a.runOnUiThread(() -> a.suono.chiesta(codice == 27 ? 3 : 0));
             return a.auto.comando(modulo, codice, v, s);
         } catch (Exception e) { return false; }
     }
     @JavascriptInterface public String rubrica() { return a.auto.rubricaJson(); }
     @JavascriptInterface public void svuotaRubrica() { a.auto.svuotaRubrica(); }
     @JavascriptInterface public void chiamate(boolean si) { a.chiamate(si); }
-    @JavascriptInterface public void radioPronta() { a.runOnUiThread(() -> { if (a.radio.prepara()) a.evento("radioPronta", new JSONObject()); }); }
+    @JavascriptInterface public void radioPronta() { a.runOnUiThread(() -> { if (a.radio.prepara()) a.radioPronta(); }); }
+    @JavascriptInterface public void radioSchermata() { a.runOnUiThread(() -> a.radio.schermata()); }
+    @JavascriptInterface public void radioModo(boolean schermata) { a.getSharedPreferences("suono", 0).edit().putBoolean("schermata", schermata).apply(); }
+    @JavascriptInterface public void riprendi(boolean si) { a.suono.scelta(si); }
+    @JavascriptInterface public void volume(boolean nostro) { a.volume(nostro); }
+
+    /** ADB interno e comandi arrivati dalla pagina di controllo. */
+    @JavascriptInterface public String adb() { return a.adb.stato().toString(); }
+    @JavascriptInterface public void adbAccendi(boolean si) { a.runOnUiThread(() -> { if (si) a.adb.accendi(); else a.adb.spegni("dalla radio"); }); }
+    @JavascriptInterface public void adbRisposta(int id, boolean si) { a.runOnUiThread(() -> a.comandi.risposta(id, si)); }
+    @JavascriptInterface public void rimettiLauncher() { a.runOnUiThread(() -> { if (a.adb.autorizzato()) a.rimettiLauncher(e -> {}); else scegliLauncher(); }); }
+    @JavascriptInterface public boolean scegliLauncher() { return a.impostazione(android.provider.Settings.ACTION_HOME_SETTINGS); }
+    @JavascriptInterface public boolean opzioniSviluppatore() { return a.impostazione(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS); }
 
     /** Navigatore senza rete: le risposte lunghe arrivano con gli eventi "trovati" e "percorsi". Coordinate della mappa. */
     @JavascriptInterface public String strade() { return a.naviga.stato(); }

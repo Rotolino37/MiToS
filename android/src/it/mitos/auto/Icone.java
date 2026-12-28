@@ -39,6 +39,12 @@ final class Icone {
 
     static byte[] png(Context c, String pacchetto) throws Exception {
         if (!pacchetto.matches("[A-Za-z0-9_.]{1,150}")) throw new java.io.FileNotFoundException(pacchetto);
+        // disegnare un'icona richiede fino a mezzo secondo: si fa una volta per versione dell'app
+        java.io.File cart = new java.io.File(c.getCacheDir(), "icone"), f = new java.io.File(cart, pacchetto + "-" + c.getPackageManager().getPackageInfo(pacchetto, 0).lastUpdateTime + ".png");
+        if (f.isFile() && f.length() > 100) {
+            byte[] b = new byte[(int) f.length()];
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) { in.readFully(b); return b; } catch (java.io.IOException ignore) {}
+        }
         Drawable d = c.getPackageManager().getApplicationIcon(pacchetto);
         Bitmap b = Bitmap.createBitmap(LATO, LATO, Bitmap.Config.ARGB_8888);
         d.setBounds(0, 0, LATO, LATO);
@@ -46,7 +52,14 @@ final class Icone {
         ByteArrayOutputStream o = new ByteArrayOutputStream(8192);
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
         b.recycle();
-        return o.toByteArray();
+        byte[] png = o.toByteArray();
+        if (cart.isDirectory() || cart.mkdirs()) {
+            java.io.File[] vecchie = cart.listFiles((x, n) -> n.startsWith(pacchetto + "-"));
+            if (vecchie != null) for (java.io.File v : vecchie) v.delete();
+            java.io.File t = new java.io.File(cart, pacchetto + "." + Thread.currentThread().getId());
+            try (java.io.FileOutputStream w = new java.io.FileOutputStream(t)) { w.write(png); w.close(); t.renameTo(f); } catch (java.io.IOException e) { t.delete(); }
+        }
+        return png;
     }
 
     private Icone() {}

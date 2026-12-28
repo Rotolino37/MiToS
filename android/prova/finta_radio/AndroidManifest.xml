@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo per l'emulatore: imita la radio FM di serie. Non va installata sulla radio. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.syu.radio">
+    <application android:label="Finta radio" android:hasCode="true">
+        <activity android:name="com.syu.radio.act.ActRadio" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <service android:name="com.syu.radio.broadcast.MyService" android:exported="true">
+            <intent-filter><action android:name="com.syu.radio.keepAlive" /><action android:name="com.syu.radio.msgservice" /></intent-filter>
+        </service>
+    </application>
+</manifest>

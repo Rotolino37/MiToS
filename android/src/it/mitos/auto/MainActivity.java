@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -46,6 +47,10 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Debug debug;
     Naviga naviga;
     Radio radio;
+    Suono suono;
+    Adb adb;
+    Comandi comandi;
+    private boolean volumeNostro = true;
     private boolean chiamateNostre, inChiamata;
 
     @Override protected void onCreate(Bundle b) {
@@ -67,14 +72,26 @@ public class MainActivity extends Activity implements Mappe.Eco {
         mappe = new Mappe(this, this);
         aggiorna = new Aggiorna(this, contenuti, this);
         gps = new Gps(this, this);
-        debug = new Debug(this::stato);
+        adb = new Adb(this, si -> auto != null && auto.adbRete(si), () -> evento("adb", adb.stato()));
+        comandi = new Comandi(this);
+        debug = new Debug(this::stato, comandi);
+        suono = new Suono(this, new Suono.Mano() {
+            public boolean comando(int m, int c, int[] v) { return auto.comando(m, c, v, null); }
+            public void radio() { MainActivity.this.radio.prepara(); }
+        });
         auto = new Auto(this, new Auto.Eco() {
             public void segnale(String m, int c, int[] v, String[] s) {
-                if ("bt".equals(m) && c == 9 && v != null && v.length > 0) telefono(v[0]);
+                if (v != null && v.length > 0) {
+                    if ("bt".equals(m) && c == 9) { telefono(v[0]); suono.telefono(v[0]); }
+                    else if ("bt".equals(m) && c == 13) suono.riproduzione(v[0]);
+                    else if ("main".equals(m) && c == 0) suono.sorgente(v[0]);
+                    else if ("main".equals(m) && c == 50) suono.quadro(v[0]);
+                    else if ("sound".equals(m) && c == 25 && v[0] == 1 && davanti && volumeNostro) auto.comando(4, 0, new int[] {-7}, null); // resta solo il volume di MiToS
+                }
                 try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v == null ? new int[0] : v)).put("s", s == null ? null : new JSONArray(s))); } catch (Exception ignore) {}
             }
             public void rubrica(int n) { try { evento("rubrica", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
-            public void collegato(boolean si) { try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
+            public void collegato(boolean si) { if (si) adb.residuo(); try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
         });
         naviga = new Naviga(this, this::grezzo);
         naviga.aggiorna();
@@ -174,6 +191,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
         radio.togli();
         auto.avvia();
         gps.avvia();
+        suono.davanti(true);
+        adb.controlla();
+        launcherPerso();
         barraVecchia(!chiamateNostre);
         evento("davanti", new JSONObject());
         aCasa();
@@ -185,7 +205,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     /** Tasto Home, di Android o della radio. */
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        casa = i.hasCategory(Intent.CATEGORY_HOME) || i.getBooleanExtra("casa", false);
+        casa = i.hasCategory(Intent.CATEGORY_HOME) && !i.getBooleanExtra("resta", false) || i.getBooleanExtra("casa", false);
     }
 
     private ComponentName launcher() {
@@ -193,6 +213,48 @@ public class MainActivity extends Activity implements Mappe.Eco {
         return r == null ? null : new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
     }
     boolean predefinito() { ComponentName c = launcher(); return c != null && getPackageName().equals(c.getPackageName()); }
+
+    /** Un aggiornamento può togliere a MiToS il posto di launcher. Con l'ADB interno approvato se lo riprende, altrimenti lo dice. */
+    private boolean perso, ripreso;
+    private void launcherPerso() {
+        SharedPreferences p = getSharedPreferences("launcher", 0);
+        if (predefinito()) { perso = false; p.edit().putInt("app", Versioni.NATIVO).apply(); return; }
+        int era = p.getInt("app", 0);
+        perso = era != 0 && era != Versioni.NATIVO;
+        if (!perso || ripreso) return;
+        ripreso = true;
+        Registro.avviso("Sistema", "MiToS non è più il launcher dopo l'aggiornamento");
+        h.postDelayed(() -> { if (adb.autorizzato()) rimettiLauncher(e -> { if (perso) diLauncher(); }); else diLauncher(); }, 8000);
+    }
+    private void diLauncher() { try { evento("launcher", new JSONObject().put("perso", perso)); } catch (Exception ignore) {} }
+    void rimettiLauncher(Adb.Esito e) {
+        boolean nostro = !adb.acceso();
+        if (nostro) adb.accendi();
+        h.postDelayed(new Runnable() {
+            int n;
+            @Override public void run() {
+                if (!adb.acceso()) {
+                    if (++n < 60 && !"errore".equals(adb.stato().optString("fase"))) h.postDelayed(this, 500); else e.fatto("ADB interno non disponibile");
+                    return;
+                }
+                adb.comando("cmd package set-home-activity " + getPackageName() + "/.MainActivity", 15000, r -> {
+                    if (nostro) adb.spegni("launcher rimesso");
+                    Registro.info("Sistema", "Launcher: " + r.trim());
+                    launcherPerso();
+                    if (predefinito()) { perso = false; diLauncher(); }
+                    e.fatto(r);
+                });
+            }
+        }, 500);
+    }
+    boolean impostazione(String azione) {
+        final Intent i = new Intent(azione).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (getPackageManager().resolveActivity(i, 0) == null) return false;
+        h.post(() -> { try { startActivity(i); } catch (Exception e) { Registro.errore("App", azione, e); } });
+        return true;
+    }
+    void volume(boolean nostro) { volumeNostro = nostro; }
+    void radioPronta() { evento("radioPronta", new JSONObject()); }
 
     /** Il launcher della radio resta installato e si apre da qui. */
     boolean launcherRadio() {
@@ -232,7 +294,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         evento("dietro", new JSONObject());
         davanti = false;
         gps.ferma();
-        auto.ferma();
+        auto.dietro(); // restano solo sorgente audio e stato del telefono
+        suono.davanti(false);
         barraVecchia(true);
         if (web != null) { web.onPause(); web.pauseTimers(); }
         Registro.scarica();
@@ -246,6 +309,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
         debug.ferma("chiusura");
         try { unregisterReceiver(memorie); } catch (Exception ignore) {}
         radio.chiudi();
+        suono.ferma();
+        adb.chiusura();
+        auto.ferma();
         if (web != null) { web.resumeTimers(); web.destroy(); web = null; }
         super.onDestroy();
     }
@@ -276,7 +342,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     boolean apri(String p) {
         Intent i = getPackageManager().getLaunchIntentForPackage(p);
         if (i == null) { Registro.avviso("App", "Non installata: " + p); return false; }
-        h.post(() -> { try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
+        h.post(() -> { try { if (p.equals("com.syu.carlink")) suono.apreCarplay(); startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
         return true;
     }
 
@@ -296,9 +362,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
                 .put("RAM di MiToS, MB", mia.getTotalPss() / 1024)
                 .put("Spazio libero, MB", getFilesDir().getUsableSpace() / 1048576)
                 .put("Accesa da, minuti", android.os.SystemClock.elapsedRealtime() / 60000)
-                .put("GPS", gps.stato()).put("MiToS davanti", davanti ? "sì" : "no"));
+                .put("GPS", gps.stato()).put("Audio", suono.stato()).put("Launcher", predefinito() ? "MiToS" : "altro").put("MiToS davanti", davanti ? "sì" : "no"));
             o.put("nativo", Versioni.NATIVO).put("contenuti", contenuti.numeroAttuale()).put("nome", contenuti.nome())
-                .put("precedente", contenuti.haPrecedente() ? contenuti.numeroPrecedente() : 0).put("installare", aggiorna.puoInstallare()).put("launcher", predefinito());
+                .put("precedente", contenuti.haPrecedente() ? contenuti.numeroPrecedente() : 0).put("installare", aggiorna.puoInstallare()).put("launcher", predefinito()).put("launcherPerso", perso);
             o.put("auto", auto.tutto());
             JSONArray l = mappe.locali();
             o.put("mappe", l);

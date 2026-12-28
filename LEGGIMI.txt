@@ -1,4 +1,21 @@
-MiToS 0.9.0 - app Android per l'autoradio della MiTo
+MiToS 0.9.1 - app Android per l'autoradio della MiTo
+
+DALLA 0.9.0 ALLA 0.9.1
+ 1. Radio FM senza la schermata originale. Resta accesa con le altre app: si ferma
+    solo con la musica Bluetooth, con CarPlay o a mano. Una chiamata la mette in pausa.
+ 2. All'accensione resta MiToS davanti e riprende la radio o la musica di prima.
+    Impostazioni > Accensione e stand-by per cambiare.
+ 3. Volume con la maschera di MiToS. Fuori da MiToS resta quello originale.
+ 4. Luminosità vera di giorno e di notte, in Impostazioni > Schermo. Tolto il velo.
+ 5. Muto in chiamata corretto. Rubrica e ultime chiamate con più tentativi e il
+    pulsante Aggiorna. Pausa dal telefono riconosciuta in Home.
+ 6. Velocità senza ritardo, GPS che riparte da solo se si blocca, tessere della
+    mappa, icone delle app e impostazioni più rapide.
+ 7. Se un aggiornamento toglie a MiToS il posto di schermata principale, compare
+    subito la scelta.
+ 8. ADB interno e comandi di prova, da Impostazioni > Registro e debug o dalla
+    pagina di controllo. Spento di partenza, si spegne dopo 30 minuti e a ogni
+    riavvio. I comandi liberi si confermano sullo schermo della radio.
 
 DALLA 0.8.2 ALLA 0.9.0
  1. Navigatore senza rete: ricerca di vie, civici, luoghi e attività, tre percorsi,
@@ -47,11 +64,11 @@ COSA CAMBIA
  6. Aggiornamenti da GitHub, mai con un'altra app davanti. La pagina si aggiorna e
     si riavvia da sola, da fermo. L'app chiede un tocco su Installa.
  7. Controllo da telefono o PC: Impostazioni > Registro e debug > Pagina di
-    controllo. Sola lettura, PIN nuovo ogni volta, si spegne dopo 30 minuti.
+    controllo. PIN nuovo ogni volta, si spegne dopo 30 minuti.
  8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
 INSTALLAZIONE
- 1. Copia MiToS-0.9.0-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.9.1-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa launcher da solo: va scelto come app Home.

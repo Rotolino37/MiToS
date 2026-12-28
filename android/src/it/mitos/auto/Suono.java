@@ -1,0 +1,134 @@
+package it.mitos.auto;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+
+/**
+ * Radio e musica Bluetooth continuano con le altre app davanti. Si fermano solo a vicenda, con CarPlay o quando lo chiede chi guida.
+ * Una chiamata o un'app con audio proprio le mettono in pausa: poi riprende quella di prima.
+ * Sorgenti di com.syu.ms: 0 nessuna, 1 radio, 2 telefono, 3 musica Bluetooth, 10 CarPlay e altre app.
+ */
+final class Suono {
+    interface Mano { boolean comando(int m, int c, int[] v); void radio(); }
+    private static final int RADIO = 1, MUSICA = 3, ALTRE = 10;
+    private final Context ctx;
+    private final Mano mano;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final SharedPreferences pref;
+    private int voluta, ora = -1, telefono, tentativi, quadro = 1;
+    private boolean carplay, davanti, attesa, quadroVisto;
+    private long spento = -99999, primo;
+    private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa;
+    private void pausa() { if (ora == MUSICA && telefono >= 2 && quadro != 0) pref.edit().putBoolean("pausa", true).apply(); }
+
+    Suono(Context c, Mano m) {
+        ctx = c;
+        mano = m;
+        pref = c.getSharedPreferences("suono", 0);
+        voluta = pref.getInt("voluta", 0);
+        // solo dopo una vera accensione: riaprendo MiToS la radio non deve partire da sola
+        long acceso = SystemClock.elapsedRealtime();
+        boolean gia = Math.abs(System.currentTimeMillis() - acceso - pref.getLong("avvio", 0)) < 60000;
+        pref.edit().putLong("avvio", System.currentTimeMillis() - acceso).apply();
+        if (!gia && acceso < 240000 && voluta != 0 && pref.getBoolean("riprendi", true)) accensione();
+        else if (acceso < 240000 && !gia) vuole(0);
+    }
+
+    void scelta(boolean si) { pref.edit().putBoolean("riprendi", si).apply(); }
+
+    /** Pausa dal telefono: se dura, alla prossima accensione la musica non riparte. Allo spegnimento lo stato cade da solo, e non conta. */
+    void riproduzione(int n) {
+        h.removeCallbacks(pausa);
+        if (n == 1) pref.edit().putBoolean("pausa", false).apply(); else h.postDelayed(pausa, 6000);
+    }
+
+    private void accensione() {
+        if (voluta == MUSICA && pref.getBoolean("pausa", false)) return;
+        attesa = true;
+        tentativi = 0;
+        h.removeCallbacks(riprendi);
+        h.removeCallbacks(tardi);
+        h.postDelayed(riprendi, 5000);
+        h.postDelayed(tardi, 120000); // il telefono può collegarsi anche dopo un minuto
+        Registro.info("Audio", "Accensione: riprendo " + nome(voluta));
+    }
+
+    private static String nome(int n) { return n == RADIO ? "la radio" : n == MUSICA ? "la musica" : "nulla"; }
+    private void vuole(int n) { if (voluta != n) { voluta = n; pref.edit().putInt("voluta", n).apply(); } }
+    private boolean inChiamata() { return telefono >= 3 && telefono != 6; }
+
+    /** Comando dato dalla pagina: 0 vuol dire "spegni", non "è finita". */
+    void chiesta(int n) {
+        attesa = false;
+        carplay = false;
+        tentativi = 0;
+        h.removeCallbacks(riprendi);
+        if (n == 0) spento = SystemClock.elapsedRealtime();
+        vuole(n == RADIO || n == MUSICA ? n : 0);
+    }
+
+    void sorgente(int n) {
+        int prima = ora;
+        ora = n;
+        if (prima != n) Registro.info("Audio", "Sorgente " + n + (davanti ? "" : ", MiToS dietro") + (carplay ? ", CarPlay" : ""));
+        h.removeCallbacks(riprendi);
+        if (n == RADIO || n == MUSICA) { carplay = false; if (!attesa) vuole(n); else if (n == voluta) attesa = false; }
+        else if (n == ALTRE && carplay) vuole(0);
+        else if (n == 0 && voluta != 0 && prima != ALTRE && prima != -1 && SystemClock.elapsedRealtime() - spento > 3000) h.postDelayed(riprendi, 1500);
+    }
+
+    void telefono(int n) {
+        boolean era = inChiamata();
+        telefono = n;
+        if (era && !inChiamata() && voluta != 0) { tentativi = 0; h.removeCallbacks(riprendi); h.postDelayed(riprendi, 3000); }
+        else if (attesa && voluta == MUSICA && n == 2) { h.removeCallbacks(riprendi); h.postDelayed(riprendi, 2500); }
+    }
+
+    /** Quadro: da spento non si riprende nulla, alla riaccensione senza riavvio sì. */
+    void quadro(int n) {
+        if (n != 0) quadroVisto = true;
+        if (quadro == n || !quadroVisto) return; // uno zero senza un uno prima può voler dire "dato assente"
+        quadro = n;
+        Registro.info("Audio", n == 0 ? "Quadro spento" : "Quadro acceso");
+        h.removeCallbacks(riprendi);
+        if (n != 0 && voluta != 0 && pref.getBoolean("riprendi", true)) accensione();
+    }
+
+    void apreCarplay() {
+        h.removeCallbacks(riprendi);
+        attesa = false;
+        carplay = true;
+        vuole(0);
+        if (ora == RADIO || ora == MUSICA) mano.comando(0, 0, new int[] {0});
+    }
+
+    void davanti(boolean si) {
+        davanti = si;
+        if (!si) return;
+        carplay = false;
+        // un'altra app teneva l'audio: se ha smesso, torna quello che si ascoltava
+        if (voluta != 0 && ora == ALTRE) { tentativi = 0; h.removeCallbacks(riprendi); h.postDelayed(riprendi, 1200); }
+    }
+
+    private void riprendi() {
+        if (voluta == 0 || ora == voluta || carplay || quadro == 0 || inChiamata()) return;
+        if (voluta == MUSICA && telefono < 2) return; // telefono assente: ci si riprova quando si collega
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (ora == ALTRE && (!davanti || am != null && am.isMusicActive())) return;
+        long t = SystemClock.elapsedRealtime();
+        if (tentativi == 0 || t - primo > 60000) { primo = t; tentativi = 0; }
+        if (++tentativi > 3) { Registro.avviso("Audio", "Non riesco a riprendere " + nome(voluta)); return; }
+        Registro.info("Audio", "Riprendo " + nome(voluta) + ", tentativo " + tentativi);
+        boolean ok = mano.comando(0, 0, new int[] {voluta});
+        if (ok && voluta == RADIO) mano.radio();
+        if (ok && voluta == MUSICA) h.postDelayed(() -> { if (voluta == MUSICA && !inChiamata()) mano.comando(2, 27, null); }, 700);
+        h.postDelayed(riprendi, 6000);
+    }
+
+    String stato() { return nome(voluta) + ", sorgente " + ora + (carplay ? ", CarPlay" : "") + (attesa ? ", in attesa" : ""); }
+    void ferma() { h.removeCallbacksAndMessages(null); }
+}
