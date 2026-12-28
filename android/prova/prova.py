@@ -75,7 +75,15 @@ def nat(f, *a):
 
 
 def segnale(mod, cod, v, s=""): shell(f"am broadcast -n com.syu.ms/app.Cambia --ei mod {mod} --ei cod {cod} --ei v {v}" + (f" --es s {s}" if s else ""))
-def comandi(m): return [r for r in adb("logcat -d -s FintoSyu").splitlines() if f"COMANDO {m}." in r]
+segno = 0
+def nuove():
+    """Righe del finto com.syu.ms dopo l'ultimo segno: svuotare il registro di Android non è affidabile."""
+    l = adb("logcat -d -s FintoSyu").splitlines(); k = [i for i, r in enumerate(l) if f"SEGNO {segno}." in r]
+    return l[k[-1] + 1:] if k else l
+def pulito():
+    global segno
+    time.sleep(.5); segno += 1; shell(f"log -t FintoSyu 'SEGNO {segno}.'"); attendi(lambda: any(f"SEGNO {segno}." in r for r in adb("logcat -d -s FintoSyu").splitlines()), 5)
+def comandi(m): return [r for r in nuove() if f"COMANDO {m}." in r]
 
 
 def tocca_testo(modello):
@@ -162,16 +170,15 @@ ok("numeri di telefono fuori dal registro e dallo stato", "0000000100" not in sh
 segnale(7, 1, 0); segnale(7, 5, 0); segnale(0, 12, 0)
 
 # ---------- audio: radio in MiToS e in sottofondo ----------
-pulito = lambda: (time.sleep(.5), adb("logcat -c", bene=False))
 ultimo = lambda m: (comandi(m) or [""])[-1]
-finte = lambda t: [r for r in adb("logcat -d -s FintoSyu").splitlines() if "RADIO " + t in r]
+finte = lambda t: [r for r in nuove() if "RADIO " + t in r]
 pulito(); nat("comando", 0, 0, "[1]", ""); js("MiToSNativo.radioPronta()")
 ok("motore della radio acceso senza schermata", attendi(lambda: finte("servizio com.syu.radio.msgservice mitos"), 10) and not finte("schermata"), str(finte("")))
 davanti0 = lambda: shell("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'")
 shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale(0, 0, 0)
 ok("radio ripresa con un'altra app davanti", attendi(lambda: "0.0 [1]" in ultimo(0), 8), ultimo(0)[-60:])
 pulito(); segnale(0, 0, 10); time.sleep(4); ok("un'app con audio proprio non viene disturbata", not comandi(0))
-ok("ritorno", avvia()); ok("al ritorno la radio riprende", attendi(lambda: any("0.0 [1]" in r for r in comandi(0)), 10), ultimo(0)[-60:])
+pulito(); ok("ritorno", avvia()); ok("al ritorno la radio riprende", attendi(lambda: any("0.0 [1]" in r for r in comandi(0)), 10), ultimo(0)[-60:])
 nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("spenta a mano resta spenta", not [r for r in comandi(0) if "0.0 [1]" in r])
 pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
 ok("proprietà di sistema fuori dalla portata della pagina", nat("comando", 0, 161, "", '["a","b"]') is False)

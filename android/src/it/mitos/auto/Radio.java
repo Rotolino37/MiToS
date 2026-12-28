@@ -23,12 +23,12 @@ final class Radio {
     private static final String P = "com.syu.radio";
     private final MainActivity a;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private boolean legato, motore;
+    private boolean legato, collegato, motore, chiesto;
     private View telo;
 
     private final ServiceConnection filo = new ServiceConnection() {
-        @Override public void onServiceConnected(ComponentName n, IBinder b) {}
-        @Override public void onServiceDisconnected(ComponentName n) { motore = false; Registro.avviso("Radio", "com.syu.radio chiusa"); }
+        @Override public void onServiceConnected(ComponentName n, IBinder b) { collegato = true; if (chiesto) h.postDelayed(() -> avvia(3), 150); }
+        @Override public void onServiceDisconnected(ComponentName n) { motore = collegato = false; Registro.avviso("Radio", "com.syu.radio chiusa"); }
     };
 
     Radio(MainActivity m) { a = m; }
@@ -41,14 +41,26 @@ final class Radio {
         } catch (Exception e) { Registro.avviso("Radio", "Servizio: " + e); }
         if (motore) return true;
         if (a.getSharedPreferences("suono", 0).getBoolean("schermata", false)) return schermata();
+        if (chiesto) return false;
+        chiesto = true;
+        if (collegato) avvia(3);
+        else h.postDelayed(() -> { if (chiesto && !collegato) { chiesto = false; schermata(); } }, 4000);
+        return false;
+    }
+
+    /** Lo stesso avvio che la radio usa per i comandi vocali: accende il chip senza mostrare nulla. Android lo accetta solo a servizio già collegato. */
+    private void avvia(int prove) {
+        if (motore || !chiesto) return;
         try {
-            // lo stesso avvio che la radio usa per i comandi vocali: accende il chip senza mostrare nulla
             motore = a.startService(new Intent("com.syu.radio.msgservice").setClassName(P, P + ".broadcast.MyService").putExtra("data", "mitos")) != null;
-        } catch (Exception e) { Registro.avviso("Radio", "Avvio nascosto: " + e); }
-        if (!motore) return schermata();
+        } catch (Exception e) {
+            if (prove > 1) { h.postDelayed(() -> avvia(prove - 1), 500); return; }
+            Registro.avviso("Radio", "Avvio nascosto: " + e);
+        }
+        chiesto = false;
+        if (!motore) { schermata(); return; }
         Registro.info("Radio", "Motore avviato senza schermata");
         h.postDelayed(a::radioPronta, 1500);
-        return false;
     }
 
     /** Ripiego: la schermata originale si apre per un attimo dietro un telo, poi torna MiToS sulla pagina in cui era. */
