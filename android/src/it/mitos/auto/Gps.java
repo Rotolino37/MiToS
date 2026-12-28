@@ -53,6 +53,7 @@ final class Gps implements LocationListener {
         if (!attivo) return;
         ((LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE)).removeUpdates(this);
         attivo = false;
+        satelliti(false);
         h.removeCallbacks(veglia);
     }
 
@@ -62,7 +63,37 @@ final class Gps implements LocationListener {
         return ultimo == 0 ? "In attesa del segnale" : System.currentTimeMillis() - ultimo < 5000 ? "Attivo" : "Segnale perso";
     }
 
+    // ---------- pagina GPS: si ascoltano i satelliti solo mentre è aperta ----------
+
+    private org.json.JSONArray cielo = new org.json.JSONArray();
+    private volatile Location punto;
+    private boolean guarda;
+    private final android.location.GnssStatus.Callback sat = new android.location.GnssStatus.Callback() {
+        @Override public void onSatelliteStatusChanged(android.location.GnssStatus s) {
+            org.json.JSONArray l = new org.json.JSONArray();
+            for (int i = 0; i < s.getSatelliteCount(); i++) try {
+                l.put(new org.json.JSONArray().put(s.getConstellationType(i)).put(s.getSvid(i)).put(Math.round(s.getCn0DbHz(i))).put(Math.round(s.getElevationDegrees(i))).put(Math.round(s.getAzimuthDegrees(i))).put(s.usedInFix(i) ? 1 : 0));
+            } catch (Exception ignore) {}
+            cielo = l;
+        }
+    };
+    void satelliti(boolean si) {
+        LocationManager m = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+        if (m == null || si == guarda) return;
+        try { if (si) guarda = m.registerGnssStatusCallback(sat); else { m.unregisterGnssStatusCallback(sat); guarda = false; cielo = new org.json.JSONArray(); } } catch (Exception e) { Registro.avviso("GPS", "Satelliti: " + e.getClass().getSimpleName()); }
+    }
+    JSONObject dettagli() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("stato", stato()).put("sat", cielo);
+            Location l = punto;
+            if (l != null) o.put("lat", l.getLatitude()).put("lon", l.getLongitude()).put("p", Math.round(l.getAccuracy())).put("alt", l.hasAltitude() ? Math.round(l.getAltitude()) : JSONObject.NULL).put("v", l.hasSpeed() ? Math.round(l.getSpeed() * 3.6) : 0).put("d", l.hasBearing() ? Math.round(l.getBearing()) : JSONObject.NULL).put("t", l.getTime()).put("da", ultimo);
+        } catch (Exception ignore) {}
+        return o;
+    }
+
     @Override public void onLocationChanged(Location l) {
+        punto = l;
         ultimo = System.currentTimeMillis();
         ultimoVero = android.os.SystemClock.elapsedRealtime();
         giri = 0;

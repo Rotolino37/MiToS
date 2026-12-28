@@ -10,17 +10,18 @@ import android.os.SystemClock;
 /**
  * Radio e musica Bluetooth continuano con le altre app davanti. Si fermano solo a vicenda, con CarPlay o quando lo chiede chi guida.
  * Una chiamata o un'app con audio proprio le mettono in pausa: poi riprende quella di prima.
- * Sorgenti di com.syu.ms: 0 nessuna, 1 radio, 2 telefono, 3 musica Bluetooth, 10 CarPlay e altre app.
+ * Sorgenti di com.syu.ms: 0 nessuna, 1 radio, 2 telefono, 3 musica Bluetooth, 10 CarPlay e altre app, 15 chiamata di CarPlay.
  */
 final class Suono {
     interface Mano { boolean comando(int m, int c, int[] v); void radio(); }
-    private static final int RADIO = 1, MUSICA = 3, ALTRE = 10;
+    private static final int RADIO = 1, TELEFONO = 2, MUSICA = 3, ALTRE = 10;
     private final Context ctx;
     private final Mano mano;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final SharedPreferences pref;
     private int voluta, ora = -1, telefono, tentativi, quadro = 1;
-    private boolean carplay, davanti, attesa, quadroVisto;
+    private boolean carplay, davanti, attesa, quadroVisto, chiamataCp;
+    private final java.util.ArrayDeque<Long> riprese = new java.util.ArrayDeque<>();
     private long spento = -99999, primo;
     private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa;
     private void pausa() { if (ora == MUSICA && telefono >= 2 && quadro != 0) pref.edit().putBoolean("pausa", true).apply(); }
@@ -59,7 +60,7 @@ final class Suono {
 
     private static String nome(int n) { return n == RADIO ? "la radio" : n == MUSICA ? "la musica" : "nulla"; }
     private void vuole(int n) { if (voluta != n) { voluta = n; pref.edit().putInt("voluta", n).apply(); } }
-    private boolean inChiamata() { return telefono >= 3 && telefono != 6; }
+    private boolean inChiamata() { return chiamataCp || telefono >= 3 && telefono != 6; }
 
     /** Comando dato dalla pagina: 0 vuol dire "spegni", non "è finita". */
     void chiesta(int n) {
@@ -76,9 +77,11 @@ final class Suono {
         ora = n;
         if (prima != n) Registro.info("Audio", "Sorgente " + n + (davanti ? "" : ", MiToS dietro") + (carplay ? ", CarPlay" : ""));
         h.removeCallbacks(riprendi);
-        if (n == RADIO || n == MUSICA) { carplay = false; if (!attesa) vuole(n); else if (n == voluta) attesa = false; }
+        if (n == RADIO || n == MUSICA) { if (n == voluta) tentativi = 0; carplay = false; if (!attesa) vuole(n); else if (n == voluta) attesa = false; }
         else if (n == ALTRE && carplay) vuole(0);
         else if (n == 0 && voluta != 0 && prima != ALTRE && prima != -1 && SystemClock.elapsedRealtime() - spento > 3000) h.postDelayed(riprendi, 1500);
+        // sorgente al telefono senza una chiamata: qualcuno l'ha chiesta per errore. Si aspetta, perché lo stato della chiamata vera può arrivare dopo
+        else if (n == TELEFONO && voluta != 0 && prima != -1 && !attesa) h.postDelayed(riprendi, 2500);
     }
 
     void telefono(int n) {
@@ -86,6 +89,14 @@ final class Suono {
         telefono = n;
         if (era && !inChiamata() && voluta != 0) { tentativi = 0; h.removeCallbacks(riprendi); h.postDelayed(riprendi, 3000); }
         else if (attesa && voluta == MUSICA && n == 2) { h.removeCallbacks(riprendi); h.postDelayed(riprendi, 2500); }
+    }
+
+    /** Chiamata che passa da CarPlay: alla fine riprende quello che si ascoltava. */
+    void chiamataCarplay(boolean si) {
+        boolean era = inChiamata();
+        chiamataCp = si;
+        h.removeCallbacks(riprendi);
+        if (era && !inChiamata() && voluta != 0) { tentativi = 0; h.postDelayed(riprendi, 3000); }
     }
 
     /** Quadro: da spento non si riprende nulla, alla riaccensione senza riavvio sì. */
@@ -110,6 +121,7 @@ final class Suono {
         davanti = si;
         if (!si) return;
         carplay = false;
+        if (ora == RADIO) mano.radio(); // se nel frattempo Android ha chiuso la schermata della radio, si riapre
         // un'altra app teneva l'audio: se ha smesso, torna quello che si ascoltava
         if (voluta != 0 && ora == ALTRE) { tentativi = 0; h.removeCallbacks(riprendi); h.postDelayed(riprendi, 1200); }
     }
@@ -121,6 +133,9 @@ final class Suono {
         if (ora == ALTRE && (!davanti || am != null && am.isMusicActive())) return;
         long t = SystemClock.elapsedRealtime();
         if (tentativi == 0 || t - primo > 60000) { primo = t; tentativi = 0; }
+        while (!riprese.isEmpty() && t - riprese.peekFirst() > 60000) riprese.removeFirst();
+        if (riprese.size() >= 8) { Registro.avviso("Audio", "Troppe riprese in un minuto: mi fermo"); return; } // due app che si contendono l'audio
+        riprese.addLast(t);
         if (++tentativi > 3) { Registro.avviso("Audio", "Non riesco a riprendere " + nome(voluta)); return; }
         Registro.info("Audio", "Riprendo " + nome(voluta) + ", tentativo " + tentativi);
         boolean ok = mano.comando(0, 0, new int[] {voluta});

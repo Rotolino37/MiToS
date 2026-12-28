@@ -21,7 +21,7 @@ final class Comandi implements Debug.Azioni {
         {"audio", "Audio e sorgente", "getprop sys.app_id; dumpsys audio | grep -A14 'Audio Focus stack'; dumpsys media_session | grep -E 'package=|state='; ps -A | grep -iE 'radio|syu.bt'"},
         {"memoria", "Memoria", "head -5 /proc/meminfo; dumpsys -t 60 meminfo | sed -n '/by process/,/by OOM/p' | head -45"},
         {"gps", "GPS", "settings get secure location_providers_allowed; dumpsys location | head -70"},
-        {"finestre", "Finestre libere", "settings get global enable_freeform_support; settings get global force_resizable_activities; pm list features | grep -i window; dumpsys activity activities | grep -E 'Stack #|mResumedActivity|isInStackLocked|freeform'; dumpsys package com.syu.carlink | grep -iE 'versionName|resiz' "},
+        {"carplay", "CarPlay", "getprop sys.carlink.type; dumpsys activity activities | grep -E 'Stack #|mResumedActivity|carlink'; dumpsys package com.syu.carlink | grep -E 'versionName'"},
         {"syu", "Proprietà della radio", "getprop | grep -iE 'syu|fyt|lsec|adb|app_id'"},
         {"registro", "Registro di Android", "logcat -d -v time -t 600 | grep -viE 'bt|phone|pbap|contact|dial|call|name|sms' | tail -250"},
     };

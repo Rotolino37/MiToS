@@ -27,6 +27,6 @@ public class Porta extends Activity {
         Intent i = new Intent(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         if (predefinito(a)) i.addCategory(Intent.CATEGORY_HOME).putExtra("resta", !casa); // resta: MiToS riappare dov'era, senza andare alla Home
         else i.setClass(a, MainActivity.class).putExtra("casa", casa);
-        a.startActivity(i);
+        a.getApplicationContext().startActivity(i); // chiesta dall'attività, che ora sta dietro, Android 8.1 non la porterebbe davanti
     }
 }

@@ -99,7 +99,7 @@ final class Adb {
                 boolean prima = !autorizzato();
                 pref.edit().putBoolean("autorizzato", true).apply();
                 String p = ctx.getPackageName();
-                if (prima || !scrive()) esegui("pm grant " + p + " android.permission.WRITE_SECURE_SETTINGS; appops set " + p + " WRITE_SETTINGS allow; appops set " + p + " REQUEST_INSTALL_PACKAGES allow", 15000);
+                if (prima || !scrive() || !Settings.canDrawOverlays(ctx)) esegui("pm grant " + p + " android.permission.WRITE_SECURE_SETTINGS; appops set " + p + " WRITE_SETTINGS allow; appops set " + p + " REQUEST_INSTALL_PACKAGES allow; appops set " + p + " SYSTEM_ALERT_WINDOW allow", 15000);
                 fase("acceso", "");
             } catch (Exception e) {
                 String m = e.getMessage() == null ? e.toString() : e.getMessage();

@@ -104,10 +104,19 @@ final class Aggiorna {
         });
     }
 
-    private void sessione(File f) throws IOException {
+    /** APK scelto da chi guida nella pagina File: decide sempre la conferma di Android. */
+    void installaFile(final android.app.Activity act, String p) {
+        if (!puoInstallare()) { act.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()))); return; }
+        lavoro.execute(() -> {
+            try { sessione(Archivio.lecito(p), null); } catch (Exception e) { Registro.errore("App", "Installazione da file", e); }
+        });
+    }
+
+    private void sessione(File f) throws IOException { sessione(f, ctx.getPackageName()); }
+    private void sessione(File f, String pacchetto) throws IOException {
         PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        sp.setAppPackageName(ctx.getPackageName());
+        if (pacchetto != null) sp.setAppPackageName(pacchetto);
         int id = pi.createSession(sp);
         try (PackageInstaller.Session s = pi.openSession(id)) {
             try (InputStream in = new FileInputStream(f); OutputStream out = s.openWrite("mitos", 0, f.length())) {

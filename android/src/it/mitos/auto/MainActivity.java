@@ -51,6 +51,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Adb adb;
     Comandi comandi;
     Sistema sistema;
+    Viaggio viaggio;
+    Archivio archivio;
+    Lettore lettore;
     private boolean volumeNostro = true;
     private boolean chiamateNostre, inChiamata;
     boolean inChiamata() { return inChiamata; }
@@ -77,6 +80,9 @@ public class MainActivity extends Activity implements Mappe.Eco {
         adb = new Adb(this, si -> auto != null && auto.adbRete(si), () -> evento("adb", adb.stato()));
         comandi = new Comandi(this);
         sistema = new Sistema(this);
+        viaggio = new Viaggio(this);
+        archivio = new Archivio(this);
+        lettore = new Lettore(this, this, () -> { suono.chiesta(10); auto.comando(0, 0, new int[] {10}, null); });
         debug = new Debug(this::stato, comandi);
         suono = new Suono(this, new Suono.Mano() {
             public boolean comando(int m, int c, int[] v) { return auto.comando(m, c, v, null); }
@@ -88,14 +94,18 @@ public class MainActivity extends Activity implements Mappe.Eco {
                     if ("bt".equals(m) && c == 9) { telefono(v[0]); suono.telefono(v[0]); }
                     else if ("bt".equals(m) && c == 13) suono.riproduzione(v[0]);
                     else if ("main".equals(m) && c == 0) suono.sorgente(v[0]);
-                    else if ("main".equals(m) && c == 50) suono.quadro(v[0]);
+                    else if ("main".equals(m) && c == 50) { suono.quadro(v[0]); quadro(v[0] != 0); }
+                    else if ("main".equals(m) && c == 159) chiamataCarplay(v[0] == 1);
+                    else if ("canbus".equals(m) && c >= 99) viaggio.segnale(c, v[0]);
                     else if ("sound".equals(m) && c == 25 && v[0] == 1 && davanti && volumeNostro) auto.comando(4, 0, new int[] {-7}, null); // resta solo il volume di MiToS
                 }
+                if ("main".equals(m) && c == 138) cima(s != null && s.length > 0 && s[0] != null ? s[0] : "");
                 try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v == null ? new int[0] : v)).put("s", s == null ? null : new JSONArray(s))); } catch (Exception ignore) {}
             }
             public void rubrica(int n) { try { evento("rubrica", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
-            public void collegato(boolean si) { if (si) adb.residuo(); try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
+            public void collegato(boolean si) { if (si) { adb.residuo(); auto.viaggio(viaggio.attivo()); } try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
         });
+        auto.viaggio(viaggio.attivo());
         naviga = new Naviga(this, this::grezzo);
         naviga.aggiorna();
         radio = new Radio(this);
@@ -191,7 +201,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (web == null) creaWeb();
         web.onResume();
         web.resumeTimers();
-        radio.togli();
+        radio.tornato();
         auto.avvia();
         gps.avvia();
         suono.davanti(true);
@@ -199,6 +209,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         launcherPerso();
         barraVecchia(!chiamateNostre);
         evento("davanti", new JSONObject());
+        accensione();
         aCasa();
     }
 
@@ -265,9 +276,6 @@ public class MainActivity extends Activity implements Mappe.Eco {
         h.post(() -> { try { startActivity(i); } catch (Exception e) { Registro.errore("App", String.valueOf(i.getAction()), e); } });
         return true;
     }
-    void carplayInFinestra(Intent i, android.app.ActivityOptions o) {
-        h.post(() -> { try { suono.apreCarplay(); startActivity(i, o.toBundle()); } catch (Exception e) { Registro.errore("CarPlay", "Finestra", e); } });
-    }
     void volume(boolean nostro) { volumeNostro = nostro; }
     void radioPronta() { evento("radioPronta", new JSONObject()); }
 
@@ -293,14 +301,113 @@ public class MainActivity extends Activity implements Mappe.Eco {
 
     /** Con MiToS davanti le chiamate si vedono qui: a com.syu.ms si chiede di non aprire la sua schermata. */
     void chiamate(boolean si) { h.post(() -> { chiamateNostre = si; if (davanti) barraVecchia(!si); }); }
+    /** Solo a com.syu.ms: lo stesso messaggio, letto da com.syu.ss, sposta l'audio al telefono e ferma radio e musica. */
     private void barraVecchia(boolean si) {
-        sendBroadcast(new Intent("com.android.ecar.send").putExtra("ecarSendKey", si ? "HideCallUI" : "BluetoothMakeCall"));
+        sendBroadcast(new Intent("com.android.ecar.send").setPackage("com.syu.ms").putExtra("ecarSendKey", si ? "HideCallUI" : "BluetoothMakeCall"));
+    }
+
+    // ---------- quadro ----------
+
+    private long acceso = -1, spento = -1;
+    private boolean suonava;
+    /**
+     * La radio a quadro spento dorme e al risveglio mostra l'ultima immagine: allo spegnimento la pagina mette già l'intro,
+     * e all'accensione la fa partire. Le pause brevissime dell'avviamento non contano.
+     */
+    private void quadro(boolean si) {
+        long t = android.os.SystemClock.elapsedRealtime();
+        if (!si) {
+            if (spento < 0) spento = t;
+            suonava = lettore.stato().optBoolean("suona");
+            lettore.pausa();
+            evento("spento", new JSONObject());
+            return;
+        }
+        if (spento < 0) return;
+        boolean vera = t - spento > 5000;
+        spento = -1;
+        if (suonava) h.postDelayed(() -> lettore.tasto("play", 0), vera ? 6000 : 500);
+        suonava = false;
+        if (!vera) { evento("riacceso", new JSONObject()); return; }
+        acceso = t;
+        auto.risincronizza();
+        accensione();
+    }
+    /** Una volta per accensione, e solo se MiToS è davanti da subito: tornando più tardi da un'altra app l'intro darebbe fastidio. */
+    private void accensione() {
+        if (acceso < 0 || !davanti || !caricata) return;
+        long da = android.os.SystemClock.elapsedRealtime() - acceso;
+        acceso = -1;
+        if (da < 10000) try { evento("accensione", new JSONObject().put("da", da)); } catch (Exception ignore) {}
+        else evento("riacceso", new JSONObject());
+    }
+
+    // ---------- comandi che Android accetta solo da ADB ----------
+
+    void avviso(String t) { if (t != null && !t.isEmpty()) try { evento("avviso", new JSONObject().put("t", t)); } catch (Exception ignore) {} }
+    /** Accende l'ADB interno solo per questo comando. Vuoto se è partito, altrimenti il motivo. */
+    String conAdb(String c, Adb.Esito e) {
+        if (!adb.autorizzato()) return Sistema.SERVE;
+        h.post(() -> {
+            boolean nostro = !adb.acceso();
+            if (nostro) adb.accendi();
+            h.postDelayed(new Runnable() {
+                int n;
+                @Override public void run() {
+                    if (!adb.acceso()) {
+                        if (++n < 60 && !"errore".equals(adb.stato().optString("fase"))) h.postDelayed(this, 500); else avviso("ADB interno non disponibile");
+                        return;
+                    }
+                    adb.comando(c, 15000, r -> { e.fatto(r); if (nostro) { h.removeCallbacks(chiudiAdb); h.postDelayed(chiudiAdb, 20000); } }); // aperto ancora un poco: spesso ne segue un altro
+                }
+            }, nostro ? 500 : 0);
+        });
+        return "";
+    }
+    private final Runnable chiudiAdb = () -> adb.spegni("comando eseguito");
+
+    // ---------- chiamate di CarPlay ----------
+
+    static final String CARPLAY = "com.syu.carlink";
+    private String cima = "", primaDi = "";
+    private boolean cpChiamata;
+    private long difendi;
+    private int ritorni;
+    private boolean fuoriDaCarplay() { return !getSharedPreferences("carplay", 0).getBoolean("chiamate", false); }
+    void carplayChiamate(boolean apre) { getSharedPreferences("carplay", 0).edit().putBoolean("chiamate", apre).apply(); }
+
+    /** Car Link si porta davanti a ogni chiamata. Se chi guida non era in CarPlay, si torna subito dov'era. */
+    private void chiamataCarplay(boolean si) {
+        if (si == cpChiamata) return;
+        cpChiamata = si;
+        suono.chiamataCarplay(si);
+        boolean fuori = davanti || !CARPLAY.equals(cima);
+        Registro.info("CarPlay", si ? "Chiamata" + (fuori ? ", CarPlay non era aperto" : "") : "Chiamata terminata");
+        if (si && fuori && fuoriDaCarplay()) {
+            difendi = android.os.SystemClock.elapsedRealtime() + 8000;
+            ritorni = 0;
+            primaDi = davanti ? "" : cima;
+            for (long ms : new long[] {900, 2000, 3500}) h.postDelayed(this::respingi, ms);
+        } else if (!si) {
+            difendi = 0;
+            String p = primaDi;
+            primaDi = "";
+            if (!p.isEmpty() && !p.equals(getPackageName()) && davanti) h.postDelayed(() -> { if (davanti && !cpChiamata) apri(p); }, 1200); // si torna all'app di prima
+        }
+    }
+    private void cima(String p) { cima = p; radio.cima(p); if (CARPLAY.equals(p)) h.postDelayed(this::respingi, 120); }
+    private void respingi() {
+        if (davanti || !cpChiamata || ritorni >= 4 || !CARPLAY.equals(cima) || android.os.SystemClock.elapsedRealtime() > difendi) return;
+        ritorni++;
+        Registro.info("CarPlay", "Aperto dalla chiamata: torno a MiToS");
+        Porta.apri(this, false);
     }
     /** com.syu.ms dimentica la richiesta alla fine di ogni chiamata: si ripete. */
     private void telefono(int stato) {
         boolean ora = stato >= 3 && stato != 6;
         if (inChiamata && !ora && chiamateNostre) for (long ms : new long[]{400, 1500, 4000}) h.postDelayed(() -> { if (davanti && chiamateNostre) barraVecchia(false); }, ms);
         inChiamata = ora;
+        if (ora) radio.togli(); // il telo non deve coprire la chiamata
     }
 
     /** CarPlay o un'altra app davanti: pagina, GPS, segnali e rete fermi. */
@@ -316,6 +423,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (web != null) { web.onPause(); web.pauseTimers(); }
         Registro.scarica();
         super.onPause();
+        radio.coperto();
+        if (cpChiamata) h.postDelayed(this::respingi, 350);
     }
 
     @Override protected void onDestroy() {
@@ -326,6 +435,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         try { unregisterReceiver(memorie); } catch (Exception ignore) {}
         radio.chiudi();
         suono.ferma();
+        lettore.chiudi();
         adb.chiusura();
         auto.ferma();
         if (web != null) { web.resumeTimers(); web.destroy(); web = null; }
@@ -358,28 +468,31 @@ public class MainActivity extends Activity implements Mappe.Eco {
     boolean apri(String p) {
         Intent i = getPackageManager().getLaunchIntentForPackage(p);
         if (i == null) { Registro.avviso("App", "Non installata: " + p); return false; }
-        h.post(() -> { try { if (p.equals("com.syu.carlink")) suono.apreCarplay(); startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
+        h.post(() -> { try { if (p.equals(CARPLAY)) { difendi = 0; suono.apreCarplay(); } startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
         return true;
     }
 
-    JSONObject stato() {
+    JSONObject stato() { return stato(true); }
+    /** La memoria usata da MiToS richiede decimi di secondo: solo per la pagina di controllo. */
+    JSONObject stato(boolean tutto) {
         JSONObject o = new JSONObject();
         try {
             ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
             ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
             android.os.Debug.MemoryInfo mia = new android.os.Debug.MemoryInfo();
-            android.os.Debug.getMemoryInfo(mia);
+            if (tutto) android.os.Debug.getMemoryInfo(mia);
             String motore = "?";
             if (Build.VERSION.SDK_INT >= 26) { android.content.pm.PackageInfo w = WebView.getCurrentWebViewPackage(); if (w != null) motore = w.packageName + " " + w.versionName; }
             o.put("sistema", new JSONObject()
                 .put("Versione", contenuti.nome()).put("Contenuti", contenuti.numeroAttuale()).put("App", Versioni.NATIVO_NOME)
                 .put("Android", Build.VERSION.RELEASE).put("Motore web", motore)
                 .put("RAM libera, MB", m.availMem / 1048576).put("RAM dichiarata, MB", m.totalMem / 1048576).put("Memoria scarsa", m.lowMemory ? "sì" : "no")
-                .put("RAM di MiToS, MB", mia.getTotalPss() / 1024)
+                .put("RAM di MiToS, MB", tutto ? mia.getTotalPss() / 1024 : JSONObject.NULL)
                 .put("Spazio libero, MB", getFilesDir().getUsableSpace() / 1048576)
                 .put("Accesa da, minuti", android.os.SystemClock.elapsedRealtime() / 60000)
                 .put("GPS", gps.stato()).put("Audio", suono.stato()).put("Launcher", predefinito() ? "MiToS" : "altro").put("MiToS davanti", davanti ? "sì" : "no"));
-            o.put("nativo", Versioni.NATIVO).put("contenuti", contenuti.numeroAttuale()).put("nome", contenuti.nome())
+            if (!tutto) o.getJSONObject("sistema").remove("RAM di MiToS, MB");
+            o.put("accesa", android.os.SystemClock.elapsedRealtime() / 60000).put("nativo", Versioni.NATIVO).put("contenuti", contenuti.numeroAttuale()).put("nome", contenuti.nome())
                 .put("precedente", contenuti.haPrecedente() ? contenuti.numeroPrecedente() : 0).put("installare", aggiorna.puoInstallare()).put("launcher", predefinito()).put("launcherPerso", perso);
             o.put("auto", auto.tutto());
             JSONArray l = mappe.locali();
@@ -409,12 +522,13 @@ public class MainActivity extends Activity implements Mappe.Eco {
                     byte[] b = mappe.leggi(p.substring(6), Long.parseLong(u.getQueryParameter("da")), Integer.parseInt(u.getQueryParameter("n")));
                     return risposta(200, "OK", "application/octet-stream", new ByteArrayInputStream(b));
                 }
+                if (p.startsWith("file/")) return archivio.servi(p.substring(5), r.getRequestHeaders());
                 if (p.startsWith("icone/")) return risposta(200, "OK", "image/png", new ByteArrayInputStream(Icone.png(MainActivity.this, p.substring(6))));
                 if (p.isEmpty()) p = "index.html";
                 if (p.contains("..")) throw new FileNotFoundException(p);
                 return risposta(200, "OK", tipo(p), contenuti.apri(p));
             } catch (Exception e) {
-                if (!p.equals("favicon.ico")) Registro.avviso("Sistema", "Non trovato: " + p);
+                if (!p.equals("favicon.ico") && !p.startsWith("file/")) Registro.avviso("Sistema", "Non trovato: " + p);
                 return risposta(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0]));
             }
         }
@@ -451,7 +565,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
             caricata = true;
             h.postDelayed(() -> { getWindow().setBackgroundDrawableResource(android.R.color.black); if (web != null) web.setBackgroundColor(Color.BLACK); }, 1500);
             Registro.info("Sistema", "Pagina caricata, contenuti " + contenuti.numeroAttuale());
-            if (davanti) { evento("davanti", new JSONObject()); aCasa(); }
+            if (davanti) { evento("davanti", new JSONObject()); accensione(); aCasa(); }
         }
 
         /** Con 1 GB di RAM Android può chiudere il motore web: si riparte invece di cadere. */

@@ -9,7 +9,7 @@ final class Ponte {
     private final MainActivity a;
     Ponte(MainActivity m) { a = m; }
 
-    @JavascriptInterface public String info() { return a.stato().toString(); }
+    @JavascriptInterface public String info() { return a.stato(false).toString(); }
     @JavascriptInterface public void pronta() { a.contenuti.pronta(); }
     @JavascriptInterface public void registra(String liv, String mod, String msg) {
         if (msg == null) return;
@@ -23,6 +23,7 @@ final class Ponte {
     @JavascriptInterface public void pausaMappa(String id) { a.mappe.pausa(id); }
     @JavascriptInterface public void eliminaMappa(String id) { a.mappe.elimina(id); }
 
+    @JavascriptInterface public void veicolo(boolean si) { a.runOnUiThread(() -> a.auto.veicolo(si)); }
     @JavascriptInterface public String segnali() { return a.auto.tutto().toString(); }
 
     /** Radio, telefono e sorgente audio. Passano solo i comandi elencati in Auto.AMMESSI: al CANbus nessuno. */
@@ -33,17 +34,37 @@ final class Ponte {
             for (int i = 0; n != null && i < v.length; i++) v[i] = n.getInt(i);
             String[] s = t == null ? null : new String[t.length()];
             for (int i = 0; t != null && i < s.length; i++) s[i] = t.getString(i);
-            if (modulo == 0 && codice == 0 && v != null && v.length > 0) { final int q = v[0]; a.runOnUiThread(() -> a.suono.chiesta(q)); }
-            if (modulo == 2 && (codice == 3 || codice == 27)) a.runOnUiThread(() -> a.suono.chiesta(codice == 27 ? 3 : 0));
+            if (modulo == 0 && codice == 0 && v != null && v.length > 0) { final int q = v[0]; a.runOnUiThread(() -> { a.suono.chiesta(q); if (q != 10) a.lettore.pausa(); }); }
+            if (modulo == 2 && (codice == 3 || codice == 27)) a.runOnUiThread(() -> { a.suono.chiesta(codice == 27 ? 3 : 0); if (codice == 27) a.lettore.pausa(); });
             return a.auto.comando(modulo, codice, v, s);
         } catch (Exception e) { return false; }
     }
+    @JavascriptInterface public String registroChiamate() { return Auto.chiamate(); }
+    @JavascriptInterface public void svuotaChiamate() { Auto.svuotaChiamate(); }
+    @JavascriptInterface public int carplay() { return Auto.carplay(); }
+    @JavascriptInterface public void carplayChiamate(boolean apre) { a.carplayChiamate(apre); }
+
+    /** Viaggio: parte e si ferma solo da qui. */
+    @JavascriptInterface public String viaggio() { return a.viaggio.stato(); }
+    @JavascriptInterface public void viaggioAvvia() { a.viaggio.avvia(); a.runOnUiThread(() -> a.auto.viaggio(true)); }
+    @JavascriptInterface public void viaggioFerma(double prezzo) { a.viaggio.ferma(prezzo); a.runOnUiThread(() -> a.auto.viaggio(false)); }
+    @JavascriptInterface public void viaggioCambia(int i, String k, double x) { a.viaggio.cambia(i, k, x); }
+
+    /** File di chiavette e memoria interna: elenco e apertura. */
+    @JavascriptInterface public String cartella(String p) { return a.archivio.elenco(p).toString(); }
+    @JavascriptInterface public boolean eliminaFile(String p) { return a.archivio.elimina(p); }
+
+    @JavascriptInterface public void installaFile(String p) { a.runOnUiThread(() -> a.aggiorna.installaFile(a, p)); }
+    /** Musica da file: suona anche con un'altra app davanti. */
+    @JavascriptInterface public void suona(String elenco, int da) { a.runOnUiThread(() -> a.lettore.apri(elenco, da)); }
+    @JavascriptInterface public void lettore(String tasto, int n) { a.runOnUiThread(() -> a.lettore.tasto(tasto, n)); }
+    @JavascriptInterface public String lettoreStato() { return a.lettore.stato().toString(); }
+
     @JavascriptInterface public String rubrica() { return a.auto.rubricaJson(); }
     @JavascriptInterface public void svuotaRubrica() { a.auto.svuotaRubrica(); }
     @JavascriptInterface public void chiamate(boolean si) { a.chiamate(si); }
     @JavascriptInterface public void radioPronta() { a.runOnUiThread(() -> { if (a.radio.prepara()) a.radioPronta(); }); }
-    @JavascriptInterface public void radioSchermata() { a.runOnUiThread(() -> a.radio.schermata()); }
-    @JavascriptInterface public void radioModo(boolean schermata) { a.getSharedPreferences("suono", 0).edit().putBoolean("schermata", schermata).apply(); }
+    @JavascriptInterface public void radioSchermata() { a.runOnUiThread(() -> { a.radio.persa(); a.radio.schermata(); }); }
     @JavascriptInterface public void riprendi(boolean si) { a.suono.scelta(si); }
     @JavascriptInterface public void volume(boolean nostro) { a.volume(nostro); }
 
@@ -62,10 +83,20 @@ final class Ponte {
     @JavascriptInterface public String elencoReti() { return a.sistema.elencoReti().toString(); }
     @JavascriptInterface public String collegaRete(String nome, String chiave) { return a.sistema.collega(nome, chiave); }
     @JavascriptInterface public String dimenticaRete(String nome) { return a.sistema.dimentica(nome); }
-    @JavascriptInterface public String appUtente() { return a.sistema.app().toString(); }
+    /** L'elenco costa qualche secondo: arriva con l'evento "elencoApp". */
+    @JavascriptInterface public void chiediApp() { new Thread(() -> { try { a.evento("elencoApp", new JSONObject().put("l", a.sistema.app())); } catch (Exception ignore) {} }, "app").start(); }
     @JavascriptInterface public boolean appAzione(String p, String f) { return a.sistema.azione(p, f); }
     @JavascriptInterface public int liberaMemoria() { return a.sistema.libera(); }
-    @JavascriptInterface public String carplayFinestra() { return a.sistema.carplayFinestra(); }
+    /** Dettagli e comandi di un'app, metodi di scrittura, lingue, satelliti. */
+    @JavascriptInterface public String appDettagli(String p) { return a.sistema.dettagli(p).toString(); }
+    @JavascriptInterface public void appComando(String p, String f, String x) { a.runOnUiThread(() -> a.sistema.comandoApp(p, f, x)); }
+    @JavascriptInterface public String orologio(String fuso, double quando) { return a.sistema.orologio(fuso, (long) quando); }
+    @JavascriptInterface public String sopra() { return a.sistema.sopra(); }
+    @JavascriptInterface public String lingue() { return a.sistema.lingue().toString(); }
+    @JavascriptInterface public String lingua(String c) { return a.sistema.lingua(c); }
+    @JavascriptInterface public String tastiera(String id) { return a.sistema.tastiera(id); }
+    @JavascriptInterface public String datiRadio() { return a.sistema.radio().toString(); }
+    @JavascriptInterface public String satelliti(boolean si) { a.runOnUiThread(() -> a.gps.satelliti(si)); return a.gps.dettagli().toString(); }
 
     /** Navigatore senza rete: le risposte lunghe arrivano con gli eventi "trovati" e "percorsi". Coordinate della mappa. */
     @JavascriptInterface public String strade() { return a.naviga.stato(); }

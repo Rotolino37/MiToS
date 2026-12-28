@@ -130,6 +130,8 @@ foto("permessi")
 shell(f"am force-stop {P}")
 for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"): shell(f"pm grant {P} android.permission.{p}")
 
+# come sulla radio: può coprire lo schermo. Su Android recente serve anche a tornare davanti da solo
+shell(f"appops set {P} SYSTEM_ALERT_WINDOW allow")
 # MiToS può fare da launcher: per ora resta quello di Android, così il tasto Home porta davvero a un'altra app
 altro = [x.strip() for x in shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME").splitlines() if "/" in x and P not in x and "settings" not in x]
 print("launcher di Android:", altro, shell(f"cmd package set-home-activity {altro[0]}"))
@@ -173,8 +175,9 @@ segnale(7, 1, 0); segnale(7, 5, 0); segnale(0, 12, 0)
 ultimo = lambda m: (comandi(m) or [""])[-1]
 finte = lambda t: [r for r in nuove() if "RADIO " + t in r]
 pulito(); nat("comando", 0, 0, "[1]", ""); js("MiToSNativo.radioPronta()")
-ok("motore della radio acceso senza schermata", attendi(lambda: finte("servizio com.syu.radio.msgservice mitos"), 10) and not finte("schermata"), str(finte("")))
 davanti0 = lambda: shell("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'")
+ok("schermata della radio aperta e MiToS di nuovo davanti", attendi(lambda: finte("schermata"), 10) and (time.sleep(3) or attendi(lambda: P in davanti0(), 10)), str(finte("")))
+pulito(); js("MiToSNativo.radioPronta()"); time.sleep(3); ok("la seconda volta non si riapre", not finte("schermata"), str(finte("")))
 shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale(0, 0, 0)
 ok("radio ripresa con un'altra app davanti", attendi(lambda: "0.0 [1]" in ultimo(0), 8), ultimo(0)[-60:])
 pulito(); segnale(0, 0, 10); time.sleep(4); ok("un'app con audio proprio non viene disturbata", not comandi(0))
@@ -191,16 +194,60 @@ if MODERNO:
     ok("muto col comando giusto", attendi(lambda: any(" 2.42 " in r for r in comandi(2)), 6)); segnale(2, 42, 1)
     ok("muto confermato dalla radio", attendi(lambda: js("document.querySelector('#cActs [data-c=mute]').getAttribute('aria-pressed')") == "true", 6)); segnale(2, 42, 0); segnale(2, 9, 2)
 
+# ---------- messaggio della barra: solo a com.syu.ms ----------
+b = shell("dumpsys activity broadcasts | grep -A3 'com.android.ecar.send'")
+if "act=com.android.ecar.send" in b: ok("messaggio ecar mai a tutti", all("pkg=com.syu.ms" in r for r in b.splitlines() if "act=com.android.ecar.send" in r), b[:300])
+
+# ---------- chiamate che passano da CarPlay ----------
+avvia(); time.sleep(1); segnale(0, 138, 0, "it.mitos.auto"); segnale(0, 159, 1); shell("am start -n com.syu.carlink/.Finta"); segnale(0, 138, 0, "com.syu.carlink")
+ok("CarPlay respinto durante la chiamata", attendi(lambda: P in davanti0(), 12), davanti0()[:140])
+if MODERNO: ok("chiamata con la maschera di MiToS", attendi(lambda: js("CPC.on&&!document.querySelector('#call').hidden"), 8)); foto("chiamata-carplay")
+pulito(); nat("comando", 0, 133, "[6]", ""); ok("riaggancia passa da Car Link", attendi(lambda: any("0.133 [6]" in r for r in comandi(0)), 6) and nat("comando", 0, 133, "[3]", "") is False)
+segnale(0, 159, 0); time.sleep(2); nat("apri", "com.syu.carlink"); time.sleep(1); MODERNO and tocca_testo("OK"); segnale(0, 138, 0, "com.syu.carlink"); time.sleep(9)
+segnale(0, 159, 1); time.sleep(5); ok("dentro CarPlay la chiamata resta lì", "com.syu.carlink" in davanti0(), davanti0()[:140]); segnale(0, 159, 0); time.sleep(1); avvia()
+
+# ---------- viaggio ----------
+segnale(7, 101, 71200); segnale(7, 104, 640); segnale(7, 102, 70); segnale(7, 99, 60); time.sleep(1); js("MiToSNativo.viaggioAvvia()")
+for k in range(1, 6): segnale(7, 104, 640 + k); time.sleep(.4)
+v = nat("viaggio"); ok("viaggio avviato e misurato", v["attivo"] and v["km"] == .5 and v["km0"] == 71200 and .025 < v["litri"] < .036, str(v)[:220])
+shell("am start -a android.settings.SETTINGS"); time.sleep(2); segnale(7, 104, 700); time.sleep(1); shell(f"am force-stop {P}"); avvia(); time.sleep(2)
+v = nat("viaggio"); ok("continua con un'altra app davanti e dopo un riavvio", v["attivo"] and v["km"] == 6, str(v)[:220])
+segnale(7, 104, 3); time.sleep(1); js("MiToSNativo.viaggioFerma(1.8)"); v = nat("viaggio"); ok("viaggio fermato, azzeramento del viaggio A assorbito", not v["attivo"] and len(v["fatti"]) == 1 and v["fatti"][0]["km"] == 6.3 and v["fatti"][0]["prezzo"] == 1.8, str(v)[:260])
+
+# ---------- file ----------
+shell("mkdir -p '/sdcard/Prova MiToS'; printf 0123456789 > '/sdcard/Prova MiToS/a b.png'; echo x > '/sdcard/Prova MiToS/via.txt'")
+rad = nat("cartella", "")["voci"]; el = nat("cartella", rad[0]["p"] + "/Prova MiToS"); ok("cartelle e file", [q["n"] for q in el["voci"]] == ["a b.png", "via.txt"], str(el)[:200])
+ok("niente fuori dalle memorie", nat("cartella", "/data/data")["voci"] == [] and nat("cartella", rad[0]["p"] + "/../../../data")["voci"] == [])
+u = "/file" + rad[0]["p"] + "/Prova%20MiToS/a%20b.png"
+ok("file letto dalla pagina", js(f"fetch('{u}').then(r=>r.text())") == "0123456789")
+if MODERNO: ok("lettura parziale per i video", js(f"fetch('{u}',{{headers:{{Range:'bytes=3-6'}}}}).then(async r=>r.status+' '+await r.text()+' '+r.headers.get('content-range'))") == "206 3456 bytes 3-6/10", js(f"fetch('{u}',{{headers:{{Range:'bytes=3-6'}}}}).then(async r=>r.status+' '+await r.text()+' '+r.headers.get('content-range'))"))
+ok("tipi non previsti rifiutati", js(f"fetch('/file{rad[0]['p']}/Prova%20MiToS/via.txt').then(r=>r.status)") == 404)
+ok("file eliminato", nat("eliminaFile", rad[0]["p"] + "/Prova MiToS/via.txt") is True and nat("eliminaFile", rad[0]["p"] + "/Prova MiToS") is False and "via.txt" not in shell("ls '/sdcard/Prova MiToS'"))
+import struct, wave
+with wave.open(f"{OUT}/nota.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b"".join(struct.pack("<h", int(6000 * math.sin(k / 3))) for k in range(8000 * 20)))
+adb(f"push {OUT}/nota.wav '/sdcard/Prova MiToS/nota.wav'"); os.remove(f"{OUT}/nota.wav"); pulito()
+js(f"MiToSNativo.suona(JSON.stringify(['{rad[0]['p']}/Prova MiToS/nota.wav']),0)"); ok("musica da file", attendi(lambda: nat("lettoreStato").get("suona") and nat("lettoreStato")["p"] >= 1, 12), str(nat("lettoreStato"))); ok("sorgente chiesta", any("0.0 [10]" in r for r in comandi(0)), str(comandi(0))[-120:])
+shell("am start -a android.settings.SETTINGS"); time.sleep(4); avvia(); ok("continua con un'altra app davanti", nat("lettoreStato")["suona"] and nat("lettoreStato")["p"] >= 4, str(nat("lettoreStato")))
+nat("comando", 0, 0, "[1]", ""); ok("la radio la ferma", attendi(lambda: not nat("lettoreStato")["suona"], 6)); js("MiToSNativo.lettore('chiudi',0)"); nat("comando", 0, 0, "[0]", ""); shell("rm -r '/sdcard/Prova MiToS'")
+
+# ---------- intro all'accensione ----------
+if MODERNO:
+    segnale(0, 50, 1); time.sleep(1); js("go('home')"); segnale(0, 50, 0); ok("quadro spento: intro già sullo schermo", attendi(lambda: js("!document.querySelector('#off').hidden"), 5)); time.sleep(7); foto("intro-spento")
+    segnale(0, 50, 1); ok("quadro acceso: intro avviata", attendi(lambda: js("introAttiva()"), 5)); time.sleep(3); foto("intro"); segnale(7, 1, 1)
+    ok("intro chiusa quando tutto è pronto", attendi(lambda: js("!introAttiva()&&document.querySelector('#off').hidden"), 20), js("LOGS.filter(l=>l.mod==='Avvio').map(l=>l.msg+JSON.stringify(l.data)).slice(0,2).join(' | ')")); segnale(7, 1, 0)
+
 # ---------- impostazioni di Android ----------
 q = nat("sistema"); ok("impostazioni di Android lette", q["totale"] > 1e8 and q["posizione"] != "Spenta" and "wifi" in q, str({k: v for k, v in q.items() if k not in ("ip", "rete")})[:300])
 ok("voci protette rifiutate senza permesso", "ADB interno" in js("MiToSNativo.imposta('animazioni','0.5x')"))
 ok("voce sconosciuta rifiutata", js("MiToSNativo.imposta('wm size','1')") == "Voce sconosciuta")
 if q["wifi"]:
     js("MiToSNativo.reti(true)"); ok("reti trovate", attendi(lambda: nat("elencoReti"), 30, 2), f'{len(nat("elencoReti"))} reti'); js("MiToSNativo.reti(false)")
-ok("app della radio fuori dall'elenco", not [a for a in nat("appUtente") if a["p"].startswith("com.syu")] and js("MiToSNativo.appAzione('com.syu.radio','togli')") is False and js("MiToSNativo.appAzione('com.android.settings','togli')") is False)
+app = json.loads(chiedi("elencoApp", "chiediApp"))["l"]; ok("elenco delle app con i gruppi", len(app) > 3 and all(a["g"] in "usx" for a in app) and P not in [a["p"] for a in app], str([(a["n"], a["g"]) for a in app])[:200])
+v = nat("appDettagli", "com.syu.ms"); ok("com.syu.ms protetta", v["vitale"] is True, str(v)[:200])
+ok("le app di sistema non si disinstallano", js("MiToSNativo.appAzione('com.syu.radio','togli')") is False and js("MiToSNativo.appAzione('com.android.settings','togli')") is False)
 ok("memoria liberata senza chiudere MiToS", js("MiToSNativo.liberaMemoria()") >= 0)
 if MODERNO:
-    for v in ("net", "mem", "dev"): js(f"go('set','{v}')"); time.sleep(1); foto("set-" + v)
+    for v in ("net", "mem", "dev", "apps", "tel", "aud", "rad", "time"): js(f"go('set','{v}')"); time.sleep(1.5); foto("set-" + v)
     js("go('home')")
 
 # ---------- GPS ----------
@@ -216,11 +263,11 @@ if not gps:
     print("stato GPS:", nat("info")["sistema"]["GPS"], "| console:", sh("adb emu geo fix 12.23 45.665 15 8 27", bene=False)[:200])
     print(re.sub(r"\d+\.\d{4,}", "#", shell("dumpsys location | grep -A45 'gps provider'", bene=False))[:3500])
     print(shell("logcat -d -t 4000 | grep -i 'gnss\\|location' | tail -25", bene=False)[:3500])
-ok("GPS ricevuto", gps)
+ok("GPS ricevuto", gps); js("MiToSNativo.satelliti(true)"); time.sleep(3); v = nat("satelliti", True); ok("pagina dei satelliti", "lat" in v and v["stato"] == "Attivo", f'{len(v["sat"])} satelliti'); js("MiToSNativo.satelliti(false)")
 if MODERNO:
     js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
-time.sleep(6); ok("nessuna coordinata nel registro", (lambda x: "Sistema" in x and "45.66" not in x)(shell("cat /sdcard/MiToS/log/*.log")))
+time.sleep(6); ok("nessuna coordinata né nome di file nel registro", (lambda x: "Sistema" in x and "45.66" not in x and "Prova MiToS" not in x)(re.sub(r"(?m)^\S+ \S+ ", "", shell("cat /sdcard/MiToS/log/*.log"))))
 
 # ---------- pagina di controllo ----------
 ok("debug spento di partenza", nat("debug")["acceso"] is False)
@@ -295,8 +342,8 @@ shell(f"am start -n {altro[0]}"); time.sleep(3); shell(f"am start -a android.int
 ok("aperto dall'icona resta una copia sola", P in davanti() and copie() == 1 and js("typeof MiToSNativo") == "object", f"{copie()} copie, {davanti()[:110]}")
 shell("input keyevent 3"); time.sleep(3); ok("e il tasto Home non ne crea altre", P in davanti() and copie() == 1, f"{copie()} copie")
 if MODERNO: js("go('radio')")
-js("MiToSNativo.radioModo(true)"); shell("am force-stop com.syu.radio"); time.sleep(3); pulito(); js("MiToSNativo.radioPronta()")
-ok("ripiego: schermata originale e ritorno", attendi(lambda: finte("schermata"), 10) and (time.sleep(4) or P in davanti()), davanti()[:110]); js("MiToSNativo.radioModo(false)")
+shell("am force-stop com.syu.radio"); time.sleep(3); pulito(); js("MiToSNativo.radioPronta()")
+ok("radio chiusa da Android: schermata riaperta e ritorno", attendi(lambda: finte("schermata"), 10) and attendi(lambda: P in davanti(), 12), davanti()[:110])
 if MODERNO: ok("e si resta sulla pagina Radio", js("S.view") == "radio", js("S.view"))
 js("MiToSNativo.launcherRadio()"); ok("launcher originale raggiungibile", attendi(lambda: altro[0].split("/")[0] in davanti(), 15), davanti()[:120])
 # motore web chiuso mentre c'è un'altra app davanti: non si ricarica finché non si torna
@@ -334,11 +381,16 @@ if nat("adb")["fase"] == "acceso":
     js("MiToSNativo.rimettiLauncher()"); ok("ADB interno: launcher rimesso", attendi(lambda: nat("info")["launcher"] is True, 15))
     if MODERNO: foto("adb")
     ok("voce protetta scritta", js("MiToSNativo.imposta('animazioni','0.5x')") == "" and "0.5" in shell("settings get global transition_animation_scale"), shell("settings get global transition_animation_scale")); js("MiToSNativo.imposta('animazioni','1x')")
+    ok("fuso cambiato", js("MiToSNativo.orologio('Europe/Zurich',0)") == "" and attendi(lambda: shell("getprop persist.sys.timezone") == "Europe/Zurich", 15), shell("getprop persist.sys.timezone")); js("MiToSNativo.orologio('Europe/Rome',0)")
+    ok("permesso di coprire lo schermo", js("MiToSNativo.sopra()") == "" and attendi(lambda: nat("sistema")["sopra"] is True, 10)); js("MiToSNativo.appComando('com.syu.radio','disattiva','')"); js("MiToSNativo.appComando('com.syu.ms','ferma','')"); time.sleep(3)
+    ok("parti vitali intoccabili", "com.syu.radio" not in shell("pm list packages -d") and shell("pidof com.syu.ms") != "")
+    ok("tastiere e lingue", len(nat("lingue")["lingue"]) > 5, str(nat("lingue")["tastiere"])[:160])
+    attendi(lambda: nat("adb")["fase"] == "acceso", 5)
     js("MiToSNativo.debugAccendi(true)"); d = nat("debug"); ip = d["indirizzo"].split("//")[1].split(":")[0]; c = re.search(r"Set-Cookie: (s=[^;]+)", http("/entra", "pin=" + d["pin"]))
     js("MiToSNativo.adbAccendi(true)"); attendi(lambda: nat("adb")["fase"] == "acceso", 20)
     if c:
         http("/azione", "fai=pronto&testo=schermata", c[1]); ok("schermata dalla pagina di controllo", attendi(lambda: "image/png" in shell(f"printf 'GET /schermata HTTP/1.1\\r\\nCookie: {c[1]}\\r\\n\\r\\n' | toybox nc -w 6 {ip} 8080 | head -c 200 | strings", bene=False), 20, 2))
-        http("/azione", "fai=pronto&testo=finestre", c[1]); ok("comando pronto eseguito", attendi(lambda: '"nome":"Finestre libere"' in http("/stato", cookie=c[1]), 20, 2))
+        http("/azione", "fai=pronto&testo=carplay", c[1]); ok("comando pronto eseguito", attendi(lambda: '"nome":"CarPlay"' in http("/stato", cookie=c[1]), 20, 2))
         ok("comando vietato bloccato", "409" in http("/azione", "fai=libero&testo=wm+size+800x600", c[1]).split("\n")[0])
         if MODERNO:
             http("/azione", "fai=libero&testo=echo+prova_libera", c[1]); ok("comando libero: conferma sullo schermo", attendi(lambda: js("!document.querySelector('#ask').hidden"), 8)); foto("conferma"); js("document.querySelector('#ask [data-si]').click()")
@@ -402,9 +454,6 @@ if dove:
     time.sleep(5); ok("file non valido rifiutato", "croazia-20260101" not in shell("ls /sdcard/MiToS/mappe"))
     if MODERNO: shell("sm set-virtual-disk false", bene=False)
 else: print("--      chiavetta finta non disponibile", shell("sm list-volumes all", bene=False)[:200])
-# per ultima: su Android 14 la grafica dell'emulatore può cadere con una finestra ridotta
-shell("logcat -G 4M", bene=False); sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat-prima.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
-avvia(); ok("CarPlay in finestra non fa cadere nulla", js("MiToSNativo.carplayFinestra()") == "" and attendi(lambda: "com.syu.carlink" in davanti(), 10), davanti()[:140]); foto("finestra"); shell("am force-stop com.syu.carlink"); avvia()
 via = False
 sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
 ok("nessuna chiusura imprevista", not re.search(r"FATAL EXCEPTION[\s\S]{0,300}it\.mitos\.auto", open(f"{OUT}/{API}-logcat.txt", errors="ignore").read()) and "Chiusura imprevista" not in shell("cat /sdcard/MiToS/log/*.log"))

@@ -15,6 +15,9 @@
     <!-- Si ottiene solo con l'ADB interno: serve a riaccendere e spegnere Debug USB insieme alla porta interna. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- Come sopra: serve solo a cambiare la lingua di Android. -->
+    <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application

@@ -1,4 +1,29 @@
-MiToS 0.9.2 - app Android per l'autoradio della MiTo
+MiToS 0.10.0 - app Android per l'autoradio della MiTo
+
+DALLA 0.9.2 ALLA 0.10.0
+ 1. Radio e musica non si fermano più premendo Home: era un messaggio di MiToS che
+    un'altra parte della radio leggeva male.
+ 2. Intro a ogni accensione, finché icone, mappa attorno all'auto e porte sono
+    pronte, al massimo 25 secondi. Un tocco, una chiamata o la retromarcia la
+    chiudono. Impostazioni > Accensione e stand-by per spegnerla.
+ 3. Fuori da CarPlay le chiamate restano in MiToS, anche col telefono collegato a
+    CarPlay. Dentro CarPlay non cambia nulla. Impostazioni > CarPlay.
+ 4. Viaggio, da App: avvio e fine a mano, resta attivo spegnendo l'auto. Chilometri,
+    consumo medio, litri e spesa. I litri sono una stima quando c'è scritto circa.
+ 5. Bluetooth dentro MiToS: ricerca, abbinamento, elimina, nome, PIN, risposta
+    automatica, suoneria, microfono. Ultime chiamate passate dalla radio, solo in
+    memoria: si azzerano quando MiToS si chiude.
+ 6. Radio: la schermata originale si apre una volta sotto una fotografia dello
+    schermo e resta viva in sottofondo. Memorie, scansione, RDS, stereo, locale.
+ 7. Audio: bassi, alti, preimpostazioni, volume che sale con la velocità.
+ 8. File: musica, foto, video da fermi e app da memoria interna e chiavette.
+ 9. App: dettagli, autorizzazioni, arresto, disattivazione reversibile. Data, fuso,
+    lingua, tastiera, satelliti, opzioni sviluppatore, regolazioni dell'auto in
+    sola lettura. Alcune voci chiedono l'ADB interno già approvato una volta.
+10. Mappa senza zone vuote rimpicciolendo, Impostazioni più rapide.
+11. Tolto CarPlay in finestra.
+ Restano originali: CarPlay, bilanciamento e loudness, notiziari e regione della
+ radio, menu di fabbrica, tasti al volante, calibrazione, conferme di Android.
 
 DALLA 0.9.1 ALLA 0.9.2
  1. Impostazioni di Android con la maschera di MiToS: Wi-Fi e reti, suono al tocco,
@@ -77,8 +102,13 @@ COSA CAMBIA
     controllo. PIN nuovo ogni volta, si spegne dopo 30 minuti.
  8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
+AGGIORNARE DA UNA VERSIONE GIÀ INSTALLATA
+ Impostazioni > Aggiornamenti > Scarica e installa, poi Installa nella finestra di
+ Android. Scadenze, pieni e impostazioni restano. In alternativa apri il nuovo APK
+ da una chiavetta: non serve disinstallare.
+
 INSTALLAZIONE
- 1. Copia MiToS-0.9.2-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.10.0-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa launcher da solo: va scelto come app Home.
@@ -88,9 +118,12 @@ RITORNO INDIETRO
    adb shell cmd package set-home-activity com.android.launcher21/.Launcher
  - Pagina: Impostazioni > Aggiornamenti > Versione precedente > Ripristina. Se una
    versione nuova non parte, il ritorno è automatico.
+ - App precedente: Android non installa una versione più vecchia sopra una nuova.
+   Prima salva da Info dispositivo > Backup e ripristino, poi disinstalla, installa
+   l'APK vecchio e ripristina dal file.
  - App: disinstallala. Nel sistema della radio non resta nulla; le mappe restano
    nella cartella MiToS della memoria interna, che puoi cancellare.
 
 ANCORA NO
  Popup sopra CarPlay, abbassamento della musica durante gli avvisi, porta USB,
- retrocamera, CarPlay dentro una finestra di MiToS.
+ retrocamera.

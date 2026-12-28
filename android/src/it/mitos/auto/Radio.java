@@ -1,90 +1,125 @@
 package it.mitos.auto;
 
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
-import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.Settings;
-import android.view.Gravity;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.TextView;
+import android.widget.ImageView;
 
 /**
- * Il chip radio lo pilota com.syu.radio: MiToS gli passa i comandi tramite com.syu.ms, ma il suo motore va acceso.
- * Si accende dal suo servizio, senza schermata; se non basta, la schermata si apre dietro un telo per un attimo.
+ * Il chip radio lo pilota com.syu.radio, e solo finché la sua schermata esiste: senza, i comandi si perdono e non tornano dati.
+ * MiToS la apre una volta dietro un telo, torna subito davanti e la lascia viva in sottofondo.
  */
 final class Radio {
     private static final String P = "com.syu.radio";
     private final MainActivity a;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private boolean legato, collegato, motore, chiesto;
+    private boolean legato, viva, apro;
     private View telo;
 
+    /** Il legame tiene vivo il processo e avvisa se cade. */
     private final ServiceConnection filo = new ServiceConnection() {
-        @Override public void onServiceConnected(ComponentName n, IBinder b) { collegato = true; if (chiesto) h.postDelayed(() -> avvia(3), 150); }
-        @Override public void onServiceDisconnected(ComponentName n) { motore = collegato = false; Registro.avviso("Radio", "com.syu.radio chiusa"); }
+        @Override public void onServiceConnected(ComponentName n, IBinder b) {}
+        @Override public void onServiceDisconnected(ComponentName n) { viva = false; Registro.avviso("Radio", "com.syu.radio chiusa"); }
     };
 
-    Radio(MainActivity m) { a = m; }
+    /** Stereo e ricezione locale: com.syu.radio li dice solo così, e solo quando la sua schermata è stata creata. */
+    private final BroadcastReceiver dati = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (apro && !a.davanti()) { h.removeCallbacks(torna); h.postDelayed(torna, 250); }
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                if (i.hasExtra("loc")) o.put("loc", i.getBooleanExtra("loc", false));
+                if (i.hasExtra("st")) o.put("st", i.getBooleanExtra("st", false));
+                a.evento("radioDati", o);
+            } catch (Exception ignore) {}
+        }
+    };
 
-    /** Accende il motore della radio. Vero se era già acceso: i comandi si possono mandare subito. */
-    boolean prepara() {
-        if (!legato) try {
+    Radio(MainActivity m) { a = m; m.registerReceiver(dati, new IntentFilter("com.syu.radio.data")); }
+
+    private void lega() {
+        if (legato) return;
+        try {
             legato = a.bindService(new Intent("com.syu.radio.keepAlive").setClassName(P, P + ".broadcast.MyService"), filo, Context.BIND_AUTO_CREATE);
             if (!legato) a.unbindService(filo);
         } catch (Exception e) { Registro.avviso("Radio", "Servizio: " + e); }
-        if (motore) return true;
-        if (a.getSharedPreferences("suono", 0).getBoolean("schermata", false)) return schermata();
-        if (chiesto) return false;
-        chiesto = true;
-        if (collegato) avvia(3);
-        else h.postDelayed(() -> { if (chiesto && !collegato) { chiesto = false; schermata(); } }, 4000);
+    }
+
+    /** Vero se la schermata c'è già: i comandi si possono mandare subito. Altrimenti la apre e avvisa quando è pronta. */
+    boolean prepara() {
+        lega();
+        if (viva) return true;
+        schermata();
         return false;
     }
 
-    /** Lo stesso avvio che la radio usa per i comandi vocali: accende il chip senza mostrare nulla. Android lo accetta solo a servizio già collegato. */
-    private void avvia(int prove) {
-        if (motore || !chiesto) return;
-        try {
-            motore = a.startService(new Intent("com.syu.radio.msgservice").setClassName(P, P + ".broadcast.MyService").putExtra("data", "mitos")) != null;
-        } catch (Exception e) {
-            if (prove > 1) { h.postDelayed(() -> avvia(prove - 1), 500); return; }
-            Registro.avviso("Radio", "Avvio nascosto: " + e);
-        }
-        chiesto = false;
-        if (!motore) { schermata(); return; }
-        Registro.info("Radio", "Motore avviato senza schermata");
-        h.postDelayed(a::radioPronta, 1500);
-    }
-
-    /** Ripiego: la schermata originale si apre per un attimo dietro un telo, poi torna MiToS sulla pagina in cui era. */
+    /** La schermata originale si apre dietro un telo e MiToS torna davanti appena quella è comparsa. */
     boolean schermata() {
-        if (!a.davanti()) return false; // con un'altra app davanti non si mostra nulla
+        if (apro || !a.davanti()) return false; // con un'altra app davanti non si mostra nulla
+        lega();
         Intent i = new Intent(Intent.ACTION_MAIN).setClassName(P, P + ".act.ActRadio").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         if (a.getPackageManager().resolveActivity(i, 0) == null) { Registro.avviso("Radio", "com.syu.radio non trovata"); return false; }
-        Registro.info("Radio", "Motore avviato con la schermata originale");
-        stendi("Radio");
-        h.postDelayed(() -> { try { a.startActivity(i); motore = true; } catch (Exception e) { Registro.errore("Radio", "Avvio", e); } }, 60);
-        h.postDelayed(() -> Porta.apri(a, false), 1300);
-        h.postDelayed(this::togli, 2000);
+        apro = true;
+        fotografa(() -> h.postDelayed(() -> { try { a.startActivity(i); } catch (Exception e) { apro = false; togli(); Registro.errore("Radio", "Avvio", e); } }, 60));
+        h.postDelayed(tardi, 6500);
         return false;
     }
+    private final Runnable tardi = () -> { if (apro) fine(); }, torna = this::fine;
 
-    /** Copre lo schermo finché MiToS non torna davanti. Senza permesso si vede per un attimo la vecchia schermata. */
-    void stendi(String testo) {
-        if (telo != null || !Settings.canDrawOverlays(a)) return;
-        TextView t = new TextView(a);
-        t.setText(testo);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(30);
-        t.setGravity(Gravity.CENTER);
+    /** com.syu.ms dice quale app è davanti: quando è la radio, la sua schermata esiste. */
+    void cima(String p) {
+        if (!apro || !P.equals(p)) return;
+        h.removeCallbacks(torna);
+        h.postDelayed(torna, 500);
+    }
+    /** MiToS è passato dietro: se nessuno dice che la schermata è pronta, si aspetta. Tornando prima, Android non la creerebbe affatto. */
+    void coperto() { if (apro) { h.removeCallbacks(torna); h.postDelayed(torna, 3000); } }
+
+    private void fine() {
+        if (!apro) return;
+        apro = false;
+        h.removeCallbacks(tardi);
+        h.removeCallbacks(torna);
+        viva = !a.davanti();
+        if (viva) { Registro.info("Radio", "Schermata originale aperta e tenuta in sottofondo"); Porta.apri(a, false); }
+        else Registro.avviso("Radio", "La schermata originale non si è aperta");
+        h.postDelayed(this::togli, 700);
+        h.postDelayed(a::radioPronta, 500);
+    }
+    /** MiToS è di nuovo davanti: il telo si toglie quando ha ridisegnato. */
+    void tornato() { if (!apro) h.postDelayed(this::togli, 250); }
+    /** Nessun dato dalla radio: la schermata è stata chiusa da Android, va riaperta. */
+    void persa() { viva = false; }
+
+    /** Il telo è la fotografia di quello che c'è sullo schermo: chi guida non vede nulla. Senza il permesso si vede per un attimo la schermata originale. */
+    private void fotografa(Runnable poi) {
+        if (telo != null || !Settings.canDrawOverlays(a)) { poi.run(); return; }
+        View v = a.getWindow().getDecorView();
+        final boolean[] fatto = {false};
+        final Runnable senza = () -> { if (fatto[0]) return; fatto[0] = true; stendi(null); poi.run(); };
+        h.postDelayed(senza, 500);
+        try {
+            Bitmap b = Bitmap.createBitmap(Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), Bitmap.Config.RGB_565);
+            PixelCopy.request(a.getWindow(), b, r -> { if (fatto[0]) return; fatto[0] = true; stendi(r == PixelCopy.SUCCESS ? b : null); poi.run(); }, h);
+        } catch (Exception e) { senza.run(); }
+    }
+    private void stendi(Bitmap b) {
+        ImageView t = new ImageView(a);
+        t.setScaleType(ImageView.ScaleType.FIT_XY);
         t.setBackgroundColor(0xff0e0e10);
+        if (b != null) t.setImageBitmap(b);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.OPAQUE);
         try { a.getSystemService(WindowManager.class).addView(t, p); telo = t; } catch (Exception e) { Registro.avviso("Radio", "Telo: " + e); }
@@ -97,6 +132,7 @@ final class Radio {
 
     void chiudi() {
         h.removeCallbacksAndMessages(null);
+        try { a.unregisterReceiver(dati); } catch (Exception ignore) {}
         togli();
         if (legato) try { a.unbindService(filo); } catch (Exception ignore) {}
         legato = false;

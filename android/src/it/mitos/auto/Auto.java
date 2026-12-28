@@ -28,19 +28,37 @@ final class Auto {
     private static final int PRINCIPALE = 0, RADIO = 1, BT = 2, SUONO = 4, CANBUS = 7;
     private static final int[] MODULI = {PRINCIPALE, RADIO, BT, CANBUS, SUONO};
     private static final String[] NOMI = {"main", "radio", "bt", "canbus", "sound"};
-    /** Principale: 0 sorgente audio, 4 luci, 12 retromarcia, 32 e 33 luminosità di giorno e di notte, 50 quadro, 165 app all'accensione, 166 e 167 avvio automatico di CarPlay, 170 chiamata di CarPlay. */
-    private static final int[] COD_PRINCIPALE = {0, 4, 12, 32, 33, 50, 165, 166, 167, 170};
-    private static final int[] COD_RADIO = {0, 1, 3, 4, 13, 14, 16, 20, 21, 22, 27};
-    private static final int[] COD_BT = {0, 1, 2, 5, 7, 8, 9, 12, 13, 22, 24, 26, 28, 29, 34, 35, 36, 42, 49};
-    /** Suono: 2 volume, 3 muto, 25 finestra originale del volume visibile. */
-    private static final int[] COD_SUONO = {2, 3, 25};
-    /** Con un'altra app davanti restano solo la sorgente audio, il quadro e lo stato del telefono. */
-    private static boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50) || i == 2 && c == 9; }
+    /** Principale: 0 sorgente audio, 4 luci, 12 retromarcia, 32 e 33 luminosità di giorno e di notte, 50 quadro, 138 app davanti, 159 chiamata in corso da CarPlay, 165 app all'accensione, 166 e 167 avvio automatico di CarPlay. */
+    private static final int[] COD_PRINCIPALE = {0, 4, 12, 32, 33, 50, 138, 159, 165, 166, 167};
+    private static final int[] COD_RADIO = {0, 1, 3, 4, 6, 9, 13, 14, 15, 16, 19, 20, 21, 22, 23, 27};
+    private static final int[] COD_BT = {0, 1, 2, 5, 7, 8, 9, 12, 13, 15, 16, 20, 22, 24, 25, 26, 28, 29, 31, 32, 33, 34, 36, 42, 49};
+    /** Suono: 2 volume, 3 muto, 9 bassi e alti, 25 finestra originale del volume visibile, 57 volume secondo la velocità. */
+    private static final int[] COD_SUONO = {2, 3, 9, 25, 57};
+    /** Con un'altra app davanti restano solo sorgente audio, quadro, app davanti, chiamate e, se c'è un viaggio in corso, i suoi chilometri e consumi. */
+    private boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50 || c == 138 || c == 159) || i == 2 && (c == 8 || c == 9) || i == 3 && viaggio && (c == 99 || c == 101 || c == 102 || c >= 104 && c <= 108); }
+    private volatile boolean viaggio;
     private static final java.util.Set<Integer> AMMESSI = new java.util.HashSet<>(Arrays.asList(
-        0, 11, 12, 165, 166, 167, // sorgente audio, luminosità di giorno e di notte, app all'accensione, avvio automatico di CarPlay
-        1003, 1004, 1005, 1006, 1011, 1013, // radio
-        2000, 2001, 2002, 2003, 2005, 2006, 2007, 2009, 2010, 2011, 2013, 2020, 2024, 2026, 2027, 2035, 2036, 2037, 2042, // Bluetooth; 42 muto del microfono
-        4000)); // volume
+        0, 11, 12, 133, 165, 166, 167, // sorgente audio, luminosità di giorno e di notte, rispondi e riaggancia di CarPlay, app all'accensione, avvio automatico di CarPlay
+        1000, 1001, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1013, 1016, 1017, 1018, // radio: memorie, passi, ricerca, scansione, frequenza, RDS, stereo, locale. Traffico e AF com.syu.radio non li accetta da fuori
+        2000, 2001, 2002, 2003, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2013, 2014, 2018, 2019, 2020, 2023, 2024, 2026, 2027, 2028, 2029, 2030, 2040, 2042, // Bluetooth
+        4000, 4001, 4057)); // volume, bassi e alti, volume secondo la velocità. Preimpostazioni, bilanciamento e loudness no: com.syu.ms li scrive anche sulla MCU
+    /** Anche un comando ammesso deve avere valori sensati. */
+    private static boolean valido(int k, int[] v) {
+        int n = v == null || v.length == 0 ? 0 : v[0], q = v == null || v.length < 2 ? 0 : v[1];
+        switch (k) {
+            case 0: return n >= 0 && n <= 16;
+            case 11: case 12: return n >= 0 && n <= 100;
+            case 133: return n == 5 || n == 6;
+            case 165: return n >= 0 && n <= 3;
+            case 166: case 167: return n == 0 || n == 1;
+            case 2028: return n == 5 || n == -1;
+            case 2030: return n >= 0 && n <= 10;
+            case 4000: return n >= -7 && n <= 100;
+            case 4001: return (n == 0 || n == 1) && q >= 0 && q <= 20;
+            case 4057: return n >= 0 && n <= 10;
+            default: return true;
+        }
+    }
     private static final int[] COD_CANBUS = {0, 1, 2, 3, 4, 5, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 118};
 
     private final Context ctx;
@@ -86,8 +104,32 @@ final class Auto {
 
     /** Un'altra app davanti: si tolgono tutti gli ascolti tranne quelli del suono (vedi fondo). */
     void dietro() {
+        veicolo(false);
         dietro = true;
         for (int i = 0; i < MODULI.length; i++) if (moduli[i] != null) for (int c : codici(i)) if (!fondo(i, c)) iscrivi(moduli[i], ascolti[i], c, false);
+    }
+
+    /** Dopo l'accensione porte e bordo tornano a dirsi da capo, anche se il valore è lo stesso. */
+    void risincronizza() {
+        if (moduli[3] == null) return;
+        synchronized (ultimi) { ultimi.keySet().removeIf(k -> k.startsWith("canbus.")); }
+        if (dietro) return;
+        for (int c : COD_CANBUS) if (c <= 5) { iscrivi(moduli[3], ascolti[3], c, false); iscrivi(moduli[3], ascolti[3], c, true); }
+    }
+
+    /** Impostazioni dell'auto viste dalla centralina: solo lettura, e solo mentre la loro pagina è aperta. */
+    private boolean guarda;
+    void veicolo(boolean si) {
+        if (guarda == si) return;
+        guarda = si;
+        if (moduli[3] != null) for (int c = 114; c <= 176; c++) if (c != 118 && (c < 131 || c > 134)) { iscrivi(moduli[3], ascolti[3], c, false); if (si) iscrivi(moduli[3], ascolti[3], c, true); }
+    }
+
+    /** Durante un viaggio i chilometri si seguono anche con CarPlay davanti. */
+    void viaggio(boolean si) {
+        if (viaggio == si) return;
+        viaggio = si;
+        if (dietro && moduli[3] != null) for (int c : COD_CANBUS) if (c >= 99 && c <= 108) { iscrivi(moduli[3], ascolti[3], c, false); if (fondo(3, c)) iscrivi(moduli[3], ascolti[3], c, true); }
     }
 
     void ferma() {
@@ -169,7 +211,7 @@ final class Auto {
     /** Invia un comando ammesso. Vero se è partito. */
     boolean comando(int m, int c, int[] v, String[] t) {
         int i = m == PRINCIPALE ? 0 : m == RADIO ? 1 : m == BT ? 2 : m == SUONO ? 4 : -1;
-        if (i < 0 || !AMMESSI.contains(m * 1000 + c)) { Registro.avviso("Veicolo", "Comando non ammesso: " + m + "." + c); return false; }
+        if (i < 0 || !AMMESSI.contains(m * 1000 + c) || !valido(m * 1000 + c, v)) { Registro.avviso("Veicolo", "Comando non ammesso: " + m + "." + c); return false; }
         return invia(i, c, v, t);
     }
 
@@ -204,10 +246,38 @@ final class Auto {
         try {
             JSONObject v = new JSONObject();
             synchronized (ultimi) { for (Map.Entry<String, String> e : ultimi.entrySet()) v.put(e.getKey(), new JSONArray(e.getValue())); }
-            o.put("stato", stato).put("valori", v);
+            o.put("stato", stato).put("valori", v).put("cp", carplay());
         } catch (Exception ignore) {}
         return o;
     }
+
+    /** Tipo di collegamento di Car Link: 0 nessuno, 1 cavo, 2 senza fili. */
+    static int carplay() {
+        try { return Integer.parseInt(String.valueOf(Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, "sys.carlink.type", "0"))); } catch (Exception e) { return 0; }
+    }
+
+    // ---------- registro delle chiamate: solo in memoria, mai su disco ----------
+
+    private static final java.util.LinkedList<JSONArray> CHIAMATE = new java.util.LinkedList<>();
+    private int fase;
+    private boolean uscita, risposta;
+    private String quando = "", chi = "", numero = "";
+    private long numeroDa;
+    private void nota(int n) {
+        boolean era = fase >= 3 && fase != 6, ora = n >= 3 && n != 6;
+        if (ora && !era) { if (android.os.SystemClock.elapsedRealtime() - numeroDa > 3000) chi = numero = ""; // rimasto dalla chiamata prima
+            uscita = n == 3; risposta = false; quando = new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.US).format(new java.util.Date()); }
+        if (n == 5) risposta = true;
+        fase = n;
+        if (!era || ora) return;
+        synchronized (CHIAMATE) {
+            if (!numero.isEmpty()) CHIAMATE.addFirst(new JSONArray(Arrays.asList(uscita ? 4 : risposta ? 5 : 6, chi, numero, quando)));
+            while (CHIAMATE.size() > 60) CHIAMATE.removeLast();
+        }
+        chi = numero = "";
+    }
+    static String chiamate() { synchronized (CHIAMATE) { return new JSONArray(CHIAMATE).toString(); } }
+    static void svuotaChiamate() { synchronized (CHIAMATE) { CHIAMATE.clear(); } }
 
     private final class Ascolto extends Binder {
         private final String mod;
@@ -236,6 +306,8 @@ final class Auto {
                     h.postDelayed(avvisaRubrica, 700);
                     return true;
                 }
+                if (c == 8 && t != null && t.length > 0) { chi = t.length > 1 && t[0] != null ? t[0] : ""; String q = t[t.length > 1 ? 1 : 0]; if (q != null && !q.isEmpty()) { numero = q; numeroDa = android.os.SystemClock.elapsedRealtime(); } }
+                if (c == 9 && v != null && v.length > 0) { if (v[0] != fase) Registro.info("Bluetooth", "Stato " + v[0] + ", CarPlay " + carplay()); nota(v[0]); }
                 if (c == 13 || c == 29 || c == 36 || c == 42) stato(c, v);
                 h.post(() -> eco.segnale(mod, c, v, t));
                 return true;
@@ -243,9 +315,9 @@ final class Auto {
             if (v == null && t == null) return true;
             String k = mod + "." + c, s = v == null ? "" : Arrays.toString(v), prima;
             // più dati con lo stesso codice (stazioni memorizzate): si distinguono dal primo numero
-            if ("radio".equals(mod) && c == 4 && v != null && v.length > 1) k += "." + v[0];
+            if (("radio".equals(mod) && c == 4 || "sound".equals(mod) && c == 9) && v != null && v.length > 1) k += "." + v[0];
             synchronized (ultimi) { prima = v == null ? null : ultimi.put(k, s); }
-            if (v == null || !s.equals(prima)) {
+            if (v == null || t != null && t.length > 0 || !s.equals(prima)) {
                 if (c < 90 && !"radio".equals(mod) && !"sound".equals(mod)) Registro.info("Veicolo", "Segnale " + k + " = " + s);
                 h.post(() -> eco.segnale(mod, c, v, t));
             }
