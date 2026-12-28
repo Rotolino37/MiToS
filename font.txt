@@ -1,0 +1,33 @@
+restarting adbd as root
+vecchia Performing Streamed Install
+Success
+  vecchia giro 1: Play Services 5100, legame font 0, MiToS resta []
+ERRORE  vecchia: cade 
+  vecchia giro 2: Play Services 6096, legame font 0, MiToS cade []
+OK      vecchia: cade 
+['reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0\n          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null', 'reason=12 (DEPENDENCY DIED) subreason=0 (UNKNOWN) status=0\n          importance=100 pss=104MB rss=322MB description=depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000) state=empty trace=null']
+  vecchia giro 3: Play Services 6453, legame font 0, MiToS cade []
+OK      vecchia: cade 
+['reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0\n          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null', 'reason=12 (DEPENDENCY DIED) subreason=0 (UNKNOWN) status=0\n          importance=100 pss=0.00 rss=0.00 description=depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000) state=empty trace=null']
+vuota Performing Streamed Install
+Success
+  vuota giro 1: Play Services 6851, legame font 0, MiToS cade []
+['reason=12 (DEPENDENCY DIED) subreason=0 (UNKNOWN) status=0\n          importance=100 pss=60MB rss=212MB description=depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000) state=empty trace=null', 'reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0\n          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null']
+  ! adb shell "uiautomator dump /sdcard/u.xml" UI hierchary dumped to: /sdcard/u.xml
+ 
+  vuota giro 2: Play Services 7531, legame font 0, MiToS cade []
+['reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0\n          importance=400 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null', 'reason=12 (DEPENDENCY DIED) subreason=0 (UNKNOWN) status=0\n          importance=100 pss=61MB rss=213MB description=depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000) state=empty trace=null']
+  vuota giro 3: Play Services 7804, legame font 0, MiToS cade []
+['reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0\n          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null', 'reason=12 (DEPENDENCY DIED) subreason=0 (UNKNOWN) status=0\n          importance=100 pss=0.00 rss=0.00 description=depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000) state=empty trace=null']
+nuova Performing Streamed Install
+Success
+  nuova giro 1: Play Services 8187, legame font 0, MiToS resta []
+OK      nuova: resta 
+  nuova giro 2: Play Services 8743, legame font 0, MiToS resta []
+OK      nuova: resta 
+  ! adb shell "uiautomator dump /sdcard/u.xml" UI hierchary dumped to: /sdcard/u.xml
+ 
+  nuova giro 3: Play Services 9051, legame font 0, MiToS resta []
+OK      nuova: resta 
+
+5 su 6 superate
