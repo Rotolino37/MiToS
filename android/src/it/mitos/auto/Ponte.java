@@ -33,7 +33,7 @@ final class Ponte {
             for (int i = 0; n != null && i < v.length; i++) v[i] = n.getInt(i);
             String[] s = t == null ? null : new String[t.length()];
             for (int i = 0; t != null && i < s.length; i++) s[i] = t.getString(i);
-            if (modulo == 0 && codice == 0 && v != null && v.length > 0) { int n = v[0]; a.runOnUiThread(() -> a.suono.chiesta(n)); }
+            if (modulo == 0 && codice == 0 && v != null && v.length > 0) { final int q = v[0]; a.runOnUiThread(() -> a.suono.chiesta(q)); }
             if (modulo == 2 && (codice == 3 || codice == 27)) a.runOnUiThread(() -> a.suono.chiesta(codice == 27 ? 3 : 0));
             return a.auto.comando(modulo, codice, v, s);
         } catch (Exception e) { return false; }
