@@ -1,4 +1,14 @@
-MiToS 0.9.1 - app Android per l'autoradio della MiTo
+MiToS 0.9.2 - app Android per l'autoradio della MiTo
+
+DALLA 0.9.1 ALLA 0.9.2
+ 1. Impostazioni di Android con la maschera di MiToS: Wi-Fi e reti, suono al tocco,
+    app aggiunte, memoria, ora, posizione, animazioni, Debug USB. Lingua, tastiera,
+    data e hotspot aprono la pagina originale.
+ 2. Ora automatica, posizione, animazioni, Debug USB e finestre libere si possono
+    cambiare solo dopo aver approvato una volta l'ADB interno.
+ 3. Pagina di controllo: schermata della radio, mai durante una chiamata.
+ 4. Prova di CarPlay in finestra, in Impostazioni > Opzioni sviluppatore.
+    Sperimentale: per uscire basta il tasto Home.
 
 DALLA 0.9.0 ALLA 0.9.1
  1. Radio FM senza la schermata originale. Resta accesa con le altre app: si ferma
@@ -68,7 +78,7 @@ COSA CAMBIA
  8. Con CarPlay davanti MiToS è fermo: pagina, GPS, segnali e rete.
 
 INSTALLAZIONE
- 1. Copia MiToS-0.9.1-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.9.2-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa launcher da solo: va scelto come app Home.
