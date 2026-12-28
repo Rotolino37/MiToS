@@ -179,7 +179,7 @@ shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale
 ok("radio ripresa con un'altra app davanti", attendi(lambda: "0.0 [1]" in ultimo(0), 8), ultimo(0)[-60:])
 pulito(); segnale(0, 0, 10); time.sleep(4); ok("un'app con audio proprio non viene disturbata", not comandi(0))
 pulito(); ok("ritorno", avvia()); ok("al ritorno la radio riprende", attendi(lambda: any("0.0 [1]" in r for r in comandi(0)), 10), ultimo(0)[-60:])
-time.sleep(1); pulito(); nat("apri", "com.syu.carlink"); ok("CarPlay ferma la radio", attendi(lambda: any("0.0 [0]" in r for r in comandi(0)), 8))
+time.sleep(1); pulito(); nat("apri", "com.syu.carlink"); time.sleep(2); MODERNO and tocca_testo("OK"); ok("CarPlay ferma la radio", attendi(lambda: any("0.0 [0]" in r for r in comandi(0)), 8))
 segnale(0, 0, 10); time.sleep(1); pulito(); segnale(0, 0, 0); time.sleep(4); ok("con CarPlay davanti nessun comando", not comandi(0), str(comandi(0))); avvia()
 nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("spenta a mano resta spenta", not [r for r in comandi(0) if "0.0 [1]" in r])
 pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
@@ -338,7 +338,7 @@ if nat("adb")["fase"] == "acceso":
     js("MiToSNativo.adbAccendi(true)"); attendi(lambda: nat("adb")["fase"] == "acceso", 20)
     if c:
         http("/azione", "fai=pronto&testo=schermata", c[1]); ok("schermata dalla pagina di controllo", attendi(lambda: "image/png" in shell(f"printf 'GET /schermata HTTP/1.1\\r\\nCookie: {c[1]}\\r\\n\\r\\n' | toybox nc -w 6 {ip} 8080 | head -c 200 | strings", bene=False), 20, 2))
-        http("/azione", "fai=pronto&testo=finestre", c[1]); ok("comando pronto eseguito", attendi(lambda: "mResumedActivity" in http("/stato", cookie=c[1]) or "Resumed" in http("/stato", cookie=c[1]), 20, 2))
+        http("/azione", "fai=pronto&testo=finestre", c[1]); ok("comando pronto eseguito", attendi(lambda: '"nome":"Finestre libere"' in http("/stato", cookie=c[1]), 20, 2))
         ok("comando vietato bloccato", "409" in http("/azione", "fai=libero&testo=wm+size+800x600", c[1]).split("\n")[0])
         if MODERNO:
             http("/azione", "fai=libero&testo=echo+prova_libera", c[1]); ok("comando libero: conferma sullo schermo", attendi(lambda: js("!document.querySelector('#ask').hidden"), 8)); foto("conferma"); js("document.querySelector('#ask [data-si]').click()")
