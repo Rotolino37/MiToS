@@ -344,7 +344,6 @@ if nat("adb")["fase"] == "acceso":
             http("/azione", "fai=libero&testo=echo+prova_libera", c[1]); ok("comando libero: conferma sullo schermo", attendi(lambda: js("!document.querySelector('#ask').hidden"), 8)); foto("conferma"); js("document.querySelector('#ask [data-si]').click()")
             ok("e poi eseguito", attendi(lambda: http("/stato", cookie=c[1]).count("prova_libera") >= 2, 12, 2))
     js("MiToSNativo.debugAccendi(false)")
-    ok("CarPlay in finestra non fa cadere nulla", js("MiToSNativo.carplayFinestra()") == "" and attendi(lambda: "com.syu.carlink" in davanti(), 10), davanti()[:140]); foto("finestra"); avvia()
     pulito(); js("MiToSNativo.adbAccendi(false)"); ok("ADB interno: porta richiusa", attendi(lambda: any("service.adb.tcp.port, -1" in r for r in comandi(0)), 8) and nat("adb")["fase"] == "spento")
     shell(f"cmd package set-home-activity {altro[0]}")
 else: print("--      ADB interno non provabile su questa immagine")
@@ -403,6 +402,9 @@ if dove:
     time.sleep(5); ok("file non valido rifiutato", "croazia-20260101" not in shell("ls /sdcard/MiToS/mappe"))
     if MODERNO: shell("sm set-virtual-disk false", bene=False)
 else: print("--      chiavetta finta non disponibile", shell("sm list-volumes all", bene=False)[:200])
+# per ultima: su Android 14 la grafica dell'emulatore può cadere con una finestra ridotta
+shell("logcat -G 4M", bene=False); sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat-prima.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
+avvia(); ok("CarPlay in finestra non fa cadere nulla", js("MiToSNativo.carplayFinestra()") == "" and attendi(lambda: "com.syu.carlink" in davanti(), 10), davanti()[:140]); foto("finestra"); shell("am force-stop com.syu.carlink"); avvia()
 via = False
 sh(f"adb logcat -d -t 3000 > {OUT}/{API}-logcat.txt"); adb(f"pull /sdcard/MiToS/log {OUT}/{API}-log", bene=False)
 ok("nessuna chiusura imprevista", not re.search(r"FATAL EXCEPTION[\s\S]{0,300}it\.mitos\.auto", open(f"{OUT}/{API}-logcat.txt", errors="ignore").read()) and "Chiusura imprevista" not in shell("cat /sdcard/MiToS/log/*.log"))
