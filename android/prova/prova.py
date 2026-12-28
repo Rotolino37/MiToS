@@ -197,7 +197,7 @@ ok("voci protette rifiutate senza permesso", "ADB interno" in js("MiToSNativo.im
 ok("voce sconosciuta rifiutata", js("MiToSNativo.imposta('wm size','1')") == "Voce sconosciuta")
 if q["wifi"]:
     js("MiToSNativo.reti(true)"); ok("reti trovate", attendi(lambda: nat("elencoReti"), 30, 2), f'{len(nat("elencoReti"))} reti'); js("MiToSNativo.reti(false)")
-ok("app dell'utente", "com.syu.radio" in [a["p"] for a in nat("appUtente")] and js("MiToSNativo.appAzione('com.android.settings','togli')") is False)
+ok("app della radio fuori dall'elenco", not [a for a in nat("appUtente") if a["p"].startswith("com.syu")] and js("MiToSNativo.appAzione('com.syu.radio','togli')") is False and js("MiToSNativo.appAzione('com.android.settings','togli')") is False)
 ok("memoria liberata senza chiudere MiToS", js("MiToSNativo.liberaMemoria()") >= 0)
 if MODERNO:
     for v in ("net", "mem", "dev"): js(f"go('set','{v}')"); time.sleep(1); foto("set-" + v)

@@ -184,12 +184,16 @@ final class Sistema {
 
     // ---------- app ----------
 
+    /** Parti della radio, di Android e motore web: mai nell'elenco, neanche se risultano installate a parte. */
+    private static final java.util.regex.Pattern FISSE = java.util.regex.Pattern.compile("^(com\\.(syu|fyt|lsec|sprd|android|unisoc)|android|it\\.mitos)(\\..*)?$|^com\\.google\\.android\\.(gms|gsf|webview).*");
+    private static boolean libere(ApplicationInfo i) { return (i.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !FISSE.matcher(i.packageName).matches(); }
+
     /** App aggiunte dall'utente: quelle di fabbrica non si toccano da qui. */
     JSONArray app() {
         JSONArray r = new JSONArray();
         PackageManager pm = a.getPackageManager();
         List<Object[]> l = new ArrayList<>();
-        for (ApplicationInfo i : pm.getInstalledApplications(0)) if ((i.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !i.packageName.equals(a.getPackageName())) l.add(new Object[] {String.valueOf(i.loadLabel(pm)), i});
+        for (ApplicationInfo i : pm.getInstalledApplications(0)) if (libere(i)) l.add(new Object[] {String.valueOf(i.loadLabel(pm)), i});
         l.sort((x, y) -> ((String) x[0]).compareToIgnoreCase((String) y[0]));
         for (Object[] q : l) try {
             ApplicationInfo i = (ApplicationInfo) q[1];
@@ -197,7 +201,7 @@ final class Sistema {
         } catch (Exception ignore) {}
         return r;
     }
-    private boolean utente(String p) { try { return (a.getPackageManager().getApplicationInfo(p, 0).flags & ApplicationInfo.FLAG_SYSTEM) == 0; } catch (Exception e) { return false; } }
+    private boolean utente(String p) { try { return libere(a.getPackageManager().getApplicationInfo(p, 0)); } catch (Exception e) { return false; } }
     boolean azione(String p, String f) {
         if (!utente(p)) return false;
         if (f.equals("togli")) return a.apriPagina(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + p)));
@@ -210,7 +214,7 @@ final class Sistema {
         ActivityManager.MemoryInfo x = new ActivityManager.MemoryInfo();
         m.getMemoryInfo(x);
         long prima = x.availMem;
-        for (ApplicationInfo i : a.getPackageManager().getInstalledApplications(0)) if ((i.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !i.packageName.equals(a.getPackageName()) && !i.packageName.startsWith("com.syu.")) m.killBackgroundProcesses(i.packageName);
+        for (ApplicationInfo i : a.getPackageManager().getInstalledApplications(0)) if (libere(i)) m.killBackgroundProcesses(i.packageName);
         m.getMemoryInfo(x);
         return (int) Math.max(0, (x.availMem - prima) / 1048576);
     }
