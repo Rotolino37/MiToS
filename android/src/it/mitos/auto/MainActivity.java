@@ -50,8 +50,10 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Suono suono;
     Adb adb;
     Comandi comandi;
+    Sistema sistema;
     private boolean volumeNostro = true;
     private boolean chiamateNostre, inChiamata;
+    boolean inChiamata() { return inChiamata; }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -74,6 +76,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         gps = new Gps(this, this);
         adb = new Adb(this, si -> auto != null && auto.adbRete(si), () -> evento("adb", adb.stato()));
         comandi = new Comandi(this);
+        sistema = new Sistema(this);
         debug = new Debug(this::stato, comandi);
         suono = new Suono(this, new Suono.Mano() {
             public boolean comando(int m, int c, int[] v) { return auto.comando(m, c, v, null); }
@@ -247,11 +250,15 @@ public class MainActivity extends Activity implements Mappe.Eco {
             }
         }, 500);
     }
-    boolean impostazione(String azione) {
-        final Intent i = new Intent(azione).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    boolean impostazione(String azione) { return apriPagina(new Intent(azione)); }
+    boolean apriPagina(Intent q) {
+        final Intent i = q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (getPackageManager().resolveActivity(i, 0) == null) return false;
-        h.post(() -> { try { startActivity(i); } catch (Exception e) { Registro.errore("App", azione, e); } });
+        h.post(() -> { try { startActivity(i); } catch (Exception e) { Registro.errore("App", String.valueOf(i.getAction()), e); } });
         return true;
+    }
+    void carplayInFinestra(Intent i, android.app.ActivityOptions o) {
+        h.post(() -> { try { suono.apreCarplay(); startActivity(i, o.toBundle()); } catch (Exception e) { Registro.errore("CarPlay", "Finestra", e); } });
     }
     void volume(boolean nostro) { volumeNostro = nostro; }
     void radioPronta() { evento("radioPronta", new JSONObject()); }
@@ -294,6 +301,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         evento("dietro", new JSONObject());
         davanti = false;
         gps.ferma();
+        sistema.reti(false);
         auto.dietro(); // restano solo sorgente audio e stato del telefono
         suono.davanti(false);
         barraVecchia(true);

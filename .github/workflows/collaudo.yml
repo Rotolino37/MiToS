@@ -31,8 +31,8 @@ jobs:
           gh release download mappe -R ${{ github.repository }} -p 'veneto-*.strade' -D s && mv s/*.strade veneto-20200101.strade
           android/compila.sh n1.apk --mappa veneto-20200101.pmtiles --mappa veneto-20200101.strade --prova $B
           android/compila.sh n2.apk --prova $B --nativo $(( $(jq .nativo versione.json) + 1 ))
-          android/prova/finto.sh n3.apk; android/prova/finto.sh n4.apk finta_radio
-          android/firma.sh n1.apk out/prova1.apk; android/firma.sh n2.apk out/prova2.apk; android/firma.sh n3.apk out/finto.apk; android/firma.sh n4.apk out/finta_radio.apk
+          android/prova/finto.sh n3.apk; android/prova/finto.sh n4.apk finta_radio; android/prova/finto.sh n5.apk finto_carlink
+          android/firma.sh n1.apk out/prova1.apk; android/firma.sh n2.apk out/prova2.apk; android/firma.sh n3.apk out/finto.apk; android/firma.sh n4.apk out/finta_radio.apk; android/firma.sh n5.apk out/finto_carlink.apk
           N=$(jq .contenuti versione.json)
           cp index.html /tmp/i.html
           sed -i '0,/<script>/s//<script>window.CONTENUTI_PROVA=1;/' index.html && android/pacchetto.sh out/contenuti-buoni.zip $((N+1)) "prova A"

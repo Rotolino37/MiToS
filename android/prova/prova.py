@@ -122,7 +122,7 @@ shell("wm size 1280x720"); shell("wm density 160"); shell("settings put system f
 shell("settings put secure immersive_mode_confirmations confirmed"); shell("svc power stayon true")
 print("Android", shell("getprop ro.build.version.release"), "WebView", re.findall(r"Current WebView package.*", shell("dumpsys webviewupdate"))[:1])
 sic = "--bypass-low-target-sdk-block " if API >= 34 else ""
-print(adb(f"install {sic}{APK}/finto.apk"), adb(f"install {sic}{APK}/finta_radio.apk"), adb(f"install {sic}{APK}/prova1.apk"))
+print(adb(f"install {sic}{APK}/finto.apk"), adb(f"install {sic}{APK}/finta_radio.apk"), adb(f"install {sic}{APK}/finto_carlink.apk"), adb(f"install {sic}{APK}/prova1.apk"))
 segnale(7, 1, 0)
 shell(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
 ok("chiede posizione e memoria", "ermission" in shell("dumpsys activity top | grep -i 'ACTIVITY.*ermission'") or "GrantPermissions" in shell("dumpsys activity activities"))
@@ -179,6 +179,8 @@ shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale
 ok("radio ripresa con un'altra app davanti", attendi(lambda: "0.0 [1]" in ultimo(0), 8), ultimo(0)[-60:])
 pulito(); segnale(0, 0, 10); time.sleep(4); ok("un'app con audio proprio non viene disturbata", not comandi(0))
 pulito(); ok("ritorno", avvia()); ok("al ritorno la radio riprende", attendi(lambda: any("0.0 [1]" in r for r in comandi(0)), 10), ultimo(0)[-60:])
+time.sleep(1); pulito(); nat("apri", "com.syu.carlink"); ok("CarPlay ferma la radio", attendi(lambda: any("0.0 [0]" in r for r in comandi(0)), 8))
+segnale(0, 0, 10); time.sleep(1); pulito(); segnale(0, 0, 0); time.sleep(4); ok("con CarPlay davanti nessun comando", not comandi(0), str(comandi(0))); avvia()
 nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("spenta a mano resta spenta", not [r for r in comandi(0) if "0.0 [1]" in r])
 pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
 ok("proprietà di sistema fuori dalla portata della pagina", nat("comando", 0, 161, "", '["a","b"]') is False)
@@ -188,6 +190,18 @@ if MODERNO:
     segnale(2, 9, 5); attendi(lambda: js("!!document.querySelector('#cActs [data-c=mute]')"), 8); js("document.querySelector('#cActs [data-c=mute]').click()")
     ok("muto col comando giusto", attendi(lambda: any(" 2.42 " in r for r in comandi(2)), 6)); segnale(2, 42, 1)
     ok("muto confermato dalla radio", attendi(lambda: js("document.querySelector('#cActs [data-c=mute]').getAttribute('aria-pressed')") == "true", 6)); segnale(2, 42, 0); segnale(2, 9, 2)
+
+# ---------- impostazioni di Android ----------
+q = nat("sistema"); ok("impostazioni di Android lette", q["totale"] > 1e8 and q["posizione"] != "Spenta" and "wifi" in q, str({k: v for k, v in q.items() if k not in ("ip", "rete")})[:300])
+ok("voci protette rifiutate senza permesso", "ADB interno" in js("MiToSNativo.imposta('animazioni','0.5x')"))
+ok("voce sconosciuta rifiutata", js("MiToSNativo.imposta('wm size','1')") == "Voce sconosciuta")
+if q["wifi"]:
+    js("MiToSNativo.reti(true)"); ok("reti trovate", attendi(lambda: nat("elencoReti"), 30, 2), f'{len(nat("elencoReti"))} reti'); js("MiToSNativo.reti(false)")
+ok("app dell'utente", "com.syu.radio" in [a["p"] for a in nat("appUtente")] and js("MiToSNativo.appAzione('com.android.settings','togli')") is False)
+ok("memoria liberata senza chiudere MiToS", js("MiToSNativo.liberaMemoria()") >= 0)
+if MODERNO:
+    for v in ("net", "mem", "dev"): js(f"go('set','{v}')"); time.sleep(1); foto("set-" + v)
+    js("go('home')")
 
 # ---------- GPS ----------
 via = marcia = True
@@ -319,6 +333,18 @@ if nat("adb")["fase"] == "acceso":
     ok("ADB interno: permesso ottenuto", "WRITE_SECURE_SETTINGS: granted=true" in shell(f"dumpsys package {P} | grep WRITE_SECURE"))
     js("MiToSNativo.rimettiLauncher()"); ok("ADB interno: launcher rimesso", attendi(lambda: nat("info")["launcher"] is True, 15))
     if MODERNO: foto("adb")
+    ok("voce protetta scritta", js("MiToSNativo.imposta('animazioni','0.5x')") == "" and "0.5" in shell("settings get global transition_animation_scale"), shell("settings get global transition_animation_scale")); js("MiToSNativo.imposta('animazioni','1x')")
+    js("MiToSNativo.debugAccendi(true)"); d = nat("debug"); ip = d["indirizzo"].split("//")[1].split(":")[0]; c = re.search(r"Set-Cookie: (s=[^;]+)", http("/entra", "pin=" + d["pin"]))
+    js("MiToSNativo.adbAccendi(true)"); attendi(lambda: nat("adb")["fase"] == "acceso", 20)
+    if c:
+        http("/azione", "fai=pronto&testo=schermata", c[1]); ok("schermata dalla pagina di controllo", attendi(lambda: "image/png" in shell(f"printf 'GET /schermata HTTP/1.1\\r\\nCookie: {c[1]}\\r\\n\\r\\n' | toybox nc -w 6 {ip} 8080 | head -c 200 | strings", bene=False), 20, 2))
+        http("/azione", "fai=pronto&testo=finestre", c[1]); ok("comando pronto eseguito", attendi(lambda: "mResumedActivity" in http("/stato", cookie=c[1]) or "Resumed" in http("/stato", cookie=c[1]), 20, 2))
+        ok("comando vietato bloccato", "409" in http("/azione", "fai=libero&testo=wm+size+800x600", c[1]).split("\n")[0])
+        if MODERNO:
+            http("/azione", "fai=libero&testo=echo+prova_libera", c[1]); ok("comando libero: conferma sullo schermo", attendi(lambda: js("!document.querySelector('#ask').hidden"), 8)); foto("conferma"); js("document.querySelector('#ask [data-si]').click()")
+            ok("e poi eseguito", attendi(lambda: http("/stato", cookie=c[1]).count("prova_libera") >= 2, 12, 2))
+    js("MiToSNativo.debugAccendi(false)")
+    ok("CarPlay in finestra non fa cadere nulla", js("MiToSNativo.carplayFinestra()") == "" and attendi(lambda: "com.syu.carlink" in davanti(), 10), davanti()[:140]); foto("finestra"); avvia()
     pulito(); js("MiToSNativo.adbAccendi(false)"); ok("ADB interno: porta richiusa", attendi(lambda: any("service.adb.tcp.port, -1" in r for r in comandi(0)), 8) and nat("adb")["fase"] == "spento")
     shell(f"cmd package set-home-activity {altro[0]}")
 else: print("--      ADB interno non provabile su questa immagine")

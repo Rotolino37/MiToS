@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila le app finte per l'emulatore. Uso: finto.sh USCITA.apk [finto|finta_radio]
+# Compila le app finte per l'emulatore. Uso: finto.sh USCITA.apk [finto|finta_radio|finto_carlink]
 set -euo pipefail
 QUI=$(cd "$(dirname "$0")" && pwd); SDK=${ANDROID_HOME:?}; BT=$(ls -d "$SDK"/build-tools/3[4-6].* | sort -V | tail -1); JAR=$SDK/platforms/android-34/android.jar
 T=$(mktemp -d); mkdir "$T/c" "$T/d"

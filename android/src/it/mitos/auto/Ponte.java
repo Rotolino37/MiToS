@@ -53,7 +53,19 @@ final class Ponte {
     @JavascriptInterface public void adbRisposta(int id, boolean si) { a.runOnUiThread(() -> a.comandi.risposta(id, si)); }
     @JavascriptInterface public void rimettiLauncher() { a.runOnUiThread(() -> { if (a.adb.autorizzato()) a.rimettiLauncher(e -> {}); else scegliLauncher(); }); }
     @JavascriptInterface public boolean scegliLauncher() { return a.impostazione(android.provider.Settings.ACTION_HOME_SETTINGS); }
-    @JavascriptInterface public boolean opzioniSviluppatore() { return a.impostazione(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS); }
+
+    /** Impostazioni di Android: solo le voci di Sistema. */
+    @JavascriptInterface public String sistema() { return a.sistema.leggi().toString(); }
+    @JavascriptInterface public String imposta(String k, String v) { return a.sistema.imposta(k, v); }
+    @JavascriptInterface public boolean pagina(String k) { return a.sistema.pagina(k); }
+    @JavascriptInterface public void reti(boolean si) { a.runOnUiThread(() -> a.sistema.reti(si)); }
+    @JavascriptInterface public String elencoReti() { return a.sistema.elencoReti().toString(); }
+    @JavascriptInterface public String collegaRete(String nome, String chiave) { return a.sistema.collega(nome, chiave); }
+    @JavascriptInterface public String dimenticaRete(String nome) { return a.sistema.dimentica(nome); }
+    @JavascriptInterface public String appUtente() { return a.sistema.app().toString(); }
+    @JavascriptInterface public boolean appAzione(String p, String f) { return a.sistema.azione(p, f); }
+    @JavascriptInterface public int liberaMemoria() { return a.sistema.libera(); }
+    @JavascriptInterface public String carplayFinestra() { return a.sistema.carplayFinestra(); }
 
     /** Navigatore senza rete: le risposte lunghe arrivano con gli eventi "trovati" e "percorsi". Coordinate della mappa. */
     @JavascriptInterface public String strade() { return a.naviga.stato(); }

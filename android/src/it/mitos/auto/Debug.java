@@ -26,7 +26,7 @@ import org.json.JSONObject;
 final class Debug {
     interface Dati { JSONObject stato(); }
     /** Azioni della pagina: ADB interno e comandi di prova. Risponde null se accettata, altrimenti il motivo. */
-    interface Azioni { JSONObject stato(); String fai(String azione, String testo); String rapporto(); }
+    interface Azioni { JSONObject stato(); String fai(String azione, String testo); String rapporto(); byte[] foto(); }
     static final int PORTA = 8080, MINUTI = 30;
     private final Dati dati;
     private final Azioni azioni;
@@ -173,6 +173,12 @@ final class Debug {
                 case "/": manda(out, "200 OK", "text/html", PAGINA, ""); break;
                 case "/stato": manda(out, "200 OK", "application/json", stato(150).toString(), ""); break;
                 case "/rapporto": manda(out, "200 OK", "text/plain", rapporto(), "Content-Disposition: attachment; filename=\"mitos-rapporto.txt\"\r\n"); break;
+                case "/schermata": {
+                    byte[] f = azioni.foto();
+                    if (f == null) manda(out, "404 Not Found", "text/plain", "Non trovata", "");
+                    else manda(out, "200 OK", "image/png", f, "");
+                    break;
+                }
                 default: manda(out, "404 Not Found", "text/plain", "Non trovato", "");
             }
         } catch (Exception e) {
@@ -185,8 +191,10 @@ final class Debug {
     }
 
     private static void manda(OutputStream o, String stato, String tipo, String corpo, String altre) throws IOException {
-        byte[] b = corpo.getBytes("UTF-8");
-        o.write(("HTTP/1.1 " + stato + "\r\nContent-Type: " + tipo + "; charset=utf-8\r\nContent-Length: " + b.length
+        manda(o, stato, tipo + "; charset=utf-8", corpo.getBytes("UTF-8"), altre);
+    }
+    private static void manda(OutputStream o, String stato, String tipo, byte[] b, String altre) throws IOException {
+        o.write(("HTTP/1.1 " + stato + "\r\nContent-Type: " + tipo + "\r\nContent-Length: " + b.length
             + "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n" + altre + "\r\n").getBytes("UTF-8"));
         o.write(b);
         o.flush();
@@ -221,7 +229,7 @@ final class Debug {
         + "async function fai(f,t){$('ae').textContent='';try{const r=await fetch('/azione',{method:'POST',body:'fai='+encodeURIComponent(f)+'&testo='+encodeURIComponent(t||'')});if(!r.ok)$('ae').textContent=await r.text()}catch(x){$('ae').textContent='Radio non raggiungibile'}g()}"
         + "$('ab').onclick=()=>fai(on?'spegni':'accendi');$('af').onsubmit=q=>{q.preventDefault();const t=$('c').value.trim();if(t)fai('libero',t)};$('ap').onclick=q=>{const b=q.target.closest('button');if(b)fai('pronto',b.dataset.k)};"
         + "function A(a){on=a.fase!=='spento'&&a.fase!=='errore';$('as').textContent={spento:'Spento',accendo:'In accensione',conferma:'Da approvare sullo schermo della radio',acceso:'Acceso, si spegne tra '+a.minuti+' min',errore:'Non riuscito: '+a.testo}[a.fase]||a.fase;$('ab').textContent=on?'Spegni':'Accendi';if(!$('ap').children.length)$('ap').innerHTML=a.pronti.map(q=>'<button data-k='+q[0]+'>'+e(q[1])+'</button>').join('');for(const b of $('ap').children)b.disabled=a.fase!=='acceso';"
-        + "const h=JSON.stringify(a.esiti);if(h!==vr){vr=h;const op=new Set([...document.querySelectorAll('#ar details[open]')].map(d=>d.dataset.n));$('ar').innerHTML=a.esiti.map((q,i)=>'<details data-n='+q.n+(op.has(String(q.n))||!i?' open':'')+'><summary>'+e(q.ora+'  '+q.nome)+'</summary><pre>'+e(q.testo)+'</pre></details>').join('')}}"
+        + "const h=JSON.stringify(a.esiti);if(h!==vr){vr=h;const op=new Set([...document.querySelectorAll('#ar details[open]')].map(d=>d.dataset.n));$('ar').innerHTML=a.esiti.map((q,i)=>'<details data-n='+q.n+(op.has(String(q.n))||!i?' open':'')+'><summary>'+e(q.ora+'  '+q.nome)+'</summary><pre>'+e(q.testo)+'</pre>'+(q.foto?'<a href=/schermata target=_blank><img src=/schermata?'+q.n+' style=max-width:100%></a>':'')+'</details>').join('')}}"
         + "async function g(){try{const r=await fetch('/stato');if(!r.ok)return location.reload();const d=await r.json();A(d.adb);$('t').innerHTML=T(Object.entries(d.sistema));$('v').innerHTML='<p>'+e(d.auto.stato)+'</p>'+T(Object.entries(d.auto.valori).map(q=>[q[0],q[1].join(', ')]));$('l').textContent=d.registro.slice().reverse().join('\\n')}catch(x){$('t').innerHTML='<p>Pagina spenta o radio non raggiungibile</p>'}}"
         + "g();setInterval(g,3000)</script></html>";
 }

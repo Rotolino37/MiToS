@@ -16,6 +16,7 @@ final class Comandi implements Debug.Azioni {
     /** Codice, nome, comando. */
     static final String[][] PRONTI = {
         {"launcher", "Rimetti MiToS come launcher", ""},
+        {"schermata", "Schermata", "screencap -p /sdcard/MiToS/schermata.png"},
         {"davanti", "App davanti", "dumpsys activity activities | grep -E 'mResumedActivity|mFocusedStack|Stack #|Hist #'"},
         {"audio", "Audio e sorgente", "getprop sys.app_id; dumpsys audio | grep -A14 'Audio Focus stack'; dumpsys media_session | grep -E 'package=|state='; ps -A | grep -iE 'radio|syu.bt'"},
         {"memoria", "Memoria", "head -5 /proc/meminfo; dumpsys -t 60 meminfo | sed -n '/by process/,/by OOM/p' | head -45"},
@@ -58,7 +59,8 @@ final class Comandi implements Debug.Azioni {
         if (azione.equals("pronto")) {
             for (String[] q : PRONTI) if (q[0].equals(testo)) {
                 Registro.info("ADB", "Comando pronto: " + q[1]);
-                if (q[0].equals("launcher")) h.post(() -> a.rimettiLauncher(r -> scrivi(q[1], r)));
+                if (q[0].equals("schermata")) { if (a.inChiamata()) return "Durante una chiamata no: si vedrebbero nome e numero"; a.adb.comando(q[2], 20000, r -> fotografa(q[1], r)); }
+                else if (q[0].equals("launcher")) h.post(() -> a.rimettiLauncher(r -> scrivi(q[1], r)));
                 else a.adb.comando(q[2], 30000, r -> scrivi(q[1], r));
                 return null;
             }
@@ -89,11 +91,26 @@ final class Comandi implements Debug.Azioni {
         a.adb.comando(c, 30000, r -> scrivi(c, r));
     }
 
-    private void scrivi(String nome, String testo) {
+    /** L'immagine resta in memoria finché MiToS è aperto: il file si cancella subito. */
+    private volatile byte[] foto;
+    @Override public byte[] foto() { return foto; }
+    private void fotografa(String nome, String r) {
+        java.io.File f = new java.io.File(Posti.radice(a), "schermata.png");
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
+            byte[] b = new byte[(int) f.length()];
+            in.readFully(b);
+            foto = b;
+            scrivi(nome, "", true);
+        } catch (Exception e) { scrivi(nome, "Non riuscita. " + r, false); }
+        f.delete();
+    }
+
+    private void scrivi(String nome, String testo) { scrivi(nome, testo, false); }
+    private void scrivi(String nome, String testo, boolean conFoto) {
         String t = copri(testo).trim();
         try {
             JSONObject o = new JSONObject().put("n", ++numero).put("ora", new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ITALY).format(new java.util.Date()))
-                .put("nome", nome).put("testo", t.isEmpty() ? "Fatto, nessuna risposta" : t.length() > 40000 ? t.substring(0, 40000) + "\n(tagliato)" : t);
+                .put("nome", nome).put("testo", t.isEmpty() ? "Fatto, nessuna risposta" : t.length() > 40000 ? t.substring(0, 40000) + "\n(tagliato)" : t).put("foto", conFoto);
             synchronized (esiti) { esiti.addFirst(o); while (esiti.size() > 12) esiti.removeLast(); }
         } catch (Exception ignore) {}
     }
