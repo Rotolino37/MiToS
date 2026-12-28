@@ -246,7 +246,7 @@ final class Auto {
             if ("radio".equals(mod) && c == 4 && v != null && v.length > 1) k += "." + v[0];
             synchronized (ultimi) { prima = v == null ? null : ultimi.put(k, s); }
             if (v == null || !s.equals(prima)) {
-                if (c < 90 && !"radio".equals(mod)) Registro.info("Veicolo", "Segnale " + k + " = " + s);
+                if (c < 90 && !"radio".equals(mod) && !"sound".equals(mod)) Registro.info("Veicolo", "Segnale " + k + " = " + s);
                 h.post(() -> eco.segnale(mod, c, v, t));
             }
             return true;

@@ -223,13 +223,21 @@ public class MainActivity extends Activity implements Mappe.Eco {
         SharedPreferences p = getSharedPreferences("launcher", 0);
         if (predefinito()) { perso = false; p.edit().putInt("app", Versioni.NATIVO).apply(); return; }
         int era = p.getInt("app", 0);
+        if (era == 0) try { // prima volta con questo controllo: conta l'aggiornamento appena fatto
+            android.content.pm.PackageInfo q = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (q.lastUpdateTime - q.firstInstallTime > 60000 && Math.abs(System.currentTimeMillis() - q.lastUpdateTime) < 1800000) era = -1;
+        } catch (Exception ignore) {}
         perso = era != 0 && era != Versioni.NATIVO;
         if (!perso || ripreso) return;
         ripreso = true;
         Registro.avviso("Sistema", "MiToS non è più il launcher dopo l'aggiornamento");
         h.postDelayed(() -> { if (adb.autorizzato()) rimettiLauncher(e -> { if (perso) diLauncher(); }); else diLauncher(); }, 8000);
     }
-    private void diLauncher() { try { evento("launcher", new JSONObject().put("perso", perso)); } catch (Exception ignore) {} }
+    /** Una volta per aggiornamento: se la scelta non interessa, resta la voce nelle impostazioni. */
+    private void diLauncher() {
+        if (!davanti) { ripreso = false; return; }
+        if (perso) getSharedPreferences("launcher", 0).edit().putInt("app", Versioni.NATIVO).apply();
+        try { evento("launcher", new JSONObject().put("perso", perso)); } catch (Exception ignore) {} }
     void rimettiLauncher(Adb.Esito e) {
         boolean nostro = !adb.acceso();
         if (nostro) adb.accendi();
