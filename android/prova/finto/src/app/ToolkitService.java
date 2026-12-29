@@ -39,8 +39,9 @@ public class ToolkitService extends Service {
             d.enforceInterface("com.syu.ipc.IRemoteModule");
             if (c == 1) { int k = d.readInt(); int[] v = d.createIntArray(); d.createFloatArray(); String[] t = d.createStringArray(); android.util.Log.i("FintoSyu", "COMANDO " + num + "." + k + " " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(t) + " fine");
                 // come la vera: la sorgente chiesta diventa quella attiva, la finestra del volume si nasconde
-                if (num == 0 && k == 0 && v != null && v.length > 0) cambia(0, v[0], null);
-                if (num == 4 && k == 0 && v != null && v.length > 0 && v[0] == -7) cambia(25, 0, null);
+                if (num == 0 && k == 0 && v != null && v.length > 0) cambia(0, new int[] {v[0]}, null);
+                if (num == 4 && k == 0 && v != null && v.length > 0 && v[0] == -7) cambia(25, new int[] {0}, null);
+                if (num == 4 && (k == 2 || k == 3 || k == 5)) cambia(k == 2 ? 10 : k == 3 ? 8 : 11, v, null); // confermati come fa la MCU
                 return true;
             }
             if (c == 3) {
@@ -54,11 +55,11 @@ public class ToolkitService extends Service {
             if (c == 4) { IBinder b = d.readStrongBinder(); List<IBinder> l = orecchie.get(d.readInt()); if (l != null) l.remove(b); }
             return true;
         }
-        synchronized void cambia(int cod, int v, String[] t) {
+        synchronized void cambia(int cod, int[] v, String[] t) {
             testi.put(cod, t);
-            valori.put(cod, new int[]{v});
+            valori.put(cod, v);
             List<IBinder> l = orecchie.get(cod);
-            android.util.Log.i("FintoSyu", "codice " + cod + " = " + v + ", ascoltatori " + (l == null ? 0 : l.size()));
+            android.util.Log.i("FintoSyu", "codice " + cod + " = " + java.util.Arrays.toString(v) + ", ascoltatori " + (l == null ? 0 : l.size()));
             if (l != null) for (IBinder b : l) try { manda(b, cod, valori.get(cod), t); } catch (RemoteException ignore) {}
         }
         private static void manda(IBinder b, int cod, int[] v, String[] t) throws RemoteException {

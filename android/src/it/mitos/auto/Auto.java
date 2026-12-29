@@ -31,9 +31,9 @@ final class Auto {
     /** Principale: 0 sorgente audio, 4 luci, 12 retromarcia, 32 e 33 luminosità di giorno e di notte, 50 quadro, 138 app davanti, 159 chiamata in corso da CarPlay, 165 app all'accensione, 166 e 167 avvio automatico di CarPlay. */
     private static final int[] COD_PRINCIPALE = {0, 4, 12, 32, 33, 50, 138, 159, 165, 166, 167};
     private static final int[] COD_RADIO = {0, 1, 3, 4, 6, 9, 13, 14, 15, 16, 19, 20, 21, 22, 23, 27};
-    private static final int[] COD_BT = {0, 1, 2, 5, 7, 8, 9, 12, 13, 15, 16, 20, 22, 24, 25, 26, 28, 29, 31, 32, 33, 34, 36, 42, 49};
-    /** Suono: 2 volume, 3 muto, 9 bassi e alti, 25 finestra originale del volume visibile, 57 volume secondo la velocità. */
-    private static final int[] COD_SUONO = {2, 3, 9, 25, 57};
+    private static final int[] COD_BT = {0, 1, 2, 5, 6, 7, 8, 9, 12, 13, 15, 16, 20, 22, 24, 25, 26, 28, 29, 31, 32, 33, 34, 36, 42, 49};
+    /** Suono: 2 volume, 3 muto, 8 bilanciamento, 9 bassi e alti, 10 preimpostazione, 11 loudness, 25 finestra originale del volume visibile, 57 volume secondo la velocità. */
+    private static final int[] COD_SUONO = {2, 3, 8, 9, 10, 11, 25, 57};
     /** Con un'altra app davanti restano solo sorgente audio, quadro, app davanti, chiamate e, se c'è un viaggio in corso, i suoi chilometri e consumi. */
     private boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50 || c == 138 || c == 159) || i == 2 && (c == 8 || c == 9) || i == 3 && viaggio && (c == 99 || c == 101 || c == 102 || c >= 104 && c <= 108); }
     private volatile boolean viaggio;
@@ -41,7 +41,7 @@ final class Auto {
         0, 11, 12, 133, 165, 166, 167, // sorgente audio, luminosità di giorno e di notte, rispondi e riaggancia di CarPlay, app all'accensione, avvio automatico di CarPlay
         1000, 1001, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1013, 1016, 1017, 1018, // radio: memorie, passi, ricerca, scansione, frequenza, RDS, stereo, locale. Traffico e AF com.syu.radio non li accetta da fuori
         2000, 2001, 2002, 2003, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2013, 2014, 2018, 2019, 2020, 2023, 2024, 2026, 2027, 2028, 2029, 2030, 2040, 2042, // Bluetooth
-        4000, 4001, 4057)); // volume, bassi e alti, volume secondo la velocità. Preimpostazioni, bilanciamento e loudness no: com.syu.ms li scrive anche sulla MCU
+        4000, 4001, 4002, 4003, 4005, 4057)); // volume, bassi e alti, preimpostazione, bilanciamento, loudness, volume secondo la velocità. 4002, 4003 e 4005 com.syu.ms li passa anche alla MCU: ammessi solo questi tre, con il consenso del proprietario
     /** Anche un comando ammesso deve avere valori sensati. */
     private static boolean valido(int k, int[] v) {
         int n = v == null || v.length == 0 ? 0 : v[0], q = v == null || v.length < 2 ? 0 : v[1];
@@ -55,6 +55,9 @@ final class Auto {
             case 2030: return n >= 0 && n <= 10;
             case 4000: return n >= -7 && n <= 100;
             case 4001: return (n == 0 || n == 1) && q >= 0 && q <= 20;
+            case 4002: return v != null && v.length == 1 && n >= 0 && n <= 8;
+            case 4003: return v != null && v.length == 2 && n >= 0 && n <= 16 && q >= 0 && q <= 16; // 8 è il centro; 0 sinistra e davanti
+            case 4005: return v != null && v.length == 1 && (n == 0 || n == 1);
             case 4057: return n >= 0 && n <= 10;
             default: return true;
         }
@@ -107,6 +110,12 @@ final class Auto {
         veicolo(false);
         dietro = true;
         for (int i = 0; i < MODULI.length; i++) if (moduli[i] != null) for (int c : codici(i)) if (!fondo(i, c)) iscrivi(moduli[i], ascolti[i], c, false);
+    }
+
+    /** La pagina è appena nata: lo stato del telefono, arrivato mentre caricava, va ridetto. Gli altri moduli li rilegge da sola. */
+    void ridiTelefono() {
+        if (moduli[2] == null || dietro) return;
+        for (int c : COD_BT) if (c != 22) { iscrivi(moduli[2], ascolti[2], c, false); iscrivi(moduli[2], ascolti[2], c, true); }
     }
 
     /** Dopo l'accensione porte e bordo tornano a dirsi da capo, anche se il valore è lo stesso. */

@@ -1,4 +1,18 @@
-MiToS 0.10.0 - app Android per l'autoradio della MiTo
+MiToS 0.10.1 - app Android per l'autoradio della MiTo
+
+DALLA 0.10.0 ALLA 0.10.1
+ 1. Audio: preimpostazioni del chip, loudness e bilanciamento (sinistra e destra,
+    davanti e dietro) dentro MiToS. Se la radio non conferma, MiToS lo dice.
+ 2. Telefono > Preferiti: contatti scelti con la stella dalla Rubrica. Ogni telefono
+    ha i suoi, restano finché li togli a mano. Stanno solo nella memoria privata
+    dell'app: non nel registro, non nel backup.
+ 3. App > Mostra e nascondi: le app nascoste spariscono dall'elenco ma restano
+    installate. Impostazioni resta sempre visibile.
+ 4. Intro di almeno 6 secondi, non saltabile. Poi il tasto Salta, in basso a
+    sinistra, compare se icone e mappa sono pronte e manca ancora lo stato porte.
+ 5. Chiamate fuori da CarPlay: lo schermo resta coperto mentre CarPlay si apre e si
+    richiude da solo. Serve il permesso di coprire lo schermo: Impostazioni >
+    CarPlay o Radio > Consenti.
 
 DALLA 0.9.2 ALLA 0.10.0
  1. Radio e musica non si fermano più premendo Home: era un messaggio di MiToS che
@@ -22,7 +36,7 @@ DALLA 0.9.2 ALLA 0.10.0
     sola lettura. Alcune voci chiedono l'ADB interno già approvato una volta.
 10. Mappa senza zone vuote rimpicciolendo, Impostazioni più rapide.
 11. Tolto CarPlay in finestra.
- Restano originali: CarPlay, bilanciamento e loudness, notiziari e regione della
+ Restano originali: CarPlay, notiziari e regione della
  radio, menu di fabbrica, tasti al volante, calibrazione, conferme di Android.
 
 DALLA 0.9.1 ALLA 0.9.2
@@ -108,7 +122,7 @@ AGGIORNARE DA UNA VERSIONE GIÀ INSTALLATA
  da una chiavetta: non serve disinstallare.
 
 INSTALLAZIONE
- 1. Copia MiToS-0.10.0-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
+ 1. Copia MiToS-0.10.1-con-Veneto.apk su una chiavetta e aprilo dalla Cartella
     della radio, oppure via ADB.
  2. Alla prima apertura consenti posizione e memoria. La mappa si copia da sola.
  MiToS non diventa launcher da solo: va scelto come app Home.

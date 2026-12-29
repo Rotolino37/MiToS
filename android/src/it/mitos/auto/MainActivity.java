@@ -109,6 +109,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         naviga = new Naviga(this, this::grezzo);
         naviga.aggiorna();
         radio = new Radio(this);
+        telo = new Telo(this, h, "CarPlay");
         android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
         f.addDataScheme("file");
         registerReceiver(memorie, f);
@@ -202,6 +203,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         web.onResume();
         web.resumeTimers();
         radio.tornato();
+        if (telo.steso()) { h.removeCallbacks(scopri); h.postDelayed(scopri, 400); } // il tempo di ridisegnare la pagina
         auto.avvia();
         gps.avvia();
         suono.davanti(true);
@@ -369,6 +371,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
     // ---------- chiamate di CarPlay ----------
 
     static final String CARPLAY = "com.syu.carlink";
+    private Telo telo;
+    private long copertoDa;
     private String cima = "", primaDi = "";
     private boolean cpChiamata;
     private long difendi;
@@ -387,15 +391,44 @@ public class MainActivity extends Activity implements Mappe.Eco {
             difendi = android.os.SystemClock.elapsedRealtime() + 8000;
             ritorni = 0;
             primaDi = davanti ? "" : cima;
+            copri();
             for (long ms : new long[] {900, 2000, 3500}) h.postDelayed(this::respingi, ms);
         } else if (!si) {
             difendi = 0;
+            scopri.run();
             String p = primaDi;
             primaDi = "";
             if (!p.isEmpty() && !p.equals(getPackageName()) && davanti) h.postDelayed(() -> { if (davanti && !cpChiamata) apri(p); }, 1200); // si torna all'app di prima
         }
     }
-    private void cima(String p) { cima = p; radio.cima(p); if (CARPLAY.equals(p)) h.postDelayed(this::respingi, 120); }
+    private boolean difeso() { return cpChiamata && android.os.SystemClock.elapsedRealtime() < difendi; }
+    /**
+     * Car Link avvisa della chiamata e subito dopo apre la sua schermata: nessuna opzione lo evita. Il telo la nasconde
+     * finché MiToS non è tornato davanti. Se Car Link non si apre, si toglie da solo.
+     */
+    private void copri() {
+        if (telo.steso()) return;
+        if (!Telo.permesso(this)) { Registro.info("CarPlay", "Senza il permesso di coprire lo schermo CarPlay si vede per un attimo"); return; }
+        long da = android.os.SystemClock.elapsedRealtime();
+        telo.stendi(davanti, "Chiamata su iPhone", 150, () -> {
+            if (!telo.steso()) return;
+            copertoDa = android.os.SystemClock.elapsedRealtime();
+            Registro.info("CarPlay", "Schermo coperto in " + (copertoDa - da) + " ms");
+        });
+        h.removeCallbacks(scopri);
+        h.postDelayed(scopri, davanti ? 1200 : 4000);
+    }
+    private final Runnable scopri = () -> {
+        boolean era = telo.steso();
+        telo.togli();
+        if (era) Registro.info("CarPlay", "Schermo scoperto dopo " + (android.os.SystemClock.elapsedRealtime() - copertoDa) + " ms");
+    };
+    private void cima(String p) {
+        cima = p;
+        radio.cima(p);
+        if (!davanti && !p.isEmpty() && !p.equals(CARPLAY) && !p.equals(getPackageName())) scopri.run(); // un'altra app aperta apposta non va coperta
+        if (CARPLAY.equals(p)) h.postDelayed(this::respingi, 120);
+    }
     private void respingi() {
         if (davanti || !cpChiamata || ritorni >= 4 || !CARPLAY.equals(cima) || android.os.SystemClock.elapsedRealtime() > difendi) return;
         ritorni++;
@@ -424,6 +457,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         Registro.scarica();
         super.onPause();
         radio.coperto();
+        if (difeso()) { copri(); h.removeCallbacks(scopri); h.postDelayed(scopri, 4000); }
         if (cpChiamata) h.postDelayed(this::respingi, 350);
     }
 
@@ -434,6 +468,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         debug.ferma("chiusura");
         try { unregisterReceiver(memorie); } catch (Exception ignore) {}
         radio.chiudi();
+        telo.togli();
         suono.ferma();
         lettore.chiudi();
         adb.chiusura();
@@ -468,7 +503,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     boolean apri(String p) {
         Intent i = getPackageManager().getLaunchIntentForPackage(p);
         if (i == null) { Registro.avviso("App", "Non installata: " + p); return false; }
-        h.post(() -> { try { if (p.equals(CARPLAY)) { difendi = 0; suono.apreCarplay(); } startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
+        h.post(() -> { try { difendi = 0; scopri.run(); if (p.equals(CARPLAY)) suono.apreCarplay(); startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
         return true;
     }
 
@@ -565,7 +600,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
             caricata = true;
             h.postDelayed(() -> { getWindow().setBackgroundDrawableResource(android.R.color.black); if (web != null) web.setBackgroundColor(Color.BLACK); }, 1500);
             Registro.info("Sistema", "Pagina caricata, contenuti " + contenuti.numeroAttuale());
-            if (davanti) { evento("davanti", new JSONObject()); accensione(); aCasa(); }
+            if (davanti) { evento("davanti", new JSONObject()); auto.ridiTelefono(); accensione(); aCasa(); }
         }
 
         /** Con 1 GB di RAM Android può chiudere il motore web: si riparte invece di cadere. */
