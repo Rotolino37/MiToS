@@ -6,16 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
-import android.graphics.Bitmap;
-import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.provider.Settings;
-import android.view.PixelCopy;
-import android.view.View;
-import android.view.WindowManager;
-import android.widget.ImageView;
 
 /**
  * Il chip radio lo pilota com.syu.radio, e solo finché la sua schermata esiste: senza, i comandi si perdono e non tornano dati.
@@ -26,7 +19,7 @@ final class Radio {
     private final MainActivity a;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean legato, viva, apro;
-    private View telo;
+    private final Telo telo;
 
     /** Il legame tiene vivo il processo e avvisa se cade. */
     private final ServiceConnection filo = new ServiceConnection() {
@@ -47,7 +40,7 @@ final class Radio {
         }
     };
 
-    Radio(MainActivity m) { a = m; m.registerReceiver(dati, new IntentFilter("com.syu.radio.data")); }
+    Radio(MainActivity m) { a = m; telo = new Telo(m, h, "Radio"); m.registerReceiver(dati, new IntentFilter("com.syu.radio.data")); }
 
     private void lega() {
         if (legato) return;
@@ -103,32 +96,9 @@ final class Radio {
     /** Nessun dato dalla radio: la schermata è stata chiusa da Android, va riaperta. */
     void persa() { viva = false; }
 
-    /** Il telo è la fotografia di quello che c'è sullo schermo: chi guida non vede nulla. Senza il permesso si vede per un attimo la schermata originale. */
-    private void fotografa(Runnable poi) {
-        if (telo != null || !Settings.canDrawOverlays(a)) { poi.run(); return; }
-        View v = a.getWindow().getDecorView();
-        final boolean[] fatto = {false};
-        final Runnable senza = () -> { if (fatto[0]) return; fatto[0] = true; stendi(null); poi.run(); };
-        h.postDelayed(senza, 500);
-        try {
-            Bitmap b = Bitmap.createBitmap(Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), Bitmap.Config.RGB_565);
-            PixelCopy.request(a.getWindow(), b, r -> { if (fatto[0]) return; fatto[0] = true; stendi(r == PixelCopy.SUCCESS ? b : null); poi.run(); }, h);
-        } catch (Exception e) { senza.run(); }
-    }
-    private void stendi(Bitmap b) {
-        ImageView t = new ImageView(a);
-        t.setScaleType(ImageView.ScaleType.FIT_XY);
-        t.setBackgroundColor(0xff0e0e10);
-        if (b != null) t.setImageBitmap(b);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.OPAQUE);
-        try { a.getSystemService(WindowManager.class).addView(t, p); telo = t; } catch (Exception e) { Registro.avviso("Radio", "Telo: " + e); }
-    }
-    void togli() {
-        if (telo == null) return;
-        try { a.getSystemService(WindowManager.class).removeViewImmediate(telo); } catch (Exception ignore) {}
-        telo = null;
-    }
+    /** Chi guida non vede nulla. Senza il permesso si vede per un attimo la schermata originale. */
+    private void fotografa(Runnable poi) { telo.stendi(true, "Radio", 500, poi); }
+    void togli() { telo.togli(); }
 
     void chiudi() {
         h.removeCallbacksAndMessages(null);

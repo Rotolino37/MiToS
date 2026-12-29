@@ -194,6 +194,23 @@ if MODERNO:
     ok("muto col comando giusto", attendi(lambda: any(" 2.42 " in r for r in comandi(2)), 6)); segnale(2, 42, 1)
     ok("muto confermato dalla radio", attendi(lambda: js("document.querySelector('#cActs [data-c=mute]').getAttribute('aria-pressed')") == "true", 6)); segnale(2, 42, 0); segnale(2, 9, 2)
 
+# ---------- bilanciamento, loudness, preimpostazioni ----------
+ok("valori fuori scala rifiutati", not any(nat("comando", 4, c, v, "") for c, v in ((2, "[9]"), (3, "[17,8]"), (3, "[8]"), (5, "[2]"), (4, "[1]"), (6, "[1,1]"))))
+pulito(); nat("comando", 4, 2, "[3]", ""); nat("comando", 4, 3, "[6,9]", ""); nat("comando", 4, 5, "[1]", "")
+ok("preimpostazione, bilanciamento e loudness", attendi(lambda: (lambda x: x.get("sound.10") == [3] and x.get("sound.8") == [6, 9] and x.get("sound.11") == [1])(nat("segnali")["valori"]), 8), str(comandi(4)))
+if MODERNO:
+    js("go('set','aud')"); time.sleep(1); js("document.querySelector('[data-ne=\"chip:2\"]').click()")
+    ok("confermato nella pagina", attendi(lambda: js("SUO.ok[10]===1&&SUO[10][0]===2"), 6)); js("document.querySelector('#sPane').scrollTop=9999"); foto("audio-chip"); js("go('home')")
+
+# ---------- contatti preferiti e app nascoste ----------
+if MODERNO:
+    segnale(2, 6, 0, "AABBCCDDEEFF"); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 22, 0, "Due_0000000300"); attendi(lambda: js("BK.length===2"), 8)
+    js("tab='book';go('phone');bkL='U';phonePane();document.querySelector('[data-fav=\"0000000200\"]').click()"); ok("preferito salvato per il telefono", js("JSON.stringify(store.get('telfav'))") == '{"AABBCCDDEEFF":[["Uno","0000000200"]]}'); foto("rubrica")
+    js("nscSet('com.android.settings',true);nscSet('tool:fuel',true)"); time.sleep(8); shell(f"am force-stop {P}"); segnale(2, 22, 0, ""); avvia(); attendi(lambda: js("!introAttiva()&&document.querySelector('#off').hidden"), 40)
+    ok("preferito presente dopo un riavvio", attendi(lambda: js("tab='fav',go('phone'),fav().map(q=>q[0]).join()") == "Uno", 10)); foto("preferiti")
+    js("go('apps')"); time.sleep(1); ok("app nascoste anche dopo un riavvio", js("!document.querySelector('[data-mio=\"tool:fuel\"]')&&!!document.querySelector('[data-mio=\"go:set\"]')")); foto("app"); js("NSC.clear();store.set('appno',[]);go('home')")
+    ok("preferiti fuori dal registro", "0000000200" not in shell("cat /sdcard/MiToS/log/*.log"))
+
 # ---------- messaggio della barra: solo a com.syu.ms ----------
 b = shell("dumpsys activity broadcasts | grep -A3 'com.android.ecar.send'")
 if "act=com.android.ecar.send" in b: ok("messaggio ecar mai a tutti", all("pkg=com.syu.ms" in r for r in b.splitlines() if "act=com.android.ecar.send" in r), b[:300])
@@ -205,6 +222,26 @@ if MODERNO: ok("chiamata con la maschera di MiToS", attendi(lambda: js("CPC.on&&
 pulito(); nat("comando", 0, 133, "[6]", ""); ok("riaggancia passa da Car Link", attendi(lambda: any("0.133 [6]" in r for r in comandi(0)), 6) and nat("comando", 0, 133, "[3]", "") is False)
 segnale(0, 159, 0); time.sleep(2); nat("apri", "com.syu.carlink"); time.sleep(1); MODERNO and tocca_testo("OK"); segnale(0, 138, 0, "com.syu.carlink"); time.sleep(9)
 segnale(0, 159, 1); time.sleep(5); ok("dentro CarPlay la chiamata resta lì", "com.syu.carlink" in davanti0(), davanti0()[:140]); segnale(0, 159, 0); time.sleep(1); avvia()
+
+# Car Link finto è magenta: si scatta di continuo mentre arriva la chiamata e nessuna immagine deve avere quel colore
+def scatti(n):
+    f = []
+    for k in range(n):
+        if os.path.exists("/tmp/c.raw"): os.remove("/tmp/c.raw")
+        subprocess.run(["adb", "pull", f"/sdcard/c{k}.raw", "/tmp/c.raw"], capture_output=True); d = open("/tmp/c.raw", "rb").read(); f.append(round(d.count(b"\xff\x00\xff") * 4 / len(d), 2))
+    return f
+def chiamata(n=14):
+    b = "am broadcast -n com.syu.ms/app.Cambia --ei mod 0 --ei cod"
+    shell(f"{b} 159 --ei v 1 >/dev/null; (am start -n com.syu.carlink/.Finta; {b} 138 --ei v 0 --es s com.syu.carlink) >/dev/null 2>&1 & {'; '.join(f'screencap /sdcard/c{k}.raw' for k in range(n))}; wait")
+    return scatti(n)
+shell("am start -n com.syu.carlink/.Finta"); time.sleep(2); shell("screencap /sdcard/c0.raw"); foto("carplay-finto"); f = scatti(1); d = open("/tmp/c.raw", "rb").read(); ok("il colore di CarPlay si riconosce", f[0] > .5, f"{f} {len(d)} {d[:16].hex()} {d[2000000:2000008].hex()} {davanti0()[:140]}"); segnale(0, 138, 0, "com.syu.carlink"); time.sleep(1)
+avvia(); segnale(0, 138, 0, P); time.sleep(2); reg = lambda: shell("cat /sdcard/MiToS/log/*.log")
+f = chiamata(); ok("nessun lampo di CarPlay da MiToS", max(f) < .02 and attendi(lambda: P in davanti0(), 10), str(f)); time.sleep(3); foto("chiamata-senza-lampo")
+js("MiToSNativo.info()"); segnale(0, 159, 0); time.sleep(2); avvia()
+shell("am start -a android.settings.SETTINGS"); segnale(0, 138, 0, "com.android.settings"); time.sleep(3)
+f = chiamata(); ok("nessun lampo di CarPlay da un'altra app", max(f) < .02 and attendi(lambda: P in davanti0(), 10), str(f)); segnale(0, 159, 0); time.sleep(3); avvia(); time.sleep(5)
+ok("telo tolto alla fine", len(re.findall("Schermo coperto in", reg())) == len(re.findall("Schermo scoperto dopo", reg())) > 1, str(re.findall(r"Schermo (?:coperto|scoperto)[^\n]*", reg()))); shell("rm /sdcard/c*.raw")
+segnale(0, 138, 0, P)
 
 # ---------- viaggio ----------
 segnale(7, 101, 71200); segnale(7, 104, 640); segnale(7, 102, 70); segnale(7, 99, 60); time.sleep(1); js("MiToSNativo.viaggioAvvia()")
@@ -233,8 +270,10 @@ nat("comando", 0, 0, "[1]", ""); ok("la radio la ferma", attendi(lambda: not nat
 # ---------- intro all'accensione ----------
 if MODERNO:
     segnale(0, 50, 1); time.sleep(1); js("go('home')"); segnale(0, 50, 0); ok("quadro spento: intro già sullo schermo", attendi(lambda: js("!document.querySelector('#off').hidden"), 5)); time.sleep(7); foto("intro-spento")
-    segnale(0, 50, 1); ok("quadro acceso: intro avviata", attendi(lambda: js("introAttiva()"), 5)); time.sleep(3); foto("intro"); segnale(7, 1, 1)
+    segnale(0, 50, 1); ok("quadro acceso: intro avviata", attendi(lambda: js("introAttiva()"), 5)); time.sleep(1); shell("input tap 640 300"); time.sleep(2); ok("intro non saltabile", js("introAttiva()&&!document.querySelector('#salta')")); foto("intro"); segnale(7, 1, 1)
     ok("intro chiusa quando tutto è pronto", attendi(lambda: js("!introAttiva()&&document.querySelector('#off').hidden"), 20), js("LOGS.filter(l=>l.mod==='Avvio').map(l=>l.msg+JSON.stringify(l.data)).slice(0,2).join(' | ')")); segnale(7, 1, 0)
+    js("nat('spento',{});nat('accensione',{da:0})"); ok("tasto Salta dopo icone e mappa", attendi(lambda: js("!!document.querySelector('#salta')"), 14, .2) and js("INTRO.ic>0&&INTRO.mp>0&&performance.now()-INTRO.v0>6000")); foto("salta")
+    js("document.querySelector('#salta')&&document.querySelector('#salta').click()"); ok("intro saltata", attendi(lambda: js("!introAttiva()&&document.querySelector('#off').hidden"), 5))
 
 # ---------- impostazioni di Android ----------
 q = nat("sistema"); ok("impostazioni di Android lette", q["totale"] > 1e8 and q["posizione"] != "Spenta" and "wifi" in q, str({k: v for k, v in q.items() if k not in ("ip", "rete")})[:300])
