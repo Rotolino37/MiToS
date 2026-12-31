@@ -188,7 +188,7 @@ nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("
 pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
 # cursore di MiToS sopra le altre app: 640x88, in alto al centro. Con Car Link finto: le Impostazioni di Android recente nascondono ogni finestra sovrapposta
 cursore = lambda: "MiToS volume" in shell("dumpsys window windows")
-time.sleep(2.5); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); time.sleep(3); segnale(4, 2, 16); foto("volume-sopra")
+time.sleep(2.5); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); time.sleep(3); segnale(4, 2, 16); attendi(cursore, 8, .1); foto("volume-sopra")
 time.sleep(3); segnale(4, 2, 17); attendi(cursore, 8, .1); shell("input tap 600 56"); ok("e comanda il volume", attendi(lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4)), 6), str(comandi(4))[-160:]); ok("e poi sparisce", attendi(lambda: not cursore(), 10))
 pulito(); segnale(4, 25, 0); segnale(4, 25, 1); ok("finestra originale nascosta anche lì", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8)); time.sleep(4)
 segnale(0, 0, 10); segnale(4, 2, 20); time.sleep(.6); ok("nessun cursore al cambio di sorgente", not cursore()); avvia(); time.sleep(1); ok("con MiToS davanti nessun cursore sopra", not cursore())
