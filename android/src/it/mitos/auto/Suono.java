@@ -20,10 +20,12 @@ final class Suono {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final SharedPreferences pref;
     private int voluta, ora = -1, telefono, tentativi, quadro = 1;
-    private boolean carplay, davanti, attesa, quadroVisto, chiamataCp;
+    private boolean carplay, davanti, attesa, quadroVisto, chiamataCp, caduto;
     private final java.util.ArrayDeque<Long> riprese = new java.util.ArrayDeque<>();
     private long spento = -99999, primo;
-    private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa;
+    private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa, suona = this::suona;
+    /** La sorgente è rimasta sulla musica, ma il telefono al ricollegamento è fermo. */
+    private void suona() { if (voluta == MUSICA && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) { Registro.info("Audio", "Riprendo la musica del telefono"); mano.comando(2, 27, null); } }
     private void pausa() { if (ora == MUSICA && telefono >= 2 && quadro != 0) pref.edit().putBoolean("pausa", true).apply(); }
 
     Suono(Context c, Mano m) {
@@ -84,11 +86,14 @@ final class Suono {
         else if (n == TELEFONO && voluta != 0 && prima != -1 && !attesa) h.postDelayed(riprendi, 2500);
     }
 
+    private static boolean collegato(int n) { return n >= 2 && n != 6; }
     void telefono(int n) {
-        boolean era = inChiamata();
+        boolean era = inChiamata(), torna = caduto && collegato(n);
+        if (n == 0) caduto = true; else if (torna) caduto = false;
         telefono = n;
         if (era && !inChiamata() && voluta != 0) { tentativi = 0; h.removeCallbacks(riprendi); h.postDelayed(riprendi, 3000); }
-        else if (attesa && voluta == MUSICA && n == 2) { h.removeCallbacks(riprendi); h.postDelayed(riprendi, 2500); }
+        // telefono tornato: riprende la musica che suonava quando si è perso, a meno che fosse in pausa
+        else if ((torna || attesa && n == 2) && voluta == MUSICA && Auto.carplay() == 0 && (attesa || !pref.getBoolean("pausa", false))) { tentativi = 0; h.removeCallbacks(riprendi); h.postDelayed(ora == MUSICA ? suona : riprendi, 2500); }
     }
 
     /** Chiamata che passa da CarPlay: alla fine riprende quello che si ascoltava. */

@@ -39,7 +39,7 @@ final class Adb {
     interface Esito { void fatto(String testo); }
     static final int PORTA = 5555, MINUTI = 30;
     private static final int CNXN = 0x4e584e43, AUTH = 0x48545541, OPEN = 0x4e45504f, OKAY = 0x59414b4f, WRTE = 0x45545257, CLSE = 0x45534c43;
-    private static final int PEZZO = 4096;
+    private static final int PEZZO = 65536; // anche la lunghezza massima di un comando
     private static final byte[] SHA1 = {0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14};
 
     private final Context ctx;
@@ -49,10 +49,14 @@ final class Adb {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final ExecutorService fila = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "adb"); t.setDaemon(true); return t; });
     private final Runnable basta = () -> spegni("tempo scaduto");
-    private Socket filo;
+    private volatile Socket filo;
     private DataInputStream in;
     private OutputStream out;
     private int canale;
+    /** Il comando in corso: quello che ha già scritto, se la radio l'ha accettato e se è stato fermato a mano. */
+    private volatile ByteArrayOutputStream raccolta;
+    private volatile boolean partito, fermato;
+    private volatile String corso = "";
     private volatile String fase = "spento", testo = "";
     private volatile long fine;
 
@@ -73,7 +77,7 @@ final class Adb {
     JSONObject stato() {
         JSONObject o = new JSONObject();
         try {
-            o.put("fase", fase).put("testo", testo).put("autorizzato", autorizzato()).put("debugUsb", debugUsb())
+            o.put("fase", fase).put("testo", testo).put("autorizzato", autorizzato()).put("corso", corso).put("debugUsb", debugUsb())
                 .put("minuti", fine == 0 ? 0 : Math.max(1, Math.round((fine - System.currentTimeMillis()) / 60000.0)));
         } catch (Exception ignore) {}
         return o;
@@ -113,6 +117,7 @@ final class Adb {
     void spegni(String perche) {
         h.removeCallbacks(basta);
         if ("spento".equals(fase)) return;
+        fermaComando(); // altrimenti lo spegnimento aspetterebbe un comando senza fine
         fila.execute(() -> { chiudi(); chiudiPorta(); fase("spento", perche); });
     }
 
@@ -141,13 +146,32 @@ final class Adb {
             String r;
             if (!acceso()) r = "ADB interno spento";
             else try {
+                fermato = false;
+                corso = c.length() > 200 ? c.substring(0, 200) : c;
                 try { r = esegui(c, ms); }
-                catch (SocketTimeoutException x) { chiudi(); collega(); r = "Fermato: nessuna risposta in " + ms / 1000 + " secondi"; }
-                catch (IOException x) { chiudi(); collega(); r = esegui(c, ms); }
-            } catch (Exception x) { chiudi(); r = "Collegamento perso: " + x.getMessage(); fase("errore", "collegamento perso"); }
+                catch (SocketTimeoutException x) { r = scritto() + "\n(fermato dopo " + ms / 1000 + " secondi)"; chiudi(); collega(); }
+                catch (IOException x) {
+                    boolean mai = !partito && !fermato;
+                    r = scritto() + (fermato ? "\n(fermato a mano)" : "\n(collegamento interrotto durante il comando)");
+                    chiudi();
+                    collega();
+                    if (mai) r = esegui(c, ms); // un comando già partito non si ripete mai da solo
+                }
+            } catch (Exception x) { chiudi(); r = (partito ? scritto() + "\n" : "") + "Collegamento perso: " + x.getMessage(); fase("errore", "collegamento perso"); }
+            corso = "";
             final String f = r;
             h.post(() -> e.fatto(f));
         });
+    }
+
+    private String scritto() { ByteArrayOutputStream b = raccolta; try { return b == null ? "" : b.toString("UTF-8"); } catch (IOException e) { return ""; } }
+
+    /** Ferma il comando in corso chiudendo il filo: chi aspettava la risposta si ricollega e passa al successivo. */
+    void fermaComando() {
+        if (corso.isEmpty()) return;
+        fermato = true;
+        Socket s = filo;
+        try { if (s != null) s.close(); } catch (IOException ignore) {}
     }
 
     // ---------- protocollo ----------
@@ -201,6 +225,8 @@ final class Adb {
         if (filo == null) throw new IOException("non collegato");
         int mio = ++canale, suo = 0;
         ByteArrayOutputStream b = new ByteArrayOutputStream();
+        raccolta = b;
+        partito = false;
         long limite = System.currentTimeMillis() + ms;
         manda(OPEN, mio, 0, ("shell:" + c + "\0").getBytes("UTF-8"));
         while (true) {
@@ -209,8 +235,8 @@ final class Adb {
             filo.setSoTimeout((int) resta);
             Pacco p = leggi();
             if (p.b != mio) continue;
-            if (p.c == OKAY) suo = p.a;
-            else if (p.c == WRTE) { suo = p.a; if (b.size() < 200000) b.write(p.d); manda(OKAY, mio, suo, new byte[0]); }
+            if (p.c == OKAY) { suo = p.a; partito = true; }
+            else if (p.c == WRTE) { suo = p.a; partito = true; if (b.size() < 400000) b.write(p.d); manda(OKAY, mio, suo, new byte[0]); }
             else if (p.c == CLSE) { manda(CLSE, mio, suo, new byte[0]); filo.setSoTimeout(0); return b.toString("UTF-8"); }
         }
     }

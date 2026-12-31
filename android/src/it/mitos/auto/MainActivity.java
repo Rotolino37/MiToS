@@ -54,7 +54,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Viaggio viaggio;
     Archivio archivio;
     Lettore lettore;
-    private boolean volumeNostro = true;
+    Ricollega ricollega;
+    Volume volume;
     private boolean chiamateNostre, inChiamata;
     boolean inChiamata() { return inChiamata; }
 
@@ -88,17 +89,21 @@ public class MainActivity extends Activity implements Mappe.Eco {
             public boolean comando(int m, int c, int[] v) { return auto.comando(m, c, v, null); }
             public void radio() { MainActivity.this.radio.prepara(); }
         });
+        ricollega = new Ricollega(this, m -> auto.comando(2, 24, null, new String[] {m}));
+        volume = new Volume(this, h, n -> auto.comando(4, 0, new int[] {n}, null));
         auto = new Auto(this, new Auto.Eco() {
             public void segnale(String m, int c, int[] v, String[] s) {
                 if (v != null && v.length > 0) {
-                    if ("bt".equals(m) && c == 9) { telefono(v[0]); suono.telefono(v[0]); }
+                    if ("bt".equals(m) && c == 9) { telefono(v[0]); suono.telefono(v[0]); ricollega.stato(v[0]); }
                     else if ("bt".equals(m) && c == 13) suono.riproduzione(v[0]);
-                    else if ("main".equals(m) && c == 0) suono.sorgente(v[0]);
-                    else if ("main".equals(m) && c == 50) { suono.quadro(v[0]); quadro(v[0] != 0); }
+                    else if ("bt".equals(m) && c == 31) ricollega.acceso(v[0] == 1);
+                    else if ("main".equals(m) && c == 0) { if (v[0] != sorgente) { sorgente = v[0]; volume.zitto(2000); } suono.sorgente(v[0]); }
+                    else if ("main".equals(m) && c == 50) { suono.quadro(v[0]); if (v[0] != 0 && spento >= 0) volume.zitto(20000); quadro(v[0] != 0); ricollega.quadro(v[0] != 0); }
                     else if ("main".equals(m) && c == 159) chiamataCarplay(v[0] == 1);
                     else if ("canbus".equals(m) && c >= 99) viaggio.segnale(c, v[0]);
-                    else if ("sound".equals(m) && c == 25 && v[0] == 1 && davanti && volumeNostro) auto.comando(4, 0, new int[] {-7}, null); // resta solo il volume di MiToS
+                    else if ("sound".equals(m)) volume.segnale(c, v[0]);
                 }
+                if ("bt".equals(m) && c == 6 && s != null && s.length > 0 && s[0] != null) ricollega.indirizzo(s[0]);
                 if ("main".equals(m) && c == 138) cima(s != null && s.length > 0 && s[0] != null ? s[0] : "");
                 try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v == null ? new int[0] : v)).put("s", s == null ? null : new JSONArray(s))); } catch (Exception ignore) {}
             }
@@ -199,6 +204,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         super.onResume();
         if (doppia) return;
         davanti = true;
+        volume.togli();
+        ricollega.davanti();
         if (web == null) creaWeb();
         web.onResume();
         web.resumeTimers();
@@ -278,7 +285,27 @@ public class MainActivity extends Activity implements Mappe.Eco {
         h.post(() -> { try { startActivity(i); } catch (Exception e) { Registro.errore("App", String.valueOf(i.getAction()), e); } });
         return true;
     }
-    void volume(boolean nostro) { volumeNostro = nostro; }
+    private int sorgente = -1;
+    /** Car Link davanti. Appena aperto non risulta ancora: vale anche la richiesta fatta da qui. */
+    boolean carplayAperto() { return !davanti && (CARPLAY.equals(cima) || android.os.SystemClock.elapsedRealtime() - apertoCp < 20000); }
+    private long apertoCp = -99999;
+    /** Livello del microfono: prima la strada di com.syu.ms, poi l'ADB interno. Si dice sempre il valore riletto. */
+    void microfono(int n) {
+        if (n < 1 || n > 4) return;
+        auto.microfono(n);
+        h.postDelayed(() -> {
+            if (Auto.microfono() == n) { microfonoDetto(n); return; }
+            String no = conAdb("setprop " + Auto.MICROFONO + " " + n, r -> microfonoDetto(n));
+            if (!no.isEmpty()) microfonoDetto(n);
+        }, 700);
+    }
+    private void microfonoDetto(int chiesto) {
+        int n = Auto.microfono();
+        Registro.info("Telefono", "Microfono, livello chiesto " + chiesto + ", letto " + n);
+        try { evento("microfono", new JSONObject().put("n", n).put("ok", n == chiesto)); } catch (Exception ignore) {}
+    }
+    /** Un comando libero in arrivo: l'ADB acceso solo per un'altra voce non si deve spegnere adesso. */
+    void tieniAdb() { h.removeCallbacks(chiudiAdb); }
     void radioPronta() { evento("radioPronta", new JSONObject()); }
 
     /** Il launcher della radio resta installato e si apre da qui. */
@@ -469,6 +496,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         try { unregisterReceiver(memorie); } catch (Exception ignore) {}
         radio.chiudi();
         telo.togli();
+        volume.togli();
+        ricollega.ferma();
         suono.ferma();
         lettore.chiudi();
         adb.chiusura();
@@ -503,7 +532,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     boolean apri(String p) {
         Intent i = getPackageManager().getLaunchIntentForPackage(p);
         if (i == null) { Registro.avviso("App", "Non installata: " + p); return false; }
-        h.post(() -> { try { difendi = 0; scopri.run(); if (p.equals(CARPLAY)) suono.apreCarplay(); startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
+        h.post(() -> { try { difendi = 0; scopri.run(); if (p.equals(CARPLAY)) { apertoCp = android.os.SystemClock.elapsedRealtime(); suono.apreCarplay(); } startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.errore("App", "Apertura di " + p, e); } });
         return true;
     }
 
