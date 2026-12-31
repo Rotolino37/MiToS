@@ -36,6 +36,7 @@ final class Ponte {
             for (int i = 0; t != null && i < s.length; i++) s[i] = t.getString(i);
             if (modulo == 0 && codice == 0 && v != null && v.length > 0) { final int q = v[0]; a.runOnUiThread(() -> { a.suono.chiesta(q); if (q != 10) a.lettore.pausa(); }); }
             if (modulo == 2 && (codice == 3 || codice == 27)) a.runOnUiThread(() -> { a.suono.chiesta(codice == 27 ? 3 : 0); if (codice == 27) a.lettore.pausa(); });
+            if (modulo == 2 && (codice == 13 || codice == 20 || codice == 24 || codice == 29 || codice == 40)) a.runOnUiThread(() -> a.ricollega.pagina(codice, v, s));
             return a.auto.comando(modulo, codice, v, s);
         } catch (Exception e) { return false; }
     }
@@ -66,12 +67,16 @@ final class Ponte {
     @JavascriptInterface public void radioPronta() { a.runOnUiThread(() -> { if (a.radio.prepara()) a.radioPronta(); }); }
     @JavascriptInterface public void radioSchermata() { a.runOnUiThread(() -> { a.radio.persa(); a.radio.schermata(); }); }
     @JavascriptInterface public void riprendi(boolean si) { a.suono.scelta(si); }
-    @JavascriptInterface public void volume(boolean nostro) { a.volume(nostro); }
+    @JavascriptInterface public void volume(boolean nostro) { a.runOnUiThread(() -> a.volume.nostro(nostro)); }
+    /** Colori della palette per il cursore sopra le altre app, nel formato #rrggbb. */
+    @JavascriptInterface public void volumeColori(String ac, String s2, String tx) { a.runOnUiThread(() -> { try { a.volume.colori(android.graphics.Color.parseColor(ac), android.graphics.Color.parseColor(s2), android.graphics.Color.parseColor(tx)); } catch (Exception ignore) {} }); }
+    @JavascriptInterface public void ricollega(boolean raggio, boolean carplay) { a.runOnUiThread(() -> a.ricollega.scelte(raggio, carplay)); }
+    @JavascriptInterface public int microfono() { return Auto.microfono(); }
+    @JavascriptInterface public void microfonoLivello(int n) { a.runOnUiThread(() -> a.microfono(n)); }
 
     /** ADB interno e comandi arrivati dalla pagina di controllo. */
     @JavascriptInterface public String adb() { return a.adb.stato().toString(); }
     @JavascriptInterface public void adbAccendi(boolean si) { a.runOnUiThread(() -> { if (si) a.adb.accendi(); else a.adb.spegni("dalla radio"); }); }
-    @JavascriptInterface public void adbRisposta(int id, boolean si) { a.runOnUiThread(() -> a.comandi.risposta(id, si)); }
     @JavascriptInterface public void rimettiLauncher() { a.runOnUiThread(() -> { if (a.adb.autorizzato()) a.rimettiLauncher(e -> {}); else scegliLauncher(); }); }
     @JavascriptInterface public boolean scegliLauncher() { return a.impostazione(android.provider.Settings.ACTION_HOME_SETTINGS); }
 

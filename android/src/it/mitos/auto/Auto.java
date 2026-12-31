@@ -34,8 +34,8 @@ final class Auto {
     private static final int[] COD_BT = {0, 1, 2, 5, 6, 7, 8, 9, 12, 13, 15, 16, 20, 22, 24, 25, 26, 28, 29, 31, 32, 33, 34, 36, 42, 49};
     /** Suono: 2 volume, 3 muto, 8 bilanciamento, 9 bassi e alti, 10 preimpostazione, 11 loudness, 25 finestra originale del volume visibile, 57 volume secondo la velocità. */
     private static final int[] COD_SUONO = {2, 3, 8, 9, 10, 11, 25, 57};
-    /** Con un'altra app davanti restano solo sorgente audio, quadro, app davanti, chiamate e, se c'è un viaggio in corso, i suoi chilometri e consumi. */
-    private boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50 || c == 138 || c == 159) || i == 2 && (c == 8 || c == 9) || i == 3 && viaggio && (c == 99 || c == 101 || c == 102 || c >= 104 && c <= 108); }
+    /** Con un'altra app davanti restano solo sorgente audio, volume, quadro, app davanti, telefono e, se c'è un viaggio in corso, i suoi chilometri e consumi. */
+    private boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50 || c == 138 || c == 159) || i == 2 && (c == 6 || c == 8 || c == 9) || i == 4 && (c == 2 || c == 3 || c == 25) || i == 3 && viaggio && (c == 99 || c == 101 || c == 102 || c >= 104 && c <= 108); }
     private volatile boolean viaggio;
     private static final java.util.Set<Integer> AMMESSI = new java.util.HashSet<>(Arrays.asList(
         0, 11, 12, 133, 165, 166, 167, // sorgente audio, luminosità di giorno e di notte, rispondi e riaggancia di CarPlay, app all'accensione, avvio automatico di CarPlay
@@ -212,10 +212,15 @@ final class Auto {
         }
     }
 
-    /** ADB di rete, solo per questa accensione: sono le uniche due proprietà di sistema che MiToS scrive. La pagina non ci arriva. */
+    /** ADB di rete, solo per questa accensione: con il livello del microfono sono le uniche proprietà di sistema che MiToS scrive. La pagina non ci arriva. */
     boolean adbRete(boolean si) {
         return invia(0, 161, null, new String[] {"service.adb.tcp.port", si ? String.valueOf(Adb.PORTA) : "-1"}) && invia(0, 161, null, new String[] {"ctl.restart", "adbd"});
     }
+
+    /** Sensibilità del microfono integrato. 1 è il valore di fabbrica. Il nome è scritto così dal produttore. */
+    static final String MICROFONO = "persist.audio.mic.senstivity";
+    static int microfono() { try { return Integer.parseInt(proprieta(MICROFONO)); } catch (NumberFormatException e) { return -1; } }
+    boolean microfono(int n) { return n >= 1 && n <= 4 && invia(0, 161, null, new String[] {MICROFONO, String.valueOf(n)}); }
 
     /** Invia un comando ammesso. Vero se è partito. */
     boolean comando(int m, int c, int[] v, String[] t) {
@@ -260,9 +265,20 @@ final class Auto {
         return o;
     }
 
-    /** Tipo di collegamento di Car Link: 0 nessuno, 1 cavo, 2 senza fili. */
+    /** Car Link: 0 non collegato, altrimenti collegato. Il numero non distingue il cavo dal Wi-Fi: senza fili la radio scrive 1. */
     static int carplay() {
-        try { return Integer.parseInt(String.valueOf(Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, "sys.carlink.type", "0"))); } catch (Exception e) { return 0; }
+        try { return Integer.parseInt(proprieta("sys.carlink.type")); } catch (NumberFormatException e) { return 0; }
+    }
+    private static String proprieta(String k) {
+        try { return String.valueOf(Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, k, "")).trim(); } catch (Exception e) { return ""; }
+    }
+    /** Come arrivano i dati dei telefoni abbinati: solo quanti sono e quanto sono lunghi, mai il contenuto. */
+    private int forme;
+    private void forma(int[] v, String[] t) {
+        if (forme++ >= 6) return;
+        StringBuilder b = new StringBuilder("Abbinati: ").append(v == null ? 0 : v.length).append(" numeri, testi");
+        if (t != null) for (String q : t) b.append(' ').append(q == null ? "nullo" : q.length() + (q.contains(":") ? " con :" : q.contains("-") ? " con -" : "") + (Ricollega.nudo(q).length() == 12 ? " indirizzo" : ""));
+        Registro.info("Bluetooth", b.toString());
     }
 
     // ---------- registro delle chiamate: solo in memoria, mai su disco ----------
@@ -318,6 +334,7 @@ final class Auto {
                 if (c == 8 && t != null && t.length > 0) { chi = t.length > 1 && t[0] != null ? t[0] : ""; String q = t[t.length > 1 ? 1 : 0]; if (q != null && !q.isEmpty()) { numero = q; numeroDa = android.os.SystemClock.elapsedRealtime(); } }
                 if (c == 9 && v != null && v.length > 0) { if (v[0] != fase) Registro.info("Bluetooth", "Stato " + v[0] + ", CarPlay " + carplay()); nota(v[0]); }
                 if (c == 13 || c == 29 || c == 36 || c == 42) stato(c, v);
+                if (c == 5) forma(v, t);
                 h.post(() -> eco.segnale(mod, c, v, t));
                 return true;
             }

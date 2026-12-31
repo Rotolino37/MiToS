@@ -186,6 +186,14 @@ time.sleep(1); pulito(); nat("apri", "com.syu.carlink"); time.sleep(2); MODERNO 
 segnale(0, 0, 10); time.sleep(1); pulito(); segnale(0, 0, 0); time.sleep(4); ok("con CarPlay davanti nessun comando", not comandi(0), str(comandi(0))); avvia()
 nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("spenta a mano resta spenta", not [r for r in comandi(0) if "0.0 [1]" in r])
 pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
+# cursore di MiToS sopra le altre app: 640x88, in alto al centro
+cursore = lambda: "MiToS volume" in shell("dumpsys window windows")
+time.sleep(2.5); shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); foto("volume-sopra")
+shell("input tap 600 56"); ok("e comanda il volume", attendi(lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4)), 6), str(comandi(4))[-160:]); ok("e poi sparisce", attendi(lambda: not cursore(), 10))
+pulito(); segnale(4, 25, 0); segnale(4, 25, 1); ok("finestra originale nascosta anche lì", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8)); time.sleep(4)
+segnale(0, 0, 10); segnale(4, 2, 20); time.sleep(.6); ok("nessun cursore al cambio di sorgente", not cursore()); avvia(); time.sleep(1); ok("con MiToS davanti nessun cursore sopra", not cursore())
+if MODERNO:
+    time.sleep(3); segnale(0, 0, 1); segnale(4, 2, 21); time.sleep(1); ok("nemmeno nella pagina", js("document.querySelector('#vol').hidden&&VOL.v===21"), js("JSON.stringify([VOL.v,VOL.src])")); nat("comando", 0, 0, "[0]", ""); time.sleep(3)
 ok("proprietà di sistema fuori dalla portata della pagina", nat("comando", 0, 161, "", '["a","b"]') is False)
 if MODERNO:
     segnale(4, 2, 15); ok("volume con la maschera di MiToS", attendi(lambda: js("!document.querySelector('#vol').hidden&&VOL.v===15"), 6)); foto("volume")
@@ -193,6 +201,20 @@ if MODERNO:
     segnale(2, 9, 5); attendi(lambda: js("!!document.querySelector('#cActs [data-c=mute]')"), 8); js("document.querySelector('#cActs [data-c=mute]').click()")
     ok("muto col comando giusto", attendi(lambda: any(" 2.42 " in r for r in comandi(2)), 6)); segnale(2, 42, 1)
     ok("muto confermato dalla radio", attendi(lambda: js("document.querySelector('#cActs [data-c=mute]').getAttribute('aria-pressed')") == "true", 6)); segnale(2, 42, 0); segnale(2, 9, 2)
+
+# ---------- microfono ----------
+pulito(); js("MiToSNativo.microfonoLivello(9)"); time.sleep(1); js("MiToSNativo.microfonoLivello(4)"); ok("livello del microfono", attendi(lambda: any("0.161 null [persist.audio.mic.senstivity, 4]" in r for r in comandi(0)), 6) and not any("senstivity, 9" in r for r in comandi(0)), str(comandi(0))[-200:])
+
+# ---------- Bluetooth: ricollegamento da solo ----------
+rico = lambda: [r for r in comandi(2) if "2.24 " in r and "AA:BB:CC:DD:EE:0F" in r]
+segnale(0, 50, 1); segnale(2, 6, 0, "AA:BB:CC:DD:EE:0F"); segnale(2, 7, 0, "Telefono"); segnale(2, 9, 2); time.sleep(1); nat("comando", 0, 0, "[3]", ""); segnale(2, 13, 1); time.sleep(1)
+shell("am start -a android.settings.SETTINGS"); time.sleep(2); pulito(); segnale(2, 9, 0); ok("telefono perso: ricollegato da solo, anche con un'altra app davanti", attendi(rico, 40), str(comandi(2))[-200:])
+pulito(); segnale(2, 9, 2); ok("e la musica riprende", attendi(lambda: any("2.27 " in r for r in comandi(2)), 12), str(comandi(2))[-200:]); time.sleep(1); pulito(); time.sleep(12); ok("collegato: nessun altro tentativo", not rico()); avvia()
+if MODERNO:
+    segnale(2, 5, 0, "Altro_11:22:33:44:55:66"); segnale(2, 9, 0); js("tab='dev';go('phone')"); ok("telefoni abbinati con indirizzo separato da due punti", attendi(lambda: js("[...document.querySelectorAll('[data-bt2=col]')].map(b=>b.dataset.mc).sort().join()") == "112233445566,AABBCCDDEE0F", 8), js("JSON.stringify(BTS.pairs)")); foto("dispositivi")
+    pulito(); js("document.querySelector('[data-bt2=col][data-mc=\"112233445566\"]').click()"); ok("collega con l'indirizzo della radio", attendi(lambda: any("[11:22:33:44:55:66]" in r for r in comandi(2)), 6)); js("go('home')"); segnale(2, 9, 2); time.sleep(1)
+nat("comando", 2, 13, "[1]", ""); time.sleep(1); pulito(); segnale(2, 9, 0); time.sleep(14); ok("scollegato a mano: resta scollegato", not rico(), str(rico())[-160:])
+segnale(2, 9, 2); time.sleep(1); nat("ricollega", False, False); pulito(); segnale(2, 9, 0); time.sleep(12); ok("ricollegamento spento: nessun tentativo", not rico()); nat("ricollega", True, True); segnale(2, 9, 2); nat("comando", 0, 0, "[0]", "")
 
 # ---------- bilanciamento, loudness, preimpostazioni ----------
 ok("valori fuori scala rifiutati", not any(nat("comando", 4, c, v, "") for c, v in ((2, "[9]"), (3, "[17,8]"), (3, "[8]"), (5, "[2]"), (4, "[1]"), (6, "[1,1]"))))
@@ -430,10 +452,12 @@ if nat("adb")["fase"] == "acceso":
     if c:
         http("/azione", "fai=pronto&testo=schermata", c[1]); ok("schermata dalla pagina di controllo", attendi(lambda: "image/png" in shell(f"printf 'GET /schermata HTTP/1.1\\r\\nCookie: {c[1]}\\r\\n\\r\\n' | toybox nc -w 6 {ip} 8080 | head -c 200 | strings", bene=False), 20, 2))
         http("/azione", "fai=pronto&testo=carplay", c[1]); ok("comando pronto eseguito", attendi(lambda: '"nome":"CarPlay"' in http("/stato", cookie=c[1]), 20, 2))
-        ok("comando vietato bloccato", "409" in http("/azione", "fai=libero&testo=wm+size+800x600", c[1]).split("\n")[0])
-        if MODERNO:
-            http("/azione", "fai=libero&testo=echo+prova_libera", c[1]); ok("comando libero: conferma sullo schermo", attendi(lambda: js("!document.querySelector('#ask').hidden"), 8)); foto("conferma"); js("document.querySelector('#ask [data-si]').click()")
-            ok("e poi eseguito", attendi(lambda: http("/stato", cookie=c[1]).count("prova_libera") >= 2, 12, 2))
+        ora = lambda: http("/stato", cookie=c[1])
+        http("/azione", "fai=libero&testo=wm+size+1280x721", c[1]); ok("comando libero senza conferma né filtri", attendi(lambda: "1280x721" in shell("wm size"), 12), shell("wm size")); shell("wm size 1280x720"); time.sleep(2)
+        shell("am start -a android.settings.SETTINGS"); time.sleep(2); http("/azione", "fai=libero&testo=echo+abcprova|tr+abc+xyz", c[1]); ok("anche con un'altra app davanti", attendi(lambda: "xyzprova" in ora(), 15, 2)); avvia()
+        lungo = "echo+abclungo|tr+abc+xyz;" + "true+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;" * 120; http("/azione", "fai=libero&testo=" + lungo, c[1]); ok("comando di 6000 caratteri", attendi(lambda: "xyzlungo" in ora(), 15, 2))
+        http("/azione", "fai=libero&testo=echo+x>>/data/local/tmp/volte;echo+abcinizio|tr+abc+xyz;sleep+300", c[1]); ok("comando lungo in corso", attendi(lambda: '"corso":"echo x' in ora(), 10, 1)); time.sleep(2); http("/azione", "fai=ferma", c[1])
+        ok("fermato a mano, con quello che aveva scritto", attendi(lambda: "fermato a mano" in ora() and "xyzinizio" in ora(), 20, 2)); http("/azione", "fai=libero&testo=echo+abcdopo|tr+abc+xyz", c[1]); ok("il successivo parte", attendi(lambda: "xyzdopo" in ora(), 20, 2)); ok("e il primo non si è ripetuto", shell("cat /data/local/tmp/volte").split() == ["x"], shell("cat /data/local/tmp/volte"))
     js("MiToSNativo.debugAccendi(false)")
     pulito(); js("MiToSNativo.adbAccendi(false)"); ok("ADB interno: porta richiusa", attendi(lambda: any("service.adb.tcp.port, -1" in r for r in comandi(0)), 8) and nat("adb")["fase"] == "spento")
     shell(f"cmd package set-home-activity {altro[0]}")
