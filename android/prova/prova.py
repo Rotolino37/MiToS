@@ -203,7 +203,7 @@ if MODERNO:
     ok("muto confermato dalla radio", attendi(lambda: js("document.querySelector('#cActs [data-c=mute]').getAttribute('aria-pressed')") == "true", 6)); segnale(2, 42, 0); segnale(2, 9, 2)
 
 # ---------- microfono ----------
-pulito(); js("MiToSNativo.microfonoLivello(9)"); time.sleep(1); js("MiToSNativo.microfonoLivello(4)"); ok("livello del microfono", attendi(lambda: any("0.161 null [persist.audio.mic.senstivity, 4]" in r for r in comandi(0)), 6) and not any("senstivity, 9" in r for r in comandi(0)), str(comandi(0))[-200:])
+pulito(); js("MiToSNativo.microfonoLivello(9)"); js("MiToSNativo.microfonoLivello(4)"); time.sleep(1); js("MiToSNativo.microfonoLivello(3)"); ok("livello del microfono, 3 al massimo", attendi(lambda: any("0.161 null [persist.audio.mic.senstivity, 3]" in r for r in comandi(0)), 6) and not any(re.search("senstivity, [49]", r) for r in comandi(0)), str(comandi(0))[-200:])
 
 # ---------- Bluetooth: ricollegamento da solo ----------
 rico = lambda: [r for r in comandi(2) if "2.24 " in r and "AA:BB:CC:DD:EE:0F" in r]
@@ -214,7 +214,28 @@ if MODERNO:
     segnale(2, 5, 0, "Altro_11:22:33:44:55:66"); segnale(2, 9, 0); js("tab='dev';go('phone')"); ok("telefoni abbinati con indirizzo separato da due punti", attendi(lambda: js("[...document.querySelectorAll('[data-bt2=col]')].map(b=>b.dataset.mc).sort().join()") == "112233445566,AABBCCDDEE0F", 8), js("JSON.stringify(BTS.pairs)")); foto("dispositivi")
     pulito(); js("document.querySelector('[data-bt2=col][data-mc=\"112233445566\"]').click()"); ok("collega con l'indirizzo della radio", attendi(lambda: any("[11:22:33:44:55:66]" in r for r in comandi(2)), 6)); js("go('home')"); segnale(2, 9, 2); time.sleep(1)
 nat("comando", 2, 13, "[1]", ""); time.sleep(1); pulito(); segnale(2, 9, 0); time.sleep(14); ok("scollegato a mano: resta scollegato", not rico(), str(rico())[-160:])
-segnale(2, 9, 2); time.sleep(1); nat("ricollega", False, False); pulito(); segnale(2, 9, 0); time.sleep(12); ok("ricollegamento spento: nessun tentativo", not rico()); nat("ricollega", True, True); segnale(2, 9, 2); nat("comando", 0, 0, "[0]", "")
+segnale(2, 9, 2); time.sleep(1); nat("ricollega", False); pulito(); segnale(2, 9, 0); time.sleep(12); ok("ricollegamento spento: nessun tentativo", not rico()); nat("ricollega", True); segnale(2, 9, 2); nat("comando", 0, 0, "[0]", "")
+# all'accensione la radio dice "Bluetooth spento" per un attimo: i tentativi devono ripartire, anche con un'altra app davanti
+segnale(2, 31, 1); shell("am start -a android.settings.SETTINGS"); time.sleep(2); segnale(2, 9, 0); segnale(2, 31, 0); pulito(); time.sleep(12); ok("Bluetooth spento: nessun tentativo", not rico()); segnale(2, 31, 1); ok("Bluetooth riacceso: ricollegato da solo", attendi(rico, 32), str(comandi(2))[-200:])
+cplink = lambda n: shell(f"su 0 setprop sys.carlink.type {n}")
+segnale(2, 9, 2); time.sleep(1); cplink(1)
+if shell("getprop sys.carlink.type") == "1":
+    pulito(); segnale(2, 9, 0); time.sleep(26); ok("con CarPlay attivo nessun tentativo", not rico(), str(rico())[-160:]); cplink(0); ok("dopo CarPlay ci riprova", attendi(rico, 45), str(comandi(2))[-200:])
+else: ok("proprietà di Car Link simulata", False)
+segnale(2, 9, 2); avvia()
+# musica messa in pausa poco dopo l'accensione: una caduta del Bluetooth non la fa ripartire
+segnale(0, 50, 1); time.sleep(1); nat("comando", 0, 0, "[3]", ""); segnale(2, 13, 1); time.sleep(1); segnale(0, 50, 0); time.sleep(6); segnale(0, 0, 0); segnale(0, 50, 1); segnale(2, 9, 2); segnale(0, 0, 3); segnale(2, 13, 1); time.sleep(2); segnale(2, 13, 0); time.sleep(8)
+pulito(); segnale(2, 9, 0); time.sleep(1); segnale(2, 9, 2); time.sleep(8); ok("in pausa dopo l'accensione: resta in pausa", not any("2.27 " in r for r in comandi(2)), str(comandi(2))[-200:]); nat("comando", 0, 0, "[0]", ""); avvia()
+
+# ---------- tasto dell'assistente e Siri ----------
+tasti = lambda: len(re.findall(r"\[Tasti\] main\.133 = 576", (js("MiToSNativo.info()"), shell("cat /sdcard/MiToS/log/*.log"))[1]))
+time.sleep(3); n0 = tasti(); segnale(0, 133, 576); time.sleep(2); segnale(0, 133, 576); ok("tasto al volante ricevuto a ogni pressione", attendi(lambda: tasti() == n0 + 2, 12, 1), f"{n0} {tasti()}")
+shell("am start -a android.settings.SETTINGS"); time.sleep(2); avvia(); time.sleep(4); ok("tornando in MiToS il tasto non si ripete", tasti() == n0 + 2, f"{n0} {tasti()}")
+ok("Siri senza telefono: motivo chiaro, nessun errore", bool(js("MiToSNativo.siri()")) and shell(f"pidof {P}") != "", js("MiToSNativo.siri()")); ok("lato dell'audio non noto", js("MiToSNativo.audioChiamata()") in (-1, 0))
+if MODERNO:
+    js("sub='tvol';go('set','tel');sub='tvol';setPane()"); time.sleep(2.5); segnale(0, 133, 576); segnale(0, 77, 5); ok("prova tasti al volante", attendi(lambda: js("TASTI.map(q=>q.d.da+' '+q.d.n).sort().join()") == "main.133 576,main.77 5", 8), js("JSON.stringify(TASTI)")); foto("tasti"); js("go('home')")
+    segnale(2, 9, 5); attendi(lambda: js("!!document.querySelector('#cActs [data-c=cell]')"), 8); js("document.querySelector('#cActs [data-c=cell]').click()"); time.sleep(1); foto("audio-chiamata"); pulito(); js("document.querySelector('#cAud [data-au=\"0\"]').click()")
+    ok("audio della chiamata spostato", attendi(lambda: any("2.14 [2]" in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 2)
 
 # ---------- bilanciamento, loudness, preimpostazioni ----------
 ok("valori fuori scala rifiutati", not any(nat("comando", 4, c, v, "") for c, v in ((2, "[9]"), (3, "[17,8]"), (3, "[8]"), (5, "[2]"), (4, "[1]"), (6, "[1,1]"))))
@@ -228,6 +249,7 @@ if MODERNO:
 if MODERNO:
     segnale(2, 6, 0, "AABBCCDDEEFF"); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 22, 0, "Due_0000000300"); attendi(lambda: js("BK.length===2"), 8)
     js("tab='book';go('phone');bkL='U';phonePane();document.querySelector('[data-fav=\"0000000200\"]').click()"); ok("preferito salvato per il telefono", js("JSON.stringify(store.get('telfav'))") == '{"AABBCCDDEEFF":[["Uno","0000000200"]]}'); foto("rubrica")
+    js("document.querySelector('[data-cerca=\"1\"]').click();for(const k of 'du')document.querySelector('#bkk [data-k='+k+']').click()"); ok("ricerca in rubrica", js("[...document.querySelectorAll('#bkr .row b,#bkr .row .g>span:first-child')].map(e=>e.textContent).join()") == "Due" and js("num") == "", js("document.querySelector('#bkr').textContent")); foto("rubrica-cerca")
     js("nscSet('com.android.settings',true);nscSet('tool:fuel',true)"); time.sleep(8); shell(f"am force-stop {P}"); segnale(2, 22, 0, ""); avvia(); attendi(lambda: js("!introAttiva()&&document.querySelector('#off').hidden"), 40)
     ok("preferito presente dopo un riavvio", attendi(lambda: js("tab='fav',go('phone'),fav().map(q=>q[0]).join()") == "Uno", 10)); foto("preferiti")
     js("go('apps')"); time.sleep(1); ok("app nascoste anche dopo un riavvio", js("!document.querySelector('[data-mio=\"tool:fuel\"]')&&!!document.querySelector('[data-mio=\"go:set\"]')")); foto("app"); js("NSC.clear();store.set('appno',[]);go('home')")

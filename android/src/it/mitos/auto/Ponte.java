@@ -70,7 +70,13 @@ final class Ponte {
     @JavascriptInterface public void volume(boolean nostro) { a.runOnUiThread(() -> a.volume.nostro(nostro)); }
     /** Colori della palette per il cursore sopra le altre app, nel formato #rrggbb. */
     @JavascriptInterface public void volumeColori(String ac, String s2, String tx) { a.runOnUiThread(() -> { try { a.volume.colori(android.graphics.Color.parseColor(ac), android.graphics.Color.parseColor(s2), android.graphics.Color.parseColor(tx)); } catch (Exception ignore) {} }); }
-    @JavascriptInterface public void ricollega(boolean raggio, boolean carplay) { a.runOnUiThread(() -> a.ricollega.scelte(raggio, carplay)); }
+    @JavascriptInterface public void ricollega(boolean si) { a.runOnUiThread(() -> a.ricollega.scelta(si)); }
+    /** Siri: vuoto se la richiesta è partita, altrimenti il motivo. */
+    @JavascriptInterface public String siri() { return a.siri(); }
+    @JavascriptInterface public void siriVolante(boolean si) { a.siriVolante(si); }
+    @JavascriptInterface public void provaTasti(boolean si) { a.runOnUiThread(() -> a.provaTasti(si)); }
+    /** Dov'è l'audio della chiamata: 0 sull'iPhone, 1 in passaggio, 2 in auto, -1 non si sa. */
+    @JavascriptInterface public int audioChiamata() { return a.vivavoce.audio(); }
     @JavascriptInterface public int microfono() { return Auto.microfono(); }
     @JavascriptInterface public void microfonoLivello(int n) { a.runOnUiThread(() -> a.microfono(n)); }
 

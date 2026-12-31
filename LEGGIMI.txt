@@ -1,4 +1,17 @@
-MiToS 0.10.1 - app Android per l'autoradio della MiTo
+MiToS 0.10.3 - app Android per l'autoradio della MiTo
+
+DALLA 0.10.2 ALLA 0.10.3
+ 1. All'accensione MiToS ricollega sempre il telefono: prima un attimo di Bluetooth
+    spento fermava i tentativi.
+ 2. Con CarPlay attivo il Bluetooth non si ricollega piu': e' Car Link a staccarlo, e
+    insistere puo' far cadere CarPlay. Torna da solo alla chiusura.
+ 3. Dispositivi: ogni abbinamento mostra la fine dell'indirizzo, quello in uso e' segnato.
+ 4. Rubrica: tasto Cerca, con tastiera e filtro a ogni lettera.
+ 5. Siri con il solo Bluetooth: tasto nel tastierino e, se la radio manda il segnale,
+    tasto al volante. Impostazioni > Telefono > Prova tasti al volante mostra che cosa arriva.
+ 6. In chiamata il tasto del telefono fa scegliere tra Auto e iPhone.
+ 7. Microfono: livelli da 1 a 3, consigliato 3.
+ 8. La musica messa in pausa dopo l'accensione non riparte piu' da sola.
 
 DALLA 0.10.0 ALLA 0.10.1
  1. Audio: preimpostazioni del chip, loudness e bilanciamento (sinistra e destra,

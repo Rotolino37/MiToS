@@ -23,19 +23,19 @@ import org.json.JSONObject;
  * Nomi e numeri del telefono restano in memoria: mai nel registro, nella pagina di controllo o su disco.
  */
 final class Auto {
-    interface Eco { void segnale(String modulo, int codice, int[] v, String[] s); void rubrica(int n); void collegato(boolean si); }
+    interface Eco { void segnale(String modulo, int codice, int[] v, String[] s); void rubrica(int n); void tasto(String da, int n); void collegato(boolean si); }
     private static final String TK = "com.syu.ipc.IRemoteToolkit", MO = "com.syu.ipc.IRemoteModule", CB = "com.syu.ipc.IModuleCallback";
     private static final int PRINCIPALE = 0, RADIO = 1, BT = 2, SUONO = 4, CANBUS = 7;
     private static final int[] MODULI = {PRINCIPALE, RADIO, BT, CANBUS, SUONO};
     private static final String[] NOMI = {"main", "radio", "bt", "canbus", "sound"};
-    /** Principale: 0 sorgente audio, 4 luci, 12 retromarcia, 32 e 33 luminosità di giorno e di notte, 50 quadro, 138 app davanti, 159 chiamata in corso da CarPlay, 165 app all'accensione, 166 e 167 avvio automatico di CarPlay. */
-    private static final int[] COD_PRINCIPALE = {0, 4, 12, 32, 33, 50, 138, 159, 165, 166, 167};
+    /** Principale: 0 sorgente audio, 4 luci, 12 retromarcia, 32 e 33 luminosità di giorno e di notte, 50 quadro, 133 tasto passato a Car Link, 138 app davanti, 159 chiamata in corso da CarPlay, 165 app all'accensione, 166 e 167 avvio automatico di CarPlay. */
+    private static final int[] COD_PRINCIPALE = {0, 4, 12, 32, 33, 50, 133, 138, 159, 165, 166, 167};
     private static final int[] COD_RADIO = {0, 1, 3, 4, 6, 9, 13, 14, 15, 16, 19, 20, 21, 22, 23, 27};
     private static final int[] COD_BT = {0, 1, 2, 5, 6, 7, 8, 9, 12, 13, 15, 16, 20, 22, 24, 25, 26, 28, 29, 31, 32, 33, 34, 36, 42, 49};
     /** Suono: 2 volume, 3 muto, 8 bilanciamento, 9 bassi e alti, 10 preimpostazione, 11 loudness, 25 finestra originale del volume visibile, 57 volume secondo la velocità. */
     private static final int[] COD_SUONO = {2, 3, 8, 9, 10, 11, 25, 57};
-    /** Con un'altra app davanti restano solo sorgente audio, volume, quadro, app davanti, telefono e, se c'è un viaggio in corso, i suoi chilometri e consumi. */
-    private boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50 || c == 138 || c == 159) || i == 2 && (c == 6 || c == 8 || c == 9) || i == 4 && (c == 2 || c == 3 || c == 25) || i == 3 && viaggio && (c == 99 || c == 101 || c == 102 || c >= 104 && c <= 108); }
+    /** Con un'altra app davanti restano solo sorgente audio, volume, quadro, tasto dell'assistente, app davanti, telefono, Bluetooth acceso e, se c'è un viaggio in corso, i suoi chilometri e consumi. */
+    private boolean fondo(int i, int c) { return i == 0 && (c == 0 || c == 50 || c == 133 || c == 138 || c == 159) || i == 2 && (c == 6 || c == 8 || c == 9 || c == 31) || i == 4 && (c == 2 || c == 3 || c == 25) || i == 3 && viaggio && (c == 99 || c == 101 || c == 102 || c >= 104 && c <= 108); }
     private volatile boolean viaggio;
     private static final java.util.Set<Integer> AMMESSI = new java.util.HashSet<>(Arrays.asList(
         0, 11, 12, 133, 165, 166, 167, // sorgente audio, luminosità di giorno e di notte, rispondi e riaggancia di CarPlay, app all'accensione, avvio automatico di CarPlay
@@ -108,6 +108,7 @@ final class Auto {
     /** Un'altra app davanti: si tolgono tutti gli ascolti tranne quelli del suono (vedi fondo). */
     void dietro() {
         veicolo(false);
+        tasti(false);
         dietro = true;
         for (int i = 0; i < MODULI.length; i++) if (moduli[i] != null) for (int c : codici(i)) if (!fondo(i, c)) iscrivi(moduli[i], ascolti[i], c, false);
     }
@@ -133,6 +134,32 @@ final class Auto {
         guarda = si;
         if (moduli[3] != null) for (int c = 114; c <= 176; c++) if (c != 118 && (c < 131 || c > 134)) { iscrivi(moduli[3], ascolti[3], c, false); if (si) iscrivi(moduli[3], ascolti[3], c, true); }
     }
+
+    /** Prova dei tasti al volante: finché la sua pagina è aperta si ascoltano anche gli altri codici del modulo principale. Solo lettura. */
+    private boolean tasti;
+    void tasti(boolean si) {
+        if (tasti == si) return;
+        tasti = si;
+        if (moduli[0] == null) return;
+        provaDa = android.os.SystemClock.elapsedRealtime();
+        for (int c = 1; c <= 200; c++) if (Arrays.binarySearch(COD_PRINCIPALE, c) < 0) { iscrivi(moduli[0], prova, c, false); if (si) iscrivi(moduli[0], prova, c, true); }
+    }
+    private volatile long provaDa, tastoDa;
+    /** Tasto dell'assistente al volante, visto nel registro della radio: com.syu.ms lo passa a Car Link con questo valore. */
+    static final int ASSISTENTE = 576;
+    private final Binder prova = new Binder() {
+        @Override protected boolean onTransact(int code, Parcel d, Parcel r, int flags) throws RemoteException {
+            if (code == INTERFACE_TRANSACTION) { if (r != null) r.writeString(CB); return true; }
+            if (code != 1) return super.onTransact(code, d, r, flags);
+            d.enforceInterface(CB);
+            final int c = d.readInt();
+            final int[] v = d.createIntArray();
+            // appena chiesto, ogni codice manda il valore che ha già: non è un tasto
+            if (v == null || v.length == 0 || !tasti || android.os.SystemClock.elapsedRealtime() - provaDa < 1500) return true;
+            h.post(() -> eco.tasto("main." + c, v[0]));
+            return true;
+        }
+    };
 
     /** Durante un viaggio i chilometri si seguono anche con CarPlay davanti. */
     void viaggio(boolean si) {
@@ -176,7 +203,7 @@ final class Auto {
         } finally { r.recycle(); d.recycle(); }
     }
 
-    private void iscrivi(IBinder m, Ascolto a, int cod, boolean si) {
+    private void iscrivi(IBinder m, IBinder a, int cod, boolean si) {
         Parcel d = Parcel.obtain();
         try {
             d.writeInterfaceToken(MO);
@@ -192,6 +219,7 @@ final class Auto {
     private void ascolta() {
         try {
             // prima si toglie l'ascolto vecchio: chiedere due volte lo stesso codice raddoppia i dati
+            tastoDa = android.os.SystemClock.elapsedRealtime();
             for (int i = 0; i < MODULI.length; i++) {
                 moduli[i] = modulo(MODULI[i]);
                 if (moduli[i] == null) continue;
@@ -217,10 +245,10 @@ final class Auto {
         return invia(0, 161, null, new String[] {"service.adb.tcp.port", si ? String.valueOf(Adb.PORTA) : "-1"}) && invia(0, 161, null, new String[] {"ctl.restart", "adbd"});
     }
 
-    /** Sensibilità del microfono integrato. 1 è il valore di fabbrica. Il nome è scritto così dal produttore. */
+    /** Sensibilità del microfono integrato. 1 è il valore di fabbrica; a 4 chi ascolta sente peggio che a 3, quindi non si offre. Il nome è scritto così dal produttore. */
     static final String MICROFONO = "persist.audio.mic.senstivity";
     static int microfono() { try { return Integer.parseInt(proprieta(MICROFONO)); } catch (NumberFormatException e) { return -1; } }
-    boolean microfono(int n) { return n >= 1 && n <= 4 && invia(0, 161, null, new String[] {MICROFONO, String.valueOf(n)}); }
+    boolean microfono(int n) { return n >= 1 && n <= 3 && invia(0, 161, null, new String[] {MICROFONO, String.valueOf(n)}); }
 
     /** Invia un comando ammesso. Vero se è partito. */
     boolean comando(int m, int c, int[] v, String[] t) {
@@ -339,6 +367,11 @@ final class Auto {
                 return true;
             }
             if (v == null && t == null) return true;
+            // un tasto vale a ogni pressione, anche uguale alla precedente. Il valore rimasto da prima, ridetto all'ascolto, no
+            if (c == 133 && "main".equals(mod)) {
+                if (v != null && v.length > 0 && android.os.SystemClock.elapsedRealtime() - tastoDa > 1500) h.post(() -> eco.tasto("main.133", v[0]));
+                return true;
+            }
             String k = mod + "." + c, s = v == null ? "" : Arrays.toString(v), prima;
             // più dati con lo stesso codice (stazioni memorizzate): si distinguono dal primo numero
             if (("radio".equals(mod) && c == 4 || "sound".equals(mod) && c == 9) && v != null && v.length > 1) k += "." + v[0];
