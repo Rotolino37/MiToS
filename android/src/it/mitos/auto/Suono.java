@@ -20,13 +20,17 @@ final class Suono {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final SharedPreferences pref;
     private int voluta, ora = -1, telefono, tentativi, quadro = 1;
-    private boolean carplay, davanti, attesa, quadroVisto, chiamataCp, caduto;
+    private boolean carplay, davanti, attesa, suonato, quadroVisto, chiamataCp, caduto;
     private final java.util.ArrayDeque<Long> riprese = new java.util.ArrayDeque<>();
     private long spento = -99999, primo;
     private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa, suona = this::suona;
     /** La sorgente è rimasta sulla musica, ma il telefono al ricollegamento è fermo. */
     private void suona() { if (voluta == MUSICA && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) { Registro.info("Audio", "Riprendo la musica del telefono"); mano.comando(2, 27, null); } }
-    private void pausa() { if (ora == MUSICA && telefono >= 2 && quadro != 0) pref.edit().putBoolean("pausa", true).apply(); }
+    private void pausa() {
+        if (ora != MUSICA || telefono < 2 || quadro == 0) return;
+        pref.edit().putBoolean("pausa", true).apply();
+        if (suonato) attesa = false; // messa in pausa da chi guida dopo l'accensione: se il Bluetooth cade un attimo non deve ripartire
+    }
 
     Suono(Context c, Mano m) {
         ctx = c;
@@ -46,12 +50,13 @@ final class Suono {
     /** Pausa dal telefono: se dura, alla prossima accensione la musica non riparte. Allo spegnimento lo stato cade da solo, e non conta. */
     void riproduzione(int n) {
         h.removeCallbacks(pausa);
-        if (n == 1) pref.edit().putBoolean("pausa", false).apply(); else h.postDelayed(pausa, 6000);
+        if (n == 1) { suonato = true; pref.edit().putBoolean("pausa", false).apply(); } else h.postDelayed(pausa, 6000);
     }
 
     private void accensione() {
         if (voluta == MUSICA && pref.getBoolean("pausa", false)) return;
         attesa = true;
+        suonato = false;
         tentativi = 0;
         h.removeCallbacks(riprendi);
         h.removeCallbacks(tardi);

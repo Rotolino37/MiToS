@@ -55,6 +55,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Archivio archivio;
     Lettore lettore;
     Ricollega ricollega;
+    Vivavoce vivavoce;
     Volume volume;
     private boolean chiamateNostre, inChiamata;
     boolean inChiamata() { return inChiamata; }
@@ -90,6 +91,10 @@ public class MainActivity extends Activity implements Mappe.Eco {
             public void radio() { MainActivity.this.radio.prepara(); }
         });
         ricollega = new Ricollega(this, m -> auto.comando(2, 24, null, new String[] {m}));
+        vivavoce = new Vivavoce(this, h, new Vivavoce.Eco() {
+            public void audio(int n) { try { evento("audioChiamata", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
+            public void siri(String t) { try { evento("siri", new JSONObject().put("t", t)); } catch (Exception ignore) {} }
+        });
         volume = new Volume(this, h, n -> auto.comando(4, 0, new int[] {n}, null));
         auto = new Auto(this, new Auto.Eco() {
             public void segnale(String m, int c, int[] v, String[] s) {
@@ -108,6 +113,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
                 try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v == null ? new int[0] : v)).put("s", s == null ? null : new JSONArray(s))); } catch (Exception ignore) {}
             }
             public void rubrica(int n) { try { evento("rubrica", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
+            public void tasto(String da, int n) { MainActivity.this.tasto(da, n); }
             public void collegato(boolean si) { if (si) { adb.residuo(); auto.viaggio(viaggio.attivo()); } try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
         });
         auto.viaggio(viaggio.attivo());
@@ -291,7 +297,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     private long apertoCp = -99999;
     /** Livello del microfono: prima la strada di com.syu.ms, poi l'ADB interno. Si dice sempre il valore riletto. */
     void microfono(int n) {
-        if (n < 1 || n > 4) return;
+        if (n < 1 || n > 3) return;
         auto.microfono(n);
         h.postDelayed(() -> {
             if (Auto.microfono() == n) { microfonoDetto(n); return; }
@@ -304,6 +310,34 @@ public class MainActivity extends Activity implements Mappe.Eco {
         Registro.info("Telefono", "Microfono, livello chiesto " + chiesto + ", letto " + n);
         try { evento("microfono", new JSONObject().put("n", n).put("ok", n == chiesto)); } catch (Exception ignore) {}
     }
+    // ---------- assistente e tasti al volante ----------
+
+    /** Vuoto se la richiesta è partita. Con CarPlay attivo ci pensa Car Link, da solo. */
+    String siri() {
+        if (Auto.carplay() != 0) return "Con CarPlay usa il tasto al volante";
+        if (inChiamata || cpChiamata) return "Prima chiudi la chiamata";
+        return vivavoce.siri();
+    }
+    void siriVolante(boolean si) { getSharedPreferences("siri", 0).edit().putBoolean("volante", si).apply(); }
+    private boolean prova;
+    private long tastoPrima = -99999;
+    void provaTasti(boolean si) { prova = si; auto.tasti(si); }
+    private void tasto(String da, int n) {
+        boolean nostro = "main.133".equals(da) && n == Auto.ASSISTENTE;
+        if (nostro || prova) Registro.info("Tasti", da + " = " + n + (Auto.carplay() != 0 ? ", CarPlay" : ""));
+        if (prova) try { evento("tasto", new JSONObject().put("da", da).put("n", n)); } catch (Exception ignore) {}
+        if (!nostro || prova || Auto.carplay() != 0 || CARPLAY.equals(cima) && !davanti || !getSharedPreferences("siri", 0).getBoolean("volante", true)) return;
+        long t = android.os.SystemClock.elapsedRealtime();
+        if (t - tastoPrima < 700) return; // rimbalzo
+        tastoPrima = t;
+        String no = siri();
+        if (!no.isEmpty() && davanti) avviso(no);
+    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (prova && e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) tasto("Android " + android.view.KeyEvent.keyCodeToString(e.getKeyCode()).replace("KEYCODE_", ""), e.getKeyCode());
+        return super.dispatchKeyEvent(e);
+    }
+
     /** Un comando libero in arrivo: l'ADB acceso solo per un'altra voce non si deve spegnere adesso. */
     void tieniAdb() { h.removeCallbacks(chiudiAdb); }
     void radioPronta() { evento("radioPronta", new JSONObject()); }
@@ -477,6 +511,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         davanti = false;
         gps.ferma();
         sistema.reti(false);
+        prova = false;
         auto.dietro(); // restano solo sorgente audio e stato del telefono
         suono.davanti(false);
         barraVecchia(true);
@@ -498,6 +533,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         telo.togli();
         volume.togli();
         ricollega.ferma();
+        vivavoce.chiudi();
         suono.ferma();
         lettore.chiudi();
         adb.chiusura();
