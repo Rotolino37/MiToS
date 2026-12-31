@@ -25,7 +25,13 @@ final class Vivavoce {
     private volatile BluetoothProfile client;
     private volatile int audio = -1;
     private boolean attiva, attesa, ascolta;
-    private final Runnable muta = () -> { if (attesa) { attesa = false; Registro.avviso("Siri", "Nessuna conferma dal telefono"); eco.siri("Siri non ha risposto"); } };
+    private final Runnable muta = this::muta;
+    private void muta() {
+        if (!attesa) return;
+        attesa = false;
+        Registro.avviso("Siri", "Nessuna conferma dal telefono");
+        eco.siri("Siri non ha risposto");
+    }
 
     Vivavoce(Context c, Handler q, Eco e) {
         ctx = c.getApplicationContext();
