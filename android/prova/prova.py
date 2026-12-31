@@ -188,8 +188,8 @@ nat("comando", 0, 0, "[0]", ""); pulito(); segnale(0, 0, 0); time.sleep(4); ok("
 pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra originale del volume nascosta", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8))
 # cursore di MiToS sopra le altre app: 640x88, in alto al centro
 cursore = lambda: "MiToS volume" in shell("dumpsys window windows")
-time.sleep(2.5); shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); foto("volume-sopra")
-shell("input tap 600 56"); ok("e comanda il volume", attendi(lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4)), 6), str(comandi(4))[-160:]); ok("e poi sparisce", attendi(lambda: not cursore(), 10))
+time.sleep(2.5); shell("am start -a android.settings.SETTINGS"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); time.sleep(3); segnale(4, 2, 16); foto("volume-sopra")
+time.sleep(3); segnale(4, 2, 17); attendi(cursore, 8, .1); shell("input tap 600 56"); ok("e comanda il volume", attendi(lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4)), 6), str(comandi(4))[-160:]); ok("e poi sparisce", attendi(lambda: not cursore(), 10))
 pulito(); segnale(4, 25, 0); segnale(4, 25, 1); ok("finestra originale nascosta anche lì", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8)); time.sleep(4)
 segnale(0, 0, 10); segnale(4, 2, 20); time.sleep(.6); ok("nessun cursore al cambio di sorgente", not cursore()); avvia(); time.sleep(1); ok("con MiToS davanti nessun cursore sopra", not cursore())
 if MODERNO:
@@ -309,6 +309,7 @@ ok("le app di sistema non si disinstallano", js("MiToSNativo.appAzione('com.syu.
 ok("memoria liberata senza chiudere MiToS", js("MiToSNativo.liberaMemoria()") >= 0)
 if MODERNO:
     for v in ("net", "mem", "dev", "apps", "tel", "aud", "rad", "time"): js(f"go('set','{v}')"); time.sleep(1.5); foto("set-" + v)
+    js("go('set','tel')"); time.sleep(1); js("document.querySelector('#sPane').scrollTop=9999"); time.sleep(.5); foto("set-tel-fondo")
     js("go('home')")
 
 # ---------- GPS ----------
@@ -454,7 +455,7 @@ if nat("adb")["fase"] == "acceso":
         http("/azione", "fai=pronto&testo=carplay", c[1]); ok("comando pronto eseguito", attendi(lambda: '"nome":"CarPlay"' in http("/stato", cookie=c[1]), 20, 2))
         ora = lambda: http("/stato", cookie=c[1])
         http("/azione", "fai=libero&testo=wm+size+1280x721", c[1]); ok("comando libero senza conferma né filtri", attendi(lambda: "1280x721" in shell("wm size"), 12), shell("wm size")); shell("wm size 1280x720"); time.sleep(2)
-        shell("am start -a android.settings.SETTINGS"); time.sleep(2); http("/azione", "fai=libero&testo=echo+abcprova|tr+abc+xyz", c[1]); ok("anche con un'altra app davanti", attendi(lambda: "xyzprova" in ora(), 15, 2)); avvia()
+        shell("am start -a android.settings.SETTINGS"); time.sleep(2); http("/azione", "fai=libero&testo=echo+abcprova|tr+abc+xyz", c[1]); ok("anche con un'altra app davanti", attendi(lambda: "xyzprovx" in ora(), 15, 2)); avvia()
         lungo = "echo+abclungo|tr+abc+xyz;" + "true+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;" * 120; http("/azione", "fai=libero&testo=" + lungo, c[1]); ok("comando di 6000 caratteri", attendi(lambda: "xyzlungo" in ora(), 15, 2))
         http("/azione", "fai=libero&testo=echo+x>>/data/local/tmp/volte;echo+abcinizio|tr+abc+xyz;sleep+300", c[1]); ok("comando lungo in corso", attendi(lambda: '"corso":"echo x' in ora(), 10, 1)); time.sleep(2); http("/azione", "fai=ferma", c[1])
         ok("fermato a mano, con quello che aveva scritto", attendi(lambda: "fermato a mano" in ora() and "xyzinizio" in ora(), 20, 2)); http("/azione", "fai=libero&testo=echo+abcdopo|tr+abc+xyz", c[1]); ok("il successivo parte", attendi(lambda: "xyzdopo" in ora(), 20, 2)); ok("e il primo non si è ripetuto", shell("cat /data/local/tmp/volte").split() == ["x"], shell("cat /data/local/tmp/volte"))
