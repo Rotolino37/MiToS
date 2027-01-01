@@ -398,8 +398,8 @@ final class Strade {
     /** Quanti archi ha guardato l'ultima ricerca: solo per le prove. */
     int guardati;
 
-    /** Quanto pesa un minuto su ogni classe nel percorso più sicuro: dalle strade principali si esce solo per arrivare. */
-    private static final double[] SCOMODA = {1, 1, 1, 1.15, 1.5, 2.3, 2, 3, 3, 1, 1, 1, 1, 1, 1, 1};
+    /** Quanto pesa un minuto su ogni classe nel percorso più sicuro: si resta sulle strade principali finché portano vicino alla destinazione, le altre servono solo per l'ultimo tratto. */
+    private static final double[] SCOMODA = {1, 1, 1, 1.3, 2.5, 4, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1};
 
     /** Decimi di secondo in più per una svolta a sinistra senza semaforo da o verso una strada di queste classi. */
     private static final int[] INCROCIO = {0, 300, 300, 200};
