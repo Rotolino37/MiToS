@@ -13,6 +13,12 @@ DALLA 0.10.3 ALLA 0.10.4
  6. App > Equalizzatore: stili pronti e propri, bassi, alti, loudness, preimpostazioni del
     chip e bilanciamento sul disegno dell'auto.
  7. Consumi e costi: impaginazione corretta.
+ 8. Ricerca del navigatore: capisce errori di battitura, abbreviazioni, sigle di
+    provincia e frazioni. Se il civico manca mostra la via.
+ 9. Civici ufficiali di tutta Italia (ANNCSU), da scaricare con l'aggiornamento dei dati
+    stradali quando compare "da aggiornare".
+10. Limiti stimati (bordo grigio) piu' realistici, e meno scambi con strade parallele e
+    svincoli.
 
 DALLA 0.10.2 ALLA 0.10.3
  1. All'accensione MiToS ricollega sempre il telefono: prima un attimo di Bluetooth
