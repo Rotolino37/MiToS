@@ -146,8 +146,11 @@ r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 4793528
 r = json.loads(chiedi("trovati", "cerca", 9003, "via rmoa 12 treviso", 71673524, 47935280, 5)); ok("ricerca con un errore di battitura", r["l"] and "Roma" in r["l"][0]["n"] and r["l"][0]["c"] == "Treviso", str(r)[:200])
 r = json.loads(chiedi("trovati", "cerca", 9004, "v.le monfenera 9999 tv", 71673524, 47935280, 5)); ok("civico che non esiste: resta la via", r["l"] and r["l"][0].get("nc") == "9999", str(r)[:200])
 r = json.loads(chiedi("trovati", "cerca", 9005, "via roma n. 10 int. 3 treviso", 71673524, 47935280, 5)); ok("numero e interno scritti per esteso", r["l"] and r["l"][0]["n"] == "Via Roma 10", str(r)[:200])
+tempi = {}
 for m in ("safe", "fast", "short"):
     r = json.loads(chiedi("percorsi", "percorsi", 9006, '[71673524,47935280,71414227,47990703,"Via Roma 12"]', -1, m, False, False, False, False)); ok("tipo di percorso " + m, r["l"] and r["l"][0]["modo"] == m and len({q["modo"] for q in r["l"]}) == len(r["l"]) and "pari" in r["l"][0], f'{[(q["modo"], q["pari"], round(q["m"] / 1000), round(q["s"] / 60)) for q in r["l"]]} {r["ms"]} ms')
+    tempi[m] = r["l"][0]["s"] if r["l"] else 0
+ok("il più sicuro dura al massimo il 20% in più", 0 < tempi["safe"] <= max(tempi["fast"] * 1.2, tempi["fast"] + 60) + 2, str(tempi))
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")

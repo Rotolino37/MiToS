@@ -317,7 +317,8 @@ final class Strade {
     }
 
     /** Costo in decimi di secondo per passare da un arco al successivo, -1 se vietato. */
-    private int svolta(int e, int f, int n, int grado, boolean breve) {
+    private int svolta(int e, int f, int n, int grado, Scelte q) {
+        boolean breve = q.tipo == BREVE;
         if (e >> 1 == f >> 1 && (e & 1) != (f & 1)) return grado == 1 ? 300 : -1;
         int d = cercaDivieto(e);
         if (d >= 0) {
@@ -335,14 +336,16 @@ final class Strade {
         // direzioni dai soli punti accanto all'incrocio
         int x = nx(n), y = ny(n), se = e >> 1, sf = f >> 1, ge0 = geoDa(se), ge1 = geoA(se), gf0 = geoDa(sf), gf1 = geoA(sf);
         double ax, ay, bx, by;
-        if (ge0 == ge1) { int q = coda(e); ax = x - nx(q); ay = y - ny(q); }
+        if (ge0 == ge1) { int u = coda(e); ax = x - nx(u); ay = y - ny(u); }
         else if ((e & 1) == 0) { ax = -geo.get(ge0 * 2); ay = -geo.get(ge0 * 2 + 1); }
         else { int[] p = punti(e); ax = x - p[p.length - 4]; ay = y - p[p.length - 3]; }
-        if (gf0 == gf1) { int q = testa(f); bx = nx(q) - x; by = ny(q) - y; }
+        if (gf0 == gf1) { int u = testa(f); bx = nx(u) - x; by = ny(u) - y; }
         else if ((f & 1) == 1) { bx = geo.get(gf0 * 2); by = geo.get(gf0 * 2 + 1); }
         else { int[] p = punti(f); bx = p[2] - x; by = p[3] - y; }
         double pr = ax * bx + ay * by, vt = ax * by - ay * bx, l = Math.sqrt((ax * ax + ay * ay) * (bx * bx + by * by));
         if (l == 0 || pr > .8 * l) return c + (classe(af) < classe(ae) - 1 ? 20 : 0);
+        // a sinistra si taglia la corsia opposta: dove non c'è semaforo né rotatoria, il più sicuro preferisce un altro incrocio
+        if (q.tipo == SICURO && vt < 0 && c == 0 && Math.min(classe(ae), classe(af)) <= 3) c += (int) (INCROCIO[Math.min(classe(ae), classe(af))] * q.forza);
         return c + (vt > 0 ? 25 : 50) + (pr < -.5 * l ? 60 : 0) + (classe(af) < classe(ae) ? 30 : 0);
     }
 
@@ -388,7 +391,7 @@ final class Strade {
     static final int VELOCE = 0, BREVE = 1, SICURO = 2;
     private static final String[] MODI = {"fast", "short", "safe"};
     static int tipo(String modo) { return "short".equals(modo) ? BREVE : "safe".equals(modo) ? SICURO : VELOCE; }
-    static final class Scelte { int tipo; boolean noPedaggi, noAutostrade, noTraghetti; Set<Integer> evita, tieni; final Map<String, String> vie = new HashMap<>(); // via scritta nell'indirizzo di una tappa, per posizione
+    static final class Scelte { int tipo; double forza = 1; Giro veloce; boolean noPedaggi, noAutostrade, noTraghetti; Set<Integer> evita, tieni; final Map<String, String> vie = new HashMap<>(); // via scritta nell'indirizzo di una tappa, per posizione
         static String posto(double x, double y) { return Math.round(x) + "," + Math.round(y); }
         void via(double x, double y, String nome) { String v = semplice(nome.replaceAll("[, ]+\\d+ ?(/ ?)?[A-Za-z0-9]?$", "")); if (v.length() > 3) vie.put(posto(x, y), v); }
         String via(double x, double y) { return vie.get(posto(x, y)); } }
@@ -397,6 +400,23 @@ final class Strade {
 
     /** Quanto pesa un minuto su ogni classe nel percorso più sicuro: dalle strade principali si esce solo per arrivare. */
     private static final double[] SCOMODA = {1, 1, 1, 1.15, 1.5, 2.3, 2, 3, 3, 1, 1, 1, 1, 1, 1, 1};
+
+    /** Decimi di secondo in più per una svolta a sinistra senza semaforo da o verso una strada di queste classi. */
+    private static final int[] INCROCIO = {0, 300, 300, 200};
+    /** Oltre alla classe: sterrato, curve (quanto la strada è più lunga della linea retta) e doppio senso fuori dai paesi. Sono pesi scelti da noi, non statistiche di incidenti. */
+    private double disagio(int s, int at, int sg) {
+        int c = classe(at);
+        double w = SCOMODA[c];
+        if ((sg & STERRATA) != 0) w *= 2;
+        if (c == 0 || (sg & (ROTONDA | SVINCOLO)) != 0) return w;
+        if (c < 5 && limite(at) >= 70 && aperto(at, 0) && aperto(at, 1)) w *= 1.08;
+        int a = coda(s * 2), b = testa(s * 2);
+        double l = lung(s), d = Math.hypot(nx(a) - nx(b), ny(a) - ny(b)) * metri(ny(a)) * 10;
+        if (l > 2000 && a != b) w *= 1 + Math.min(.3, Math.max(0, l / Math.max(d, 1) - 1.05));
+        return w;
+    }
+    /** Quanto può durare in più il percorso più sicuro rispetto al più veloce. */
+    private static final double PIU = 1.2, ALMENO = 60;
 
     /**
      * Velocità media credibile, in km/h. Quella nel file viene dalla sola classe dove il limite non è segnato: una terziaria tra le case
@@ -411,7 +431,7 @@ final class Strade {
     private int peso(int s, int at, Scelte q) {
         int sg = segni(at);
         double w = q.tipo == BREVE ? lung(s) * (vel(at) < 20 ? 1.4 : 1) : lung(s) * 3.6 / media(at);
-        if (q.tipo == SICURO && (sg & TRAGHETTO) == 0) w *= SCOMODA[classe(at)];
+        if (q.tipo == SICURO && (sg & TRAGHETTO) == 0) w *= 1 + (disagio(s, at, sg) - 1) * q.forza;
         if ((sg & RISERVATA) != 0) w = w * 4 + 300;
         if (q.noPedaggi && (sg & PEDAGGIO) != 0 || q.noAutostrade && classe(at) == 0) w = w * 12 + 1200;
         if ((sg & TRAGHETTO) != 0) w = q.noTraghetti ? w * 20 + 60000 : w + 9000;
@@ -460,7 +480,7 @@ final class Strade {
             for (int i = i0; i < i1; i++) {
                 int t = tocca.get(i), f = av ? t : t ^ 1, sf = f >> 1, af = at(sf);
                 if (!aperto(af, f & 1) || classe(af) > max && (segni(af) & TRAGHETTO) == 0) continue;
-                int g = av ? svolta(e, f, n, grado, q.tipo == BREVE) : svolta(f, e, n, grado, q.tipo == BREVE);
+                int g = av ? svolta(e, f, n, grado, q) : svolta(f, e, n, grado, q);
                 if (g < 0) continue;
                 int pl = lui.posto(f);
                 if (lui.chiave[pl] == f) { long c = (long) ce + g + lui.costo[pl]; if (c < meglio) { meglio = c; incontroA = av ? e : f; incontroB = av ? f : e; unico = -1; } }
@@ -491,7 +511,7 @@ final class Strade {
         return (Math.hypot(x - dx, y - dy) - Math.hypot(x - sx, y - sy)) * .5 * mu * .995 / vmax;
     }
 
-    static final class Giro { StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast"; final List<String> pari = new ArrayList<>(); // tipi che darebbero lo stesso percorso
+    static final class Giro { Giro veloce; StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast"; final List<String> pari = new ArrayList<>(); // tipi che darebbero lo stesso percorso
 
         /** Punto a tanti metri dalla partenza: x, y, rotta. */
         double[] a(double m) {
@@ -509,6 +529,17 @@ final class Strade {
     Giro giro(double[] tappe, double rotta, Scelte q) { return giro(tappe, rotta, q, 4000, "end"); }
     /** chiusura: "end" arrivo, "via" tappa, "" pezzo che continua su un'altra mappa. */
     Giro giro(double[] tappe, double rotta, Scelte q, double raggio, String chiusura) {
+        Giro g = calcola(tappe, rotta, q, raggio, chiusura);
+        if (g == null || q.tipo != SICURO || q.tieni != null || q.evita != null) return g;
+        // il più sicuro non deve durare troppo: se supera il limite si pesa meno il disagio, fino a tornare al più veloce
+        Giro v = q.veloce;
+        if (v == null) { q.tipo = VELOCE; try { v = calcola(tappe, rotta, q, raggio, chiusura); } finally { q.tipo = SICURO; } }
+        g.veloce = v;
+        try { for (double f = .6; v != null && f > -.1 && g.secondi > Math.max(v.secondi * PIU, v.secondi + ALMENO); f -= .3) { q.forza = Math.max(0, f); Giro u = calcola(tappe, rotta, q, raggio, chiusura); if (u == null) break; g = u; g.veloce = v; } }
+        finally { q.forza = 1; }
+        return g;
+    }
+    private Giro calcola(double[] tappe, double rotta, Scelte q, double raggio, String chiusura) {
         Giro g = new Giro();
         g.modo = MODI[q.tipo];
         Racconto r = new Racconto(g);
@@ -569,7 +600,9 @@ final class Strade {
             int voluto = q.tipo;
             for (int t : new int[]{SICURO, VELOCE, BREVE}) if (t != voluto) {
                 q.tipo = t;
-                Giro b = giro(tappe, rotta, q, raggio, "end");
+                if (voluto == VELOCE) q.veloce = a;
+                Giro b = t == VELOCE && a.veloce != null ? a.veloce : giro(tappe, rotta, q, raggio, "end");
+                q.veloce = null;
                 boolean nuovo = b != null;
                 for (Giro g : l) if (nuovo && uguali(b, g)) { nuovo = false; g.pari.add(b.modo); }
                 if (nuovo) l.add(b);
