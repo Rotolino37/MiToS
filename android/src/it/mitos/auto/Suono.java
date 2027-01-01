@@ -25,7 +25,7 @@ final class Suono {
     private long spento = -99999, primo;
     private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa, suona = this::suona;
     /** La sorgente è rimasta sulla musica, ma il telefono al ricollegamento è fermo. */
-    private void suona() { if (voluta == MUSICA && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) { Registro.info("Audio", "Riprendo la musica del telefono"); mano.comando(2, 27, null); } }
+    private void suona() { if (voluta == MUSICA && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) { Registro.info("Audio", "Riprendo la musica del telefono"); mano.comando(0, 0, new int[] {MUSICA}); h.postDelayed(() -> { if (voluta == MUSICA && !inChiamata()) mano.comando(2, 27, null); }, 700); } }
     private void pausa() {
         if (ora != MUSICA || telefono < 2 || quadro == 0) return;
         pref.edit().putBoolean("pausa", true).apply();
@@ -152,6 +152,15 @@ final class Suono {
         if (ok && voluta == RADIO) mano.radio();
         if (ok && voluta == MUSICA) h.postDelayed(() -> { if (voluta == MUSICA && !inChiamata()) mano.comando(2, 27, null); }, 700);
         h.postDelayed(riprendi, 6000);
+    }
+
+    /** Fotografia dell'audio all'avvio della guida: serve a capire dal registro chi zittisce la musica. */
+    void nota(String motivo) { for (long ms : new long[] {0, 4000, 15000}) h.postDelayed(() -> nota(motivo, ms), ms); }
+    private void nota(String motivo, long ms) {
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        Registro.info("Audio", "Nota, " + motivo + " +" + ms / 1000 + " s: " + stato() + ", telefono " + telefono + ", suono attivo " + (am.isMusicActive() ? "sì" : "no")
+            + ", volume Android " + am.getStreamVolume(AudioManager.STREAM_MUSIC) + "/" + am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + (am.isStreamMute(AudioManager.STREAM_MUSIC) ? " muto" : "") + ", modo " + am.getMode());
     }
 
     String stato() { return nome(voluta) + ", sorgente " + ora + (carplay ? ", CarPlay" : "") + (attesa ? ", in attesa" : ""); }

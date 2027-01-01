@@ -384,6 +384,15 @@ if not gps:
 ok("GPS ricevuto", gps); js("MiToSNativo.satelliti(true)"); time.sleep(3); v = nat("satelliti", True); ok("pagina dei satelliti", "lat" in v and v["stato"] == "Attivo", f'{len(v["sat"])} satelliti'); js("MiToSNativo.satelliti(false)")
 if MODERNO:
     js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
+    # schermata della guida e avviso in Home
+    js("voice=false;natPlan({name:'Prova',ax:71673524+12000,ay:47935280})"); ok("percorsi proposti", attendi(lambda: js("!!PL&&PL.R.length>0"), 30), js("PL?PL.R.map(r=>r.label).join():'nessuno'")); foto("scelta_percorso")
+    js("begin()"); time.sleep(3); foto("guida")
+    R = lambda q: json.loads(js(f"(()=>{{const r=$('{q}').getBoundingClientRect();return JSON.stringify([r.left,r.top,r.right,r.bottom].map(v=>v/window.scale))}})()"))
+    a, b, c = R("#search"), R("#turn"), R("#trip"); ok("ricerca a sinistra, svolta sotto, viaggio in fondo", a[0] < 30 and b[1] >= a[3] and c[1] >= b[3] and b[3] > b[1], f"{a} {b} {c}")
+    ok("sei pulsanti in una colonna a destra", js("[...document.querySelectorAll('#tools .btn')].length===6&&new Set([...document.querySelectorAll('#tools .btn')].map(b=>Math.round(b.getBoundingClientRect().left))).size===1") and R("#tools")[0] > 1100)
+    js("go('home')"); time.sleep(1.5); foto("home_svolta"); ok("svolta nella Home", js("!$('#hnav').hidden&&$('#hnT').textContent.length>3&&$('#hnD').textContent.length>0"), js("$('#hnD').textContent"))
+    js("$('#hnav').click()"); time.sleep(1); ok("dalla svolta al navigatore", js("S.view==='nav'")); js("$('#end').click();go('home')"); time.sleep(1); ok("senza percorso nessuna svolta in Home", js("$('#hnav').hidden"))
+    ok("nota sull'audio nel registro", "Nota, percorso avviato" in shell("cat /sdcard/MiToS/log/*.log"))
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
 time.sleep(6); ok("nessuna coordinata né nome di file nel registro", (lambda x: "Sistema" in x and "45.66" not in x and "Prova MiToS" not in x)(re.sub(r"(?m)^\S+ \S+ ", "", shell("cat /sdcard/MiToS/log/*.log"))))
 

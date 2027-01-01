@@ -1,4 +1,14 @@
-MiToS 0.10.4 - app Android per l'autoradio della MiTo
+MiToS 0.10.5 - app Android per l'autoradio della MiTo
+
+DALLA 0.10.4 ALLA 0.10.5
+ 1. Navigatore: ricerca in alto a sinistra e, in marcia, subito sotto il riquadro con la
+    prossima svolta. I sei pulsanti stanno in una sola colonna a destra.
+ 2. Tre tipi di percorso: piu' sicuro (predefinito), piu' veloce, piu' breve. Quello proposto
+    per primo si sceglie in Impostazioni > Navigatore > Percorso preferito.
+ 3. Home: con un percorso attivo compare sopra l'auto la prossima svolta, con distanza e
+    via. Un tocco apre il navigatore.
+ 4. Musica del telefono: se il collegamento cade un attimo, MiToS richiede anche la sorgente
+    audio, non solo la riproduzione. All'avvio della guida il registro annota lo stato audio.
 
 DALLA 0.10.3 ALLA 0.10.4
  1. Home: il titolo della canzone apre Telefono > In riproduzione. Il tasto Telefono si

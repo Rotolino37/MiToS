@@ -60,6 +60,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Chiamata chiamata;
     private boolean chiamateNostre, inChiamata;
     boolean inChiamata() { return inChiamata; }
+    void nota(String m) { h.post(() -> suono.nota(m)); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
