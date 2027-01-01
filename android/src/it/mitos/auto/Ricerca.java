@@ -65,7 +65,7 @@ final class Ricerca {
         } else p.alt = new byte[][]{p.base};
         String c = CATEGORIE.get(t);
         if (c != null) for (int i = 0; i < Strade.CAT.length; i++) if (Strade.CAT[i].equals(c)) p.cat = i;
-        p.sbagli = p.esatta || p.tipo || p.base.length < 5 ? 0 : p.base.length > 8 ? 2 : 1;
+        p.sbagli = p.esatta || p.tipo || p.base.length < 4 ? 0 : p.base.length > 8 ? 2 : 1;
         p.lettere = segni(p.base, 0, p.base.length);
         return p;
     }
