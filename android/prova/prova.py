@@ -274,9 +274,14 @@ if MODERNO:
     js("store.set('eqstili',[['Mio',3,-2,1]]);toolPane()"); pulito(); js("document.querySelector('[data-eq=\"m:0\"]').click()"); ok("equalizzatore: stile salvato", attendi(lambda: any("4.1 [0, 13]" in r for r in comandi(4)) and any("4.1 [1, 8]" in r for r in comandi(4)), 6), str(comandi(4))[-300:]); time.sleep(1); foto("equalizzatore")
     js("go('tool',null,'fuel')"); time.sleep(.5); ok("consumi: colonna non stretta", js("document.querySelector('.fus').clientWidth") > 600); foto("consumi"); js("store.set('eqstili',[]);go('home')")
 nat("chiamate", True); riquadro = lambda: "MiToS chiamata" in shell("dumpsys window windows")
+def destro():
+    """Tocca il tasto a destra del riquadro: l'emulatore 8.1 ha lo schermo più stretto della radio."""
+    d = shell("dumpsys window windows"); i = [m.start() for m in re.finditer("Window #", d)] + [len(d)]
+    for x, y in zip(i, i[1:]):
+        if "MiToS chiamata" in d[x:y].split("\n")[0]: l, t, r, b = map(int, re.search(r"\b(?:mFrame|frame)=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\]", d[x:y]).groups()); return shell(f"input tap {r - 104} {(t + b) // 2}")
 time.sleep(1); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(2, 8, 0, "Uno_0000000200"); segnale(2, 9, 4); ok("chiamata in arrivo sopra un'altra app", attendi(riquadro, 8, .2)); foto("chiamata-sopra")
-shell("input tap 976 70"); ok("Rispondi", attendi(lambda: any("2.9 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 5); time.sleep(2); pulito(); segnale(4, 2, 9); ok("la finestra originale del volume si chiude a ogni variazione", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 6)); foto("chiamata-in-linea")
-pulito(); shell("input tap 976 70"); ok("Riaggancia", attendi(lambda: any("2.10 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 2); ok("riquadro tolto a fine chiamata", attendi(lambda: not riquadro(), 6))
+destro(); ok("Rispondi", attendi(lambda: any("2.9 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 5); time.sleep(2); pulito(); segnale(4, 2, 9); ok("la finestra originale del volume si chiude a ogni variazione", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 6)); foto("chiamata-in-linea")
+pulito(); destro(); ok("Riaggancia", attendi(lambda: any("2.10 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 2); ok("riquadro tolto a fine chiamata", attendi(lambda: not riquadro(), 6))
 segnale(2, 8, 0, "Uno_0000000200"); segnale(2, 9, 4); attendi(riquadro, 8, .2); avvia(); ok("con MiToS davanti resta solo la pagina", attendi(lambda: not riquadro(), 6)); segnale(2, 9, 2); time.sleep(2)
 n = len(nat("registroChiamate") or []); time.sleep(2); shell(f"am force-stop {P}"); avvia(); ok("ultime chiamate e rubrica ancora lì dopo un riavvio", n > 0 and len(nat("registroChiamate")) == n and attendi(lambda: "Uno" in nomi(), 10), f"{n} {nomi()}")
 nat("svuotaChiamate"); nat("cancellaRubrica"); time.sleep(1); shell(f"am force-stop {P}"); avvia(); time.sleep(2); ok("cancellate su richiesta", not nat("registroChiamate") and "Tre" not in nomi(), str(nomi()))

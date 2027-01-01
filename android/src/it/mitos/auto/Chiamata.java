@@ -53,7 +53,9 @@ final class Chiamata {
     void aggiorna() {
         if (!corso() || a.davanti() || !puo()) { togli(); return; }
         if (vista != null) { vista.invalidate(); return; }
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(880, ALTO, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        android.graphics.Point schermo = new android.graphics.Point();
+        a.getSystemService(WindowManager.class).getDefaultDisplay().getSize(schermo);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(Math.min(880, schermo.x), ALTO, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         p.y = 12;
