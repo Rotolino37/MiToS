@@ -2,6 +2,8 @@ package it.mitos.auto;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,7 +27,7 @@ final class Suono {
     private long spento = -99999, primo;
     private final Runnable riprendi = this::riprendi, tardi = () -> attesa = false, pausa = this::pausa, suona = this::suona;
     /** La sorgente è rimasta sulla musica, ma il telefono al ricollegamento è fermo. */
-    private void suona() { if (voluta == MUSICA && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) { Registro.info("Audio", "Riprendo la musica del telefono"); mano.comando(2, 27, null); } }
+    private void suona() { if (voluta == MUSICA && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) { Registro.info("Audio", "Riprendo la musica del telefono"); mano.comando(0, 0, new int[] {MUSICA}); h.postDelayed(() -> { if (voluta == MUSICA && !inChiamata()) mano.comando(2, 27, null); }, 700); } }
     private void pausa() {
         if (ora != MUSICA || telefono < 2 || quadro == 0) return;
         pref.edit().putBoolean("pausa", true).apply();
@@ -50,6 +52,8 @@ final class Suono {
     /** Pausa dal telefono: se dura, alla prossima accensione la musica non riparte. Allo spegnimento lo stato cade da solo, e non conta. */
     void riproduzione(int n) {
         h.removeCallbacks(pausa);
+        suonando = n == 1;
+        sente();
         if (n == 1) { suonato = true; pref.edit().putBoolean("pausa", false).apply(); } else h.postDelayed(pausa, 6000);
     }
 
@@ -84,6 +88,13 @@ final class Suono {
         ora = n;
         if (prima != n) Registro.info("Audio", "Sorgente " + n + (davanti ? "" : ", MiToS dietro") + (carplay ? ", CarPlay" : ""));
         h.removeCallbacks(riprendi);
+        sente();
+        if (prima == MUSICA && (n == ALTRE || n == 0) && voluta == MUSICA && !carplay && !inChiamata() && SystemClock.elapsedRealtime() - bassaDa < 3000) {
+            rinuncia("la radio cambia sorgente");
+            tentativi = 0;
+            h.postDelayed(riprendi, 1500);
+            return;
+        }
         if (n == RADIO || n == MUSICA) { if (n == voluta) tentativi = 0; carplay = false; if (!attesa) vuole(n); else if (n == voluta) attesa = false; }
         else if (n == ALTRE && carplay) vuole(0);
         else if (n == 0 && voluta != 0 && prima != ALTRE && prima != -1 && SystemClock.elapsedRealtime() - spento > 3000) h.postDelayed(riprendi, 1500);
@@ -129,6 +140,7 @@ final class Suono {
 
     void davanti(boolean si) {
         davanti = si;
+        sente();
         if (!si) return;
         carplay = false;
         if (ora == RADIO) mano.radio(); // se nel frattempo Android ha chiuso la schermata della radio, si riapre
@@ -154,6 +166,81 @@ final class Suono {
         h.postDelayed(riprendi, 6000);
     }
 
+    // ---------- musica che va avanti ma non si sente ----------
+
+    private boolean suonando, sentito, parla;
+    private int attivi, zitti, rimedi;
+    private long primoRimedio, bassaDa = -99999;
+    private final Runnable ascolta = this::ascolta;
+    private void sente() {
+        h.removeCallbacks(ascolta);
+        attivi = zitti = 0;
+        if (davanti && suonando && ora == MUSICA && quadro != 0 && !carplay && !inChiamata()) h.postDelayed(ascolta, 5000);
+    }
+    /**
+     * Il telefono suona e la sorgente è giusta, ma Android non riproduce nulla: il Bluetooth ha perso il diritto all'audio e scarta la musica.
+     * Il comando Play glielo fa richiedere. Vale solo se su questa radio la musica è già risultata attiva: altrimenti il dato non è affidabile.
+     */
+    private void ascolta() {
+        if (!davanti || !suonando || ora != MUSICA || quadro == 0 || carplay || inChiamata()) return;
+        h.postDelayed(ascolta, 5000);
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null || parla) return;
+        if (am.isMusicActive()) { zitti = 0; if (++attivi >= 3) sentito = true; return; }
+        attivi = 0;
+        if (!sentito || ++zitti < 2) return;
+        zitti = 0;
+        long t = SystemClock.elapsedRealtime();
+        if (t - primoRimedio > 600000) { primoRimedio = t; rimedi = 0; }
+        if (++rimedi > 3) return;
+        Registro.avviso("Audio", "La musica va avanti ma non si sente: la richiedo, tentativo " + rimedi);
+        if (t - bassaDa < 20000) rinuncia("la musica è rimasta muta");
+        suona();
+    }
+
+    // ---------- musica più bassa durante le indicazioni ----------
+
+    private final AudioFocusRequest abbassa = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        .setOnAudioFocusChangeListener(f -> {}).build();
+    private boolean bassa;
+    private final Runnable rialza = this::rialza;
+    /** Chiede ad Android di abbassare la musica del telefono. Se la radio reagisce male si rinuncia per sempre, da soli. */
+    void voce(boolean si, boolean abbassare) {
+        parla = si;
+        h.removeCallbacks(rialza);
+        if (!si) { h.postDelayed(rialza, 300); return; }
+        h.postDelayed(rialza, 20000); // se la fine della frase non arriva
+        if (bassa || !abbassare || ora != MUSICA || voluta != MUSICA || !suonando || carplay || inChiamata() || pref.getBoolean("nonAbbassare", false)) return;
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        bassaDa = SystemClock.elapsedRealtime();
+        bassa = am != null && am.requestAudioFocus(abbassa) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+    private void rialza() {
+        parla = false;
+        h.removeCallbacks(rialza);
+        if (!bassa) return;
+        bassa = false;
+        bassaDa = SystemClock.elapsedRealtime();
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) am.abandonAudioFocusRequest(abbassa);
+    }
+    private void rinuncia(String perche) {
+        rialza();
+        bassaDa = -99999;
+        pref.edit().putBoolean("nonAbbassare", true).apply();
+        Registro.avviso("Audio", "Musica non più abbassata durante le indicazioni: " + perche);
+    }
+
+    /** Fotografia dell'audio all'avvio della guida: serve a capire dal registro chi zittisce la musica. */
+    void nota(String motivo) { for (long ms : new long[] {0, 4000, 15000}) h.postDelayed(() -> nota(motivo, ms), ms); }
+    private void nota(String motivo, long ms) {
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        Registro.info("Audio", "Nota, " + motivo + " +" + ms / 1000 + " s: " + stato() + ", telefono " + telefono + ", suono attivo " + (am.isMusicActive() ? "sì" : "no")
+            + ", volume Android " + am.getStreamVolume(AudioManager.STREAM_MUSIC) + "/" + am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + (am.isStreamMute(AudioManager.STREAM_MUSIC) ? " muto" : "") + ", modo " + am.getMode());
+    }
+
     String stato() { return nome(voluta) + ", sorgente " + ora + (carplay ? ", CarPlay" : "") + (attesa ? ", in attesa" : ""); }
-    void ferma() { h.removeCallbacksAndMessages(null); }
+    void ferma() { rialza(); h.removeCallbacksAndMessages(null); }
 }

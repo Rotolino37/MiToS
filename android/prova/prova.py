@@ -145,6 +145,12 @@ def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;win
 r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
 r = json.loads(chiedi("trovati", "cerca", 9003, "via rmoa 12 treviso", 71673524, 47935280, 5)); ok("ricerca con un errore di battitura", r["l"] and "Roma" in r["l"][0]["n"] and r["l"][0]["c"] == "Treviso", str(r)[:200])
 r = json.loads(chiedi("trovati", "cerca", 9004, "v.le monfenera 9999 tv", 71673524, 47935280, 5)); ok("civico che non esiste: resta la via", r["l"] and r["l"][0].get("nc") == "9999", str(r)[:200])
+r = json.loads(chiedi("trovati", "cerca", 9005, "via roma n. 10 int. 3 treviso", 71673524, 47935280, 5)); ok("numero e interno scritti per esteso", r["l"] and r["l"][0]["n"] == "Via Roma 10", str(r)[:200])
+tempi = {}
+for m in ("safe", "fast", "short"):
+    r = json.loads(chiedi("percorsi", "percorsi", 9006, '[71673524,47935280,71414227,47990703,"Via Roma 12"]', -1, m, False, False, False, False)); ok("tipo di percorso " + m, r["l"] and r["l"][0]["modo"] == m and len({q["modo"] for q in r["l"]}) == len(r["l"]) and "pari" in r["l"][0], f'{[(q["modo"], q["pari"], round(q["m"] / 1000), round(q["s"] / 60)) for q in r["l"]]} {r["ms"]} ms')
+    tempi[m] = r["l"][0]["s"] if r["l"] else 0
+ok("il più sicuro dura al massimo il 20% in più", 0 < tempi["safe"] <= max(tempi["fast"] * 1.2, tempi["fast"] + 60) + 2, str(tempi))
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
@@ -191,7 +197,14 @@ pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra 
 # cursore di MiToS sopra le altre app: 640x88, in alto al centro. Con Car Link finto: le Impostazioni di Android recente nascondono ogni finestra sovrapposta
 cursore = lambda: "MiToS volume" in shell("dumpsys window windows")
 time.sleep(2.5); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); time.sleep(3); segnale(4, 2, 16); attendi(cursore, 8, .1); foto("volume-sopra")
-time.sleep(3); segnale(4, 2, 17); attendi(cursore, 8, .1); shell("input tap 600 56"); ok("e comanda il volume", attendi(lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4)), 6), str(comandi(4))[-160:]); ok("e poi sparisce", attendi(lambda: not cursore(), 10))
+time.sleep(3)
+# il cursore resta 2,5 secondi: su un emulatore lento il tocco può arrivare quando è già sparito
+comandato = lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4))
+for n in (17, 18, 19):
+    segnale(4, 2, n); attendi(cursore, 8, .1); shell("input tap 600 56")
+    if attendi(comandato, 4): break
+ok("e comanda il volume", comandato(), f"volume {n} " + str(comandi(4))[-160:])
+ok("e poi sparisce", attendi(lambda: not cursore(), 10))
 pulito(); segnale(4, 25, 0); segnale(4, 25, 1); ok("finestra originale nascosta anche lì", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8)); time.sleep(4)
 segnale(0, 0, 10); segnale(4, 2, 20); time.sleep(.6); ok("nessun cursore al cambio di sorgente", not cursore()); avvia(); time.sleep(1); ok("con MiToS davanti nessun cursore sopra", not cursore())
 if MODERNO:
@@ -384,6 +397,21 @@ if not gps:
 ok("GPS ricevuto", gps); js("MiToSNativo.satelliti(true)"); time.sleep(3); v = nat("satelliti", True); ok("pagina dei satelliti", "lat" in v and v["stato"] == "Attivo", f'{len(v["sat"])} satelliti'); js("MiToSNativo.satelliti(false)")
 if MODERNO:
     js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
+    # schermata della guida e avviso in Home
+    js("voice=false;natPlan({name:'Prova',ax:71673524+12000,ay:47935280})"); ok("percorsi proposti", attendi(lambda: js("!!PL&&PL.R.length>0"), 30), js("PL?PL.R.map(r=>r.label).join():'nessuno'")); foto("scelta_percorso")
+    js("begin()"); time.sleep(3); foto("guida")
+    R = lambda q: json.loads(js(f"(()=>{{const r=$('{q}').getBoundingClientRect();return JSON.stringify([r.left,r.top,r.right,r.bottom].map(v=>v/window.scale))}})()"))
+    a, b, c = R("#search"), R("#turn"), R("#trip"); ok("ricerca a sinistra, svolta sotto, viaggio in fondo", a[0] < 30 and b[1] >= a[3] and c[1] >= b[3] and b[3] > b[1], f"{a} {b} {c}")
+    ok("sei pulsanti in una colonna a destra", js("[...document.querySelectorAll('#tools .btn')].length===6&&new Set([...document.querySelectorAll('#tools .btn')].map(b=>Math.round(b.getBoundingClientRect().left))).size===1") and R("#tools")[0] > 1100)
+    js("go('home')"); time.sleep(1.5); foto("home_svolta"); ok("svolta nella Home", js("!$('#hnav').hidden&&$('#hnT').textContent.length>3&&$('#hnD').textContent.length>0"), js("$('#hnD').textContent"))
+    js("$('#hnav').click()"); time.sleep(1); ok("dalla svolta al navigatore", js("S.view==='nav'")); js("$('#end').click();go('home')"); time.sleep(1); ok("senza percorso nessuna svolta in Home", js("$('#hnav').hidden"))
+    # musica del telefono: abbassata durante le indicazioni, richiesta se va avanti ma non si sente
+    fuoco = lambda: shell("dumpsys audio | sed -n '/Audio Focus stack/,/Audio event log/p;/focus commands/,/^$/p' | grep it.mitos.auto | tail -6", bene=False)
+    segnale(2, 9, 2); segnale(0, 0, 3); segnale(2, 13, 1); time.sleep(1); prima = fuoco(); js("voice=true;CFG.duck=false;say('Prova della voce');beep(1)"); time.sleep(3); dopo = fuoco(); print("audio chiesto dalla voce della pagina:", dopo if dopo != prima else "no")
+    js("MiToSNativo.voce(true,true)"); ok("musica abbassata durante le indicazioni", attendi(lambda: re.search(r"Suono.*(MAY_DUCK|req=3)", fuoco()), 5), fuoco()[-200:]); js("MiToSNativo.voce(false,false)"); time.sleep(1)
+    js("window.OSC=new AudioContext();OSC.resume();window.OS1=OSC.createOscillator();OS1.connect(OSC.destination);OS1.start()"); time.sleep(22); pulito(); js("OS1.stop();OSC.close()"); ok("musica muta: richiesta di nuovo", attendi(lambda: any("2.27 " in r for r in comandi(2)), 25), str(comandi(2))[-160:])
+    js("MiToSNativo.voce(true,true)"); time.sleep(.5); segnale(0, 0, 10); ok("se la radio cambia sorgente non si abbassa più", attendi(lambda: "Musica non più abbassata" in shell("cat /sdcard/MiToS/log/*.log"), 20)); js("MiToSNativo.voce(false,false)"); nat("comando", 0, 0, "[0]", ""); segnale(0, 0, 0)
+    ok("nota sull'audio nel registro", "Nota, percorso avviato" in shell("cat /sdcard/MiToS/log/*.log"))
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
 time.sleep(6); ok("nessuna coordinata né nome di file nel registro", (lambda x: "Sistema" in x and "45.66" not in x and "Prova MiToS" not in x)(re.sub(r"(?m)^\S+ \S+ ", "", shell("cat /sdcard/MiToS/log/*.log"))))
 
@@ -548,6 +576,9 @@ if tutte:
         r = json.loads(chiedi("percorsi", "percorsi", 9100, json.dumps([X(a[1]), Y(a[0]), X(b[1]), Y(b[0])]), -1, "fast", False, False, False, False))
         m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
         ok("viaggio " + nome, km[0] < m < km[1], f'{len(r["l"])} proposte, {m:.0f} km, {r["ms"]} ms {r["errore"]}')
+        r = json.loads(chiedi("percorsi", "percorsi", 9103, json.dumps([X(a[1]), Y(a[0]), X(b[1]), Y(b[0])]), -1, "safe", False, False, False, True))
+        m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
+        ok("viaggio sicuro " + nome, km[0] < m < km[1] * 1.1, f'{m:.0f} km, {r["ms"]} ms {r["errore"]}')
     r = json.loads(chiedi("trovati", "cerca", 9101, "piazza navona roma", X(12.245), Y(45.665), 5)); ok("ricerca in tutte le aree", r["l"] and "Navona" in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:160])
     if any(x.endswith(".civici") for x in tutte):
         ok("civici ufficiali aperti", attendi(lambda: nat("strade").get("civici"), 60, 2), str(nat("strade"))[:300])
