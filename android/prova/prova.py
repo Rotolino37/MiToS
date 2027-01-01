@@ -255,6 +255,33 @@ if MODERNO:
     js("go('apps')"); time.sleep(1); ok("app nascoste anche dopo un riavvio", js("!document.querySelector('[data-mio=\"tool:fuel\"]')&&!!document.querySelector('[data-mio=\"go:set\"]')")); foto("app"); js("NSC.clear();store.set('appno',[]);go('home')")
     ok("preferiti fuori dal registro", "0000000200" not in shell("cat /sdcard/MiToS/log/*.log"))
 
+# ---------- rubrica e ultime chiamate salvate, chiamata sopra le altre app ----------
+avvia(); nomi = lambda: [q[0] for q in nat("rubrica")]
+segnale(2, 9, 0); segnale(2, 7, 0, "Prova"); segnale(2, 6, 0, "AABBCCDDEE11"); segnale(2, 9, 2); nat("comando", 2, 26, "", "")
+segnale(2, 29, 2); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 22, 0, "Due_0000000300"); segnale(2, 22, 0, "Tre_0000000400"); segnale(2, 29, 1); ok("rubrica scaricata", attendi(lambda: nomi() == ["Due", "Tre", "Uno"], 8), str(nomi())); time.sleep(4)
+nat("comando", 2, 26, "", ""); segnale(2, 29, 2); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 22, 0, "Tre_0000000400"); segnale(2, 29, 1); ok("contatto cancellato sul telefono: tolto anche qui", attendi(lambda: nomi() == ["Tre", "Uno"], 10), str(nomi()))
+segnale(2, 29, 2); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 29, 1); time.sleep(5); ok("scaricamento non chiesto o a metà: non si toglie nulla", nomi() == ["Tre", "Uno"], str(nomi()))
+segnale(2, 9, 0); time.sleep(1); ok("telefono scollegato: contatti non visibili", nomi() == []); segnale(2, 9, 2); ok("ricollegato: subito quelli salvati", attendi(lambda: nomi() == ["Tre", "Uno"], 3), str(nomi()))
+segnale(2, 9, 0); segnale(2, 6, 0, "AABBCCDDEE22"); segnale(2, 9, 2); ok("stesso telefono con un altro indirizzo: eredita la rubrica", attendi(lambda: nomi() == ["Tre", "Uno"], 5), str(nomi()))
+if MODERNO:
+    segnale(2, 22, 0, "Uno_0000000200"); attendi(lambda: js("BK.length===2"), 8); js("store.set('telfav',Object.assign(store.get('telfav',{}),{[BTS.mac]:[['Uno','0000000200'],['Tre','0000000400']]}));bknFai();document.querySelector('#launch [data-go=phone]').click()"); ok("Telefono si apre su Chiamate", js("tab") == "log")
+    js("go('home');document.querySelector('#player .tt').click()"); ok("titolo della canzone: In riproduzione", js("S.view+tab") == "phonenow")
+    pulito(); js("tab='fav';phonePane();document.querySelector('.fav [data-nc=\"0000000200\"]').click()"); ok("preferito: un tocco chiama", attendi(lambda: any("2.7 " in r and "0000000200" in r for r in comandi(2)), 6), str(comandi(2))[-160:])
+    js("document.querySelector('.fav [data-fi=\"0\"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:5,clientY:5}))"); time.sleep(1.2); pulito(); js("document.querySelector('.fav [data-fi=\"0\"]').click()"); ok("preferito: la pressione lunga non chiama", js("favM") == 0 and not any("2.7 " in r for r in comandi(2)))
+    foto("preferiti-sposta"); js("document.querySelector('[data-fm=\"1\"]').click()"); ok("preferito spostato", js("fav().map(q=>q[0]).join()") == "Tre,Uno"); js("document.querySelector('[data-fm=ok]').click()")
+    segnale(2, 9, 0); segnale(2, 6, 0, "AABBCCDDEE33"); segnale(2, 9, 2); ok("e i preferiti passano al nuovo indirizzo", attendi(lambda: js("BTS.mac+fav().map(q=>q[0]).join()") == "AABBCCDDEE33Tre,Uno", 6), js("BTS.mac+JSON.stringify(store.get('telnomi'))"))
+    js("go('tool',null,'eq')"); pulito(); js("document.querySelector('[data-eq=\"pos:5,5\"]').click();document.querySelector('[data-eq=\"p:1\"]').click()"); ok("equalizzatore: bilanciamento e stile", attendi(lambda: any("4.3 [5, 5]" in r for r in comandi(4)) and any("4.1 [0, 15]" in r for r in comandi(4)) and any("4.1 [1, 10]" in r for r in comandi(4)), 6), str(comandi(4))[-300:])
+    js("store.set('eqstili',[['Mio',3,-2,1]]);toolPane()"); pulito(); js("document.querySelector('[data-eq=\"m:0\"]').click()"); ok("equalizzatore: stile salvato", attendi(lambda: any("4.1 [0, 13]" in r for r in comandi(4)) and any("4.1 [1, 8]" in r for r in comandi(4)), 6), str(comandi(4))[-300:]); time.sleep(1); foto("equalizzatore")
+    js("go('tool',null,'fuel')"); time.sleep(.5); ok("consumi: colonna non stretta", js("document.querySelector('.fus').clientWidth") > 600); foto("consumi"); js("store.set('eqstili',[]);go('home')")
+nat("chiamate", True); riquadro = lambda: "MiToS chiamata" in shell("dumpsys window windows")
+time.sleep(1); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(2, 8, 0, "Uno_0000000200"); segnale(2, 9, 4); ok("chiamata in arrivo sopra un'altra app", attendi(riquadro, 8, .2)); foto("chiamata-sopra")
+shell("input tap 976 70"); ok("Rispondi", attendi(lambda: any("2.9 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 5); time.sleep(2); pulito(); segnale(4, 2, 9); ok("la finestra originale del volume si chiude a ogni variazione", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 6)); foto("chiamata-in-linea")
+pulito(); shell("input tap 976 70"); ok("Riaggancia", attendi(lambda: any("2.10 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 2); ok("riquadro tolto a fine chiamata", attendi(lambda: not riquadro(), 6))
+segnale(2, 8, 0, "Uno_0000000200"); segnale(2, 9, 4); attendi(riquadro, 8, .2); avvia(); ok("con MiToS davanti resta solo la pagina", attendi(lambda: not riquadro(), 6)); segnale(2, 9, 2); time.sleep(2)
+n = len(nat("registroChiamate") or []); time.sleep(2); shell(f"am force-stop {P}"); avvia(); ok("ultime chiamate e rubrica ancora lì dopo un riavvio", n > 0 and len(nat("registroChiamate")) == n and attendi(lambda: "Uno" in nomi(), 10), f"{n} {nomi()}")
+nat("svuotaChiamate"); nat("cancellaRubrica"); time.sleep(1); shell(f"am force-stop {P}"); avvia(); time.sleep(2); ok("cancellate su richiesta", not nat("registroChiamate") and "Tre" not in nomi(), str(nomi()))
+ok("numeri fuori dal registro", "0000000200" not in shell("cat /sdcard/MiToS/log/*.log")); segnale(2, 9, 0); segnale(2, 9, 2)
+
 # ---------- messaggio della barra: solo a com.syu.ms ----------
 b = shell("dumpsys activity broadcasts | grep -A3 'com.android.ecar.send'")
 if "act=com.android.ecar.send" in b: ok("messaggio ecar mai a tutti", all("pkg=com.syu.ms" in r for r in b.splitlines() if "act=com.android.ecar.send" in r), b[:300])

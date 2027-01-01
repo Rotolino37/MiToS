@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Ricollega ricollega;
     Vivavoce vivavoce;
     Volume volume;
+    Chiamata chiamata;
     private boolean chiamateNostre, inChiamata;
     boolean inChiamata() { return inChiamata; }
 
@@ -96,6 +97,11 @@ public class MainActivity extends Activity implements Mappe.Eco {
             public void siri(String t) { try { evento("siri", new JSONObject().put("t", t)); } catch (Exception ignore) {} }
         });
         volume = new Volume(this, h, n -> auto.comando(4, 0, new int[] {n}, null));
+        chiamata = new Chiamata(this, h, new Chiamata.Mano() {
+            public boolean comando(int c) { return auto.comando(2, c, null, null); }
+            public void apri() { Porta.apri(MainActivity.this, false); }
+            public void fallita() { barraVecchia(true); }
+        });
         auto = new Auto(this, new Auto.Eco() {
             public void segnale(String m, int c, int[] v, String[] s) {
                 if (v != null && v.length > 0) {
@@ -108,11 +114,12 @@ public class MainActivity extends Activity implements Mappe.Eco {
                     else if ("canbus".equals(m) && c >= 99) viaggio.segnale(c, v[0]);
                     else if ("sound".equals(m)) volume.segnale(c, v[0]);
                 }
+                if ("bt".equals(m) && c == 8 && s != null && s.length > 0) chiamata.chi(s.length > 1 ? s[0] : "", s[s.length > 1 ? 1 : 0]);
                 if ("bt".equals(m) && c == 6 && s != null && s.length > 0 && s[0] != null) ricollega.indirizzo(s[0]);
                 if ("main".equals(m) && c == 138) cima(s != null && s.length > 0 && s[0] != null ? s[0] : "");
                 try { evento("auto", new JSONObject().put("m", m).put("c", c).put("v", new JSONArray(v == null ? new int[0] : v)).put("s", s == null ? null : new JSONArray(s))); } catch (Exception ignore) {}
             }
-            public void rubrica(int n) { try { evento("rubrica", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
+            public void rubrica(int n, boolean salvata) { try { evento("rubrica", new JSONObject().put("n", n).put("salvata", salvata)); } catch (Exception ignore) {} }
             public void tasto(String da, int n) { MainActivity.this.tasto(da, n); }
             public void collegato(boolean si) { if (si) { adb.residuo(); auto.viaggio(viaggio.attivo()); } try { evento("collegato", new JSONObject().put("si", si)); } catch (Exception ignore) {} }
         });
@@ -211,6 +218,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (doppia) return;
         davanti = true;
         volume.togli();
+        chiamata.togli();
         ricollega.davanti();
         if (web == null) creaWeb();
         web.onResume();
@@ -222,7 +230,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         suono.davanti(true);
         adb.controlla();
         launcherPerso();
-        barraVecchia(!chiamateNostre);
+        barraVecchia(!nostre());
         evento("davanti", new JSONObject());
         accensione();
         aCasa();
@@ -362,8 +370,10 @@ public class MainActivity extends Activity implements Mappe.Eco {
         @Override public void onReceive(android.content.Context c, Intent i) { h.postDelayed(() -> mappe.chiavetta(), 2000); }
     };
 
-    /** Con MiToS davanti le chiamate si vedono qui: a com.syu.ms si chiede di non aprire la sua schermata. */
-    void chiamate(boolean si) { h.post(() -> { chiamateNostre = si; if (davanti) barraVecchia(!si); }); }
+    /** Le chiamate le mostra MiToS, nella pagina o nel riquadro sopra le altre app: a com.syu.ms si chiede di non aprire la sua schermata. */
+    void chiamate(boolean si) { h.post(() -> { chiamateNostre = si; chiamata.nostra(si); barraVecchia(!nostre()); }); }
+    private boolean nostre() { return chiamateNostre && (davanti || chiamata.puo()); }
+    void coloriSopra(int ac, int s2, int tx) { volume.colori(ac, s2, tx); chiamata.colori(ac, s2, tx); }
     /** Solo a com.syu.ms: lo stesso messaggio, letto da com.syu.ss, sposta l'audio al telefono e ferma radio e musica. */
     private void barraVecchia(boolean si) {
         sendBroadcast(new Intent("com.android.ecar.send").setPackage("com.syu.ms").putExtra("ecarSendKey", si ? "HideCallUI" : "BluetoothMakeCall"));
@@ -499,7 +509,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
     /** com.syu.ms dimentica la richiesta alla fine di ogni chiamata: si ripete. */
     private void telefono(int stato) {
         boolean ora = stato >= 3 && stato != 6;
-        if (inChiamata && !ora && chiamateNostre) for (long ms : new long[]{400, 1500, 4000}) h.postDelayed(() -> { if (davanti && chiamateNostre) barraVecchia(false); }, ms);
+        chiamata.stato(stato);
+        if (inChiamata && !ora && chiamateNostre) for (long ms : new long[]{400, 1500, 4000}) h.postDelayed(() -> { if (nostre()) barraVecchia(false); }, ms);
         inChiamata = ora;
         if (ora) radio.togli(); // il telo non deve coprire la chiamata
     }
@@ -514,7 +525,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         prova = false;
         auto.dietro(); // restano solo sorgente audio e stato del telefono
         suono.davanti(false);
-        barraVecchia(true);
+        barraVecchia(!nostre());
+        chiamata.aggiorna();
         if (web != null) { web.onPause(); web.pauseTimers(); }
         Registro.scarica();
         super.onPause();
@@ -532,6 +544,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
         radio.chiudi();
         telo.togli();
         volume.togli();
+        chiamata.togli();
+        barraVecchia(true);
         ricollega.ferma();
         vivavoce.chiudi();
         suono.ferma();
