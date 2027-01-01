@@ -15,6 +15,8 @@ import osmium, shapely
 from osmium.osm import NODE, WAY, RELATION
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
+from limiti import stima
 
 PBF, OUT, AREA, DATA = sys.argv[1:5]
 RETE = AREA == "rete"  # sole strade principali di tutte le aree, per i viaggi da una mappa all'altra: niente ricerca
@@ -328,18 +330,25 @@ _, et = connected_components(coo_matrix((np.ones(len(r), np.int8), (r, d)), shap
 quanti = np.bincount(et); isola = (et[SA] != et[SB]) | (quanti[et[SA]] < 300)  # le isole vere hanno più di 300 incroci
 dico(f"rete principale {100 * (1 - isola.mean()):.1f}% dei tratti")
 AT = np.zeros(M, np.int64); noti = 0
+regola = lambda cl, segni, i: (50 if urb[i] and cl else FUORI[cl]) if cl < 7 and not segni & SVINCOLO else 0 if segni & SVINCOLO else FUORI[cl]
+qa = np.array(SAT, np.int64); nv_ = [nomi[i].split("\t") for i in SN]
+punti = lambda l, i: np.stack(mondo(np.array([q[i] for q in l]), np.array([q[i + 1] for q in l])), 1) if l else []
+lg = [q for q in luoghi if q[1] <= 4]
+NUOVI = stima(np.stack([NX, NY], 1), SA, SB, np.array(SL) / 10, qa[:, 0], qa[:, 1] | isola * ISOLATO, SV != 0, qa[:, 2], np.array([regola(c, g, i) for i, (c, g, _) in enumerate(SAT)]), [q[0] for q in nv_], [q[1] for q in nv_],
+              punti(civici, 2), punti(poi, 2), punti(lg, 2), [q[1] for q in lg], MU * math.cos(math.radians(float(np.median(mlat)))), [30, 50, 60, 80, 100] if AREA == "svizzera" else [30, 50, 70, 90, 110], dico)
 for i, (cl, segni, lim) in enumerate(SAT):
     stim = 0
     if segni & TRAGHETTO: vel = 14
     else:
         if lim: noti += 1
         else:
-            stim = 1; lim = (50 if urb[i] and cl else FUORI[cl]) if cl < 7 and not segni & SVINCOLO else 0 if segni & SVINCOLO else FUORI[cl]
+            stim = 1; lim = regola(cl, segni, i)
         vel = (VEL_CITTA if urb[i] else VEL)[cl]
         if lim: vel = min(vel, max(8, lim * .92))
         if segni & SVINCOLO: vel = min(vel, 48 if cl < 2 else 34)
         if segni & ROTONDA: vel = min(vel, 26)
         if segni & STERRATA: vel = min(vel, 16)
+    if stim and NUOVI[i]: lim = int(NUOVI[i])  # solo il limite mostrato: i tempi e la scelta dei percorsi restano quelli della regola
     if isola[i]: segni |= ISOLATO
     AT[i] = cl | segni << 4 | (lim if not segni & TRAGHETTO else 0) << 13 | max(1, round(vel)) << 21 | stim << 29
 dico(f"limiti segnati {100 * noti / M:.0f}% dei tratti")
@@ -406,9 +415,29 @@ if sole_nome:
     for q, z, a, b in zip(sole_nome, comune([q[1] for q in sole_nome], [q[2] for q in sole_nome]), sx, sy): gruppi[(q[0], z)].append((a, b, 1))
 voci = []
 if RETE: gruppi, luoghi, poi, civici = {}, [], [], []
+di_comune = defaultdict(list); omonime = 0
+lz = [q[0] for q in luoghi if q[1] <= 5]
+lt = cKDTree(np.stack(mondo(np.array([q[2] for q in luoghi if q[1] <= 5]), np.array([q[3] for q in luoghi if q[1] <= 5])), 1)) if lz else None
+
+
+def pezzi(q):
+    """Vie con lo stesso nome nello stesso comune ma lontane più di 1,5 km tra loro: sono vie diverse. La più lunga per prima."""
+    if len(q) < 2 or np.hypot(*(q[:, :2].max(0) - q[:, :2].min(0))) < 1500 / .21: return [q]
+    e = connected_components(cKDTree(q[:, :2]).sparse_distance_matrix(cKDTree(q[:, :2]), 1500 / .21, output_type="coo_matrix"), directed=False)[1]
+    return sorted((q[e == i] for i in range(e.max() + 1)), key=lambda x: -x[:, 2].sum())
+
+
 for (n, z), p in gruppi.items():
-    q = np.array(p, float); cx, cy = np.average(q[:, 0], weights=q[:, 2]), np.average(q[:, 1], weights=q[:, 2]); k = np.argmin(np.hypot(q[:, 0] - cx, q[:, 1] - cy))
-    voci.append((n, z, int(q[k, 0]), int(q[k, 1]), 1000))
+    tutti = np.array(p, float)
+    for i, q in enumerate(pezzi(tutti)):
+        cx, cy = np.average(q[:, 0], weights=q[:, 2]), np.average(q[:, 1], weights=q[:, 2]); k = np.argmin(np.hypot(q[:, 0] - cx, q[:, 1] - cy))
+        zona = ""
+        if i and lt is not None:
+            d, j = lt.query(q[k, :2])
+            if d < 3000 / .21 and lz[j] != z: zona = lz[j]
+        omonime += i > 0
+        voci.append((n, f"{zona}, {z}" if zona and z else z, int(q[k, 0]), int(q[k, 1]), 1000))
+        if i or len(tutti) > len(q): di_comune[(semplice(n), z)].append(len(voci) - 1)
 nv = len(voci)
 if luoghi:
     a, b = mondo(np.array([q[2] for q in luoghi]), np.array([q[3] for q in luoghi]))
@@ -430,13 +459,14 @@ if civici:
         m = re.match(r"\s*(\d{1,5})\s*[/ -]?\s*([a-zA-Z]?)", q[1])
         if not m: continue
         k = semplice(q[0]); i = indice.get((k, z))
+        if (k, z) in di_comune: i = min(di_comune[(k, z)], key=lambda j: math.hypot(voci[j][2] - x, voci[j][3] - y))
         if i is None:
             l = [(math.hypot(voci[j][2] - x, voci[j][3] - y), j) for j in solo.get(k, ())]
             if l and min(l)[0] < 3000 / .21: i = min(l)[1]
         if i is None: persi += 1; continue
         CIV.append((i, int(m[1]) | (ord(m[2].lower()) - 96 if m[2] else 0) << 20, x, y))
 CIV = sorted(set(CIV))
-dico(len(voci), "voci di ricerca,", len(CIV), "civici,", persi, "civici senza via")
+dico(omonime, "vie omonime separate"); dico(len(voci), "voci di ricerca,", len(CIV), "civici,", persi, "civici senza via")
 tdis, tsem, tab = bytearray(), bytearray(), []
 pc = 0
 for i, (n, z, x, y, k) in enumerate(voci):

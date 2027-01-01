@@ -16,7 +16,7 @@ final class Naviga {
     private final Context ctx;
     private final Eco eco;
     private final ExecutorService lavoro = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "strade"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
-    private volatile List<Strade> aperte = Collections.emptyList();
+    private volatile List<Strade> aperte = Collections.emptyList(), indirizzi = Collections.emptyList();
     private volatile Strade rete;
     private volatile int ultimaCerca, ultimoGiro;
     private String firma = "";
@@ -29,10 +29,11 @@ final class Naviga {
             List<File> f = new ArrayList<>();
             File[] l = Posti.mappe(ctx).listFiles();
             boolean nord = false;
-            if (l != null) for (File x : l) if (x.getName().matches("[a-z0-9-]{1,60}\\.strade")) { f.add(x); nord |= x.getName().startsWith("italia-nord-"); }
+            if (l != null) for (File x : l) if (x.getName().matches("[a-z0-9-]{1,60}\\.(strade|civici)")) { f.add(x); nord |= x.getName().startsWith("italia-nord-"); }
             final boolean conNord = nord;
             f.removeIf(x -> conNord && x.getName().startsWith("veneto-"));
-            Collections.sort(f, (a, b) -> Long.compare(b.length(), a.length()));
+            // prima le strade, dalla più grande; i civici per ultimi, così se manca memoria si perdono solo quelli
+            Collections.sort(f, (a, b) -> a.getName().endsWith(".civici") != b.getName().endsWith(".civici") ? a.getName().endsWith(".civici") ? 1 : -1 : Long.compare(b.length(), a.length()));
             StringBuilder s = new StringBuilder();
             for (File x : f) s.append(x.getName()).append(x.length()).append(' ');
             if (!s.toString().equals(firma)) {
@@ -40,11 +41,16 @@ final class Naviga {
                 for (File x : f) {
                     Strade gia = null;
                     for (Strade q : aperte) if (q.nome.equals(x.getName()) && q.byteTotali == x.length()) gia = q;
+                    for (Strade q : indirizzi) if (q.nome.equals(x.getName()) && q.byteTotali == x.length()) gia = q;
                     if (rete != null && rete.nome.equals(x.getName()) && rete.byteTotali == x.length()) gia = rete;
                     try { n.add(gia != null ? gia : new Strade(x)); if (gia == null) Registro.info("Navigatore", "Strade aperte: " + x.getName()); }
                     catch (Exception | OutOfMemoryError e) { Registro.avviso("Navigatore", "Strade non lette: " + x.getName() + ": " + e); }
                 }
                 Strade principali = null;
+                List<Strade> civ = new ArrayList<>();
+                for (Strade q : n) if (q.soloIndirizzi) civ.add(q);
+                n.removeAll(civ);
+                indirizzi = civ;
                 for (Strade q : n) if (q.nome.startsWith("rete-")) principali = q;
                 n.remove(principali);
                 rete = principali;
@@ -58,7 +64,7 @@ final class Naviga {
     String stato() {
         JSONArray a = new JSONArray();
         for (Strade s : aperte) try { a.put(new JSONObject(s.descrizione).put("file", s.nome)); } catch (Exception ignore) {}
-        return "{\"l\":" + a + "}";
+        return "{\"l\":" + a + ",\"civici\":" + indirizzi.size() + "}";
     }
 
     /** Il file che conosce tutti i punti: quello con le strade più vicine, a parità il più grande. */
@@ -83,9 +89,8 @@ final class Naviga {
         lavoro.execute(() -> {
             if (id != ultimaCerca) return; // nel frattempo si è scritto altro
             long t = android.os.SystemClock.elapsedRealtime();
-            List<Object[]> l = new ArrayList<>();
-            for (Strade s : aperte) for (Strade.Trovata v : s.cerca(testo, x, y, max)) l.add(new Object[]{s, v});
-            rispondi(id, l, x, y, max, t);
+            List<Ricerca.Trovata> l = Ricerca.cerca(aperte, indirizzi, testo, x, y, max, () -> id != ultimaCerca);
+            if (id == ultimaCerca) rispondi(id, l, x, y, max, t);
         });
     }
 
@@ -93,16 +98,16 @@ final class Naviga {
         ultimaCerca = id;
         lavoro.execute(() -> {
             long t = android.os.SystemClock.elapsedRealtime();
-            List<Object[]> l = new ArrayList<>();
-            for (Strade s : aperte) for (Strade.Trovata v : s.vicini(categorie, x, y, max)) l.add(new Object[]{s, v});
+            List<Ricerca.Trovata> l = new ArrayList<>();
+            for (Strade s : aperte) l.addAll(s.vicini(categorie, x, y, max));
             rispondi(id, l, x, y, max, t);
         });
     }
 
-    private void rispondi(int id, List<Object[]> l, double x, double y, int max, long t) {
-        Collections.sort(l, (a, b) -> Double.compare(((Strade.Trovata) b[1]).punti, ((Strade.Trovata) a[1]).punti));
+    private void rispondi(int id, List<Ricerca.Trovata> l, double x, double y, int max, long t) {
+        Collections.sort(l, (a, b) -> Double.compare(b.punti, a.punti));
         StringBuilder o = new StringBuilder("{\"id\":").append(id).append(",\"l\":[");
-        for (int i = 0; i < l.size() && i < max; i++) o.append(i == 0 ? "" : ",").append(((Strade) l.get(i)[0]).voceJson((Strade.Trovata) l.get(i)[1], x, y));
+        for (int i = 0; i < l.size() && i < max; i++) o.append(i == 0 ? "" : ",").append(l.get(i).s.voceJson(l.get(i), x, y));
         eco.grezzo("trovati", o.append("],\"ms\":").append(android.os.SystemClock.elapsedRealtime() - t).append("}").toString());
     }
 

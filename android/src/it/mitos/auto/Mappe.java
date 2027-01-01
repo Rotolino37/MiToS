@@ -20,7 +20,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Mappe PMTiles e file stradali in MiToS/mappe. Nome dei file: area-AAAAMMGG.pmtiles e area-AAAAMMGG.strade. */
+/** Mappe PMTiles, file stradali e civici ufficiali in MiToS/mappe. Nome dei file: area-AAAAMMGG.pmtiles, .strade e .civici. */
 final class Mappe {
     static final String INDICE = "https://github.com/" + Versioni.REPO + "/releases/download/mappe/mappe.json";
     interface Eco { void evento(String nome, JSONObject d); boolean davanti(); }
@@ -37,8 +37,11 @@ final class Mappe {
     private File cartella() { return Posti.mappe(ctx); }
     private static boolean nomeValido(String n) { return n != null && n.matches("[a-z0-9-]{1,60}\\.pmtiles"); }
     private static boolean stradeValide(String n) { return n != null && n.matches("[a-z0-9-]{1,60}\\.strade"); }
-    private static String area(String file) { return file.replaceFirst("\\.(parte|copia)$", "").replaceFirst("\\.(pmtiles|strade)$", "").replaceFirst("-\\d{8}$", ""); }
-    private static boolean nostro(String n) { return n.contains(".pmtiles") || n.contains(".strade"); }
+    private static boolean civiciValidi(String n) { return n != null && n.matches("[a-z0-9-]{1,60}\\.civici"); }
+    /** File piccoli, da prendere prima della mappa. */
+    private static boolean datiValidi(String n) { return stradeValide(n) || civiciValidi(n); }
+    private static String area(String file) { return file.replaceFirst("\\.(parte|copia)$", "").replaceFirst("\\.(pmtiles|strade|civici)$", "").replaceFirst("-\\d{8}$", ""); }
+    private static boolean nostro(String n) { return n.contains(".pmtiles") || n.contains(".strade") || n.contains(".civici"); }
 
     /** Primo avvio, o app nuova: il Veneto passa dall'APK alla memoria interna, mappa e strade. */
     void primaCopia() {
@@ -48,7 +51,7 @@ final class Mappe {
                 for (int i = 0; i < 60 && !android.os.Environment.MEDIA_MOUNTED.equals(android.os.Environment.getExternalStorageState()); i++) { atteso = true; Thread.sleep(1000); }
                 if (atteso) cambio();
                 String[] l = ctx.getAssets().list("mappe");
-                if (l != null) for (String x : l) if (nomeValido(x) || stradeValide(x)) copia(x);
+                if (l != null) for (String x : l) if (nomeValido(x) || datiValidi(x)) copia(x);
             } catch (Exception e) { Registro.errore("Mappe", "Copia non riuscita", e); }
         });
     }
@@ -103,9 +106,10 @@ final class Mappe {
             String n = f.getName();
             if (!nomeValido(n)) continue;
             String st = "";
+            String cv = "";
             long bs = 0;
-            for (File g : l) if (stradeValide(g.getName()) && area(g.getName()).equals(area(n))) { st = g.getName(); bs = g.length(); }
-            try { a.put(new JSONObject().put("id", area(n)).put("file", n).put("byte", f.length()).put("strade", st).put("byteStrade", bs)); } catch (Exception ignore) {}
+            for (File g : l) if (datiValidi(g.getName()) && area(g.getName()).equals(area(n))) { if (civiciValidi(g.getName())) cv = g.getName(); else st = g.getName(); bs += g.length(); }
+            try { a.put(new JSONObject().put("id", area(n)).put("file", n).put("byte", f.length()).put("strade", st).put("civici", cv).put("byteStrade", bs)); } catch (Exception ignore) {}
         }
         return a;
     }
@@ -144,8 +148,8 @@ final class Mappe {
                     JSONObject impronte = impronte(d);
                     List<File> nuovi = new ArrayList<>();
                     // prima le strade, poi le mappe dalla più piccola
-                    for (File f : l) if ((nomeValido(f.getName()) || stradeValide(f.getName())) && manca(f)) nuovi.add(f);
-                    Collections.sort(nuovi, (a, b) -> stradeValide(a.getName()) != stradeValide(b.getName()) ? stradeValide(a.getName()) ? -1 : 1 : Long.compare(a.length(), b.length()));
+                    for (File f : l) if ((nomeValido(f.getName()) || datiValidi(f.getName())) && manca(f)) nuovi.add(f);
+                    Collections.sort(nuovi, (a, b) -> datiValidi(a.getName()) != datiValidi(b.getName()) ? datiValidi(a.getName()) ? -1 : 1 : Long.compare(a.length(), b.length()));
                     if (nuovi.isEmpty()) continue;
                     Registro.info("Mappe", "Chiavetta: " + nuovi.size() + " file da copiare");
                     int fatti = 0;
@@ -203,9 +207,10 @@ final class Mappe {
             JSONObject o = new JSONObject(new String(b, 0, n, "UTF-8"));
             JSONArray m = o.getJSONArray("mappe");
             for (int i = 0; i < m.length(); i++) {
-                JSONObject x = m.getJSONObject(i), s = x.optJSONObject("strade");
+                JSONObject x = m.getJSONObject(i), s = x.optJSONObject("strade"), v = x.optJSONObject("civici");
                 r.put(x.getString("file"), x.getString("sha256"));
                 if (s != null) r.put(s.getString("file"), s.getString("sha256"));
+                if (v != null) r.put(v.getString("file"), v.getString("sha256"));
             }
             JSONObject t = o.optJSONObject("rete");
             if (t != null) r.put(t.getString("file"), t.getString("sha256"));
@@ -225,7 +230,7 @@ final class Mappe {
             int k;
             while ((k = in.read(b)) > 0) {
                 while (!eco.davanti()) Thread.sleep(1000); // con CarPlay davanti la copia aspetta
-                if (fatti == 0 && !new String(b, 0, 7, "US-ASCII").equals(n.endsWith(".strade") ? "MITOSTR" : "PMTiles")) throw new IOException("File non valido: " + n);
+                if (fatti == 0 && !new String(b, 0, 7, "US-ASCII").equals(nomeValido(n) ? "PMTiles" : "MITOSTR")) throw new IOException("File non valido: " + n);
                 md.update(b, 0, k);
                 o.write(b, 0, k);
                 fatti += k;
@@ -256,17 +261,19 @@ final class Mappe {
 
     void scarica(String json) {
         final JSONObject m;
-        final JSONObject st;
+        final JSONObject st, cv;
         final String id, file, url, sha;
         final long tot;
         try {
             m = new JSONObject(json);
             id = m.getString("id");
             st = m.optJSONObject("strade");
+            cv = m.optJSONObject("civici");
             boolean sole = "rete".equals(id); // le strade principali non hanno una mappa
             file = sole ? "" : m.getString("file"); url = sole ? "" : m.getString("url"); sha = sole ? "" : m.getString("sha256"); tot = sole ? st.getLong("byte") : m.getLong("byte");
             String da = "https://github.com/" + Versioni.REPO + "/releases/download/mappe/";
-            if (!sole && (!nomeValido(file) || !url.startsWith(da)) || st != null && (!stradeValide(st.getString("file")) || !st.getString("url").startsWith(da))) throw new IOException("Voce non valida");
+            if (!sole && (!nomeValido(file) || !url.startsWith(da)) || st != null && (!stradeValide(st.getString("file")) || !st.getString("url").startsWith(da))
+                || cv != null && (!civiciValidi(cv.getString("file")) || !cv.getString("url").startsWith(da))) throw new IOException("Voce non valida");
         } catch (Exception e) { Registro.errore("Mappe", "Richiesta non valida", e); return; }
         synchronized (coda) { fermi.remove(id); if (!coda.add(id)) return; }
         Registro.info("Mappe", id + ": download richiesto, " + tot / 1000000 + " MB");
@@ -277,10 +284,10 @@ final class Mappe {
                     public boolean annullato() { synchronized (coda) { return fermi.contains(id); } }
                     public void avanzamento(long n, long t, String fase) { avanza(id, n, t, fase); }
                 };
-                // prima le strade, piccole: servono anche con una mappa già installata
-                if (st != null && !new File(cartella(), st.getString("file")).isFile()) {
-                    Scarica.file(st.getString("url"), new File(cartella(), st.getString("file")), st.getLong("byte"), st.getString("sha256"), g);
-                    togliVecchi(id, st.getString("file"));
+                // prima strade e civici, piccoli: servono anche con una mappa già installata
+                for (JSONObject d : new JSONObject[]{st, cv}) if (d != null && !new File(cartella(), d.getString("file")).isFile()) {
+                    Scarica.file(d.getString("url"), new File(cartella(), d.getString("file")), d.getLong("byte"), d.getString("sha256"), g);
+                    togliVecchi(id, d.getString("file"));
                 }
                 if (!file.isEmpty()) {
                     File dst = new File(cartella(), file);

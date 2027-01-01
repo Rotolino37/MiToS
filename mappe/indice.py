@@ -23,11 +23,11 @@ for k, v in elenco.items():
             h.update(b)
     if testa[:7] != b"PMTiles" or testa[7] != 3:
         sys.exit(f"{nome}: non è un file PMTiles versione 3")
-    strade = prima.get(k, {}).get("strade")
+    altri = {x: prima[k][x] for x in ("strade", "civici") if x in prima.get(k, {})}
     prima[k] = {"id": k, "nome": v["nome"], "file": nome, "data": data, "byte": byte, "sha256": h.hexdigest(),
                 "zoom": testa[101], "riquadro": [round(x / 1e7, 4) for x in struct.unpack("<4i", testa[102:118])],
                 "url": f"https://github.com/{repo}/releases/download/mappe/{nome}"}
-    if strade: prima[k]["strade"] = strade
+    prima[k].update(altri)
 mappe = sorted(prima.values(), key=lambda m: elenco.get(m["id"], {}).get("ordine", 99))
 json.dump({"formato": 1, "attribuzione": "Dati © OpenStreetMap contributors, licenza ODbL. Tessere Protomaps.", "mappe": mappe},
           open(os.path.join(cartella, "mappe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
