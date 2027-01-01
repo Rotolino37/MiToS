@@ -37,6 +37,8 @@ final class Ponte {
             if (modulo == 0 && codice == 0 && v != null && v.length > 0) { final int q = v[0]; a.runOnUiThread(() -> { a.suono.chiesta(q); if (q != 10) a.lettore.pausa(); }); }
             if (modulo == 2 && (codice == 3 || codice == 27)) a.runOnUiThread(() -> { a.suono.chiesta(codice == 27 ? 3 : 0); if (codice == 27) a.lettore.pausa(); });
             if (modulo == 2 && (codice == 13 || codice == 20 || codice == 24 || codice == 29 || codice == 40)) a.runOnUiThread(() -> a.ricollega.pagina(codice, v, s));
+            if (modulo == 2 && codice == 26) a.auto.rubrica.richiesta();
+            if (modulo == 2 && codice == 40 && s != null && s.length > 0) a.auto.rubrica.elimina(s[0]);
             return a.auto.comando(modulo, codice, v, s);
         } catch (Exception e) { return false; }
     }
@@ -61,15 +63,15 @@ final class Ponte {
     @JavascriptInterface public void lettore(String tasto, int n) { a.runOnUiThread(() -> a.lettore.tasto(tasto, n)); }
     @JavascriptInterface public String lettoreStato() { return a.lettore.stato().toString(); }
 
-    @JavascriptInterface public String rubrica() { return a.auto.rubricaJson(); }
-    @JavascriptInterface public void svuotaRubrica() { a.auto.svuotaRubrica(); }
+    @JavascriptInterface public String rubrica() { return a.auto.rubrica.json(); }
+    @JavascriptInterface public void cancellaRubrica() { a.runOnUiThread(() -> a.auto.rubrica.cancella()); }
     @JavascriptInterface public void chiamate(boolean si) { a.chiamate(si); }
     @JavascriptInterface public void radioPronta() { a.runOnUiThread(() -> { if (a.radio.prepara()) a.radioPronta(); }); }
     @JavascriptInterface public void radioSchermata() { a.runOnUiThread(() -> { a.radio.persa(); a.radio.schermata(); }); }
     @JavascriptInterface public void riprendi(boolean si) { a.suono.scelta(si); }
     @JavascriptInterface public void volume(boolean nostro) { a.runOnUiThread(() -> a.volume.nostro(nostro)); }
-    /** Colori della palette per il cursore sopra le altre app, nel formato #rrggbb. */
-    @JavascriptInterface public void volumeColori(String ac, String s2, String tx) { a.runOnUiThread(() -> { try { a.volume.colori(android.graphics.Color.parseColor(ac), android.graphics.Color.parseColor(s2), android.graphics.Color.parseColor(tx)); } catch (Exception ignore) {} }); }
+    /** Colori della palette per cursore del volume e chiamata sopra le altre app, nel formato #rrggbb. */
+    @JavascriptInterface public void volumeColori(String ac, String s2, String tx) { a.runOnUiThread(() -> { try { a.coloriSopra(android.graphics.Color.parseColor(ac), android.graphics.Color.parseColor(s2), android.graphics.Color.parseColor(tx)); } catch (Exception ignore) {} }); }
     @JavascriptInterface public void ricollega(boolean si) { a.runOnUiThread(() -> a.ricollega.scelta(si)); }
     /** Siri: vuoto se la richiesta è partita, altrimenti il motivo. */
     @JavascriptInterface public String siri() { return a.siri(); }

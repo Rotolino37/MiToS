@@ -1,4 +1,18 @@
-MiToS 0.10.3 - app Android per l'autoradio della MiTo
+MiToS 0.10.4 - app Android per l'autoradio della MiTo
+
+DALLA 0.10.3 ALLA 0.10.4
+ 1. Home: il titolo della canzone apre Telefono > In riproduzione. Il tasto Telefono si
+    apre sempre su Chiamate.
+ 2. Preferiti: griglia di 4 per 3, un tocco chiama. Tenendo premuto si sposta o si toglie.
+ 3. Rubrica e ultime 60 chiamate salvate sulla radio, nella memoria privata dell'app: mai
+    nel registro o nel backup. I contatti si aggiornano in sottofondo a ogni collegamento.
+    Si cancellano da Impostazioni > Telefono e da Chiamate > Svuota.
+ 4. Chiamata Bluetooth con un'altra app davanti: un solo riquadro in alto, di MiToS. Serve
+    il permesso di coprire lo schermo, altrimenti resta quello originale.
+ 5. Volume: la finestra originale si chiude a ogni variazione.
+ 6. App > Equalizzatore: stili pronti e propri, bassi, alti, loudness, preimpostazioni del
+    chip e bilanciamento sul disegno dell'auto.
+ 7. Consumi e costi: impaginazione corretta.
 
 DALLA 0.10.2 ALLA 0.10.3
  1. All'accensione MiToS ricollega sempre il telefono: prima un attimo di Bluetooth
