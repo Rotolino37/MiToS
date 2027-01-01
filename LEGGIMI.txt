@@ -1,4 +1,11 @@
-MiToS 0.10.5 - app Android per l'autoradio della MiTo
+MiToS 0.10.6 - app Android per l'autoradio della MiTo
+
+DALLA 0.10.5 ALLA 0.10.6
+ 1. Percorso piu' sicuro: resta sulle strade principali finche' portano vicino alla
+    destinazione. Le secondarie servono solo per l'ultimo tratto.
+ 2. Se dura oltre il 20% in piu' del piu' veloce lo scrive accanto al nome, per esempio
+    "Piu' sicuro +25%". Entro il 20% non scrive nulla. Oltre il 50% accetta qualche
+    secondaria in piu'.
 
 DALLA 0.10.4 ALLA 0.10.5
  1. Navigatore: ricerca in alto a sinistra e, in marcia, subito sotto il riquadro con la

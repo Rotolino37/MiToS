@@ -150,7 +150,9 @@ tempi = {}
 for m in ("safe", "fast", "short"):
     r = json.loads(chiedi("percorsi", "percorsi", 9006, '[71673524,47935280,71414227,47990703,"Via Roma 12"]', -1, m, False, False, False, False)); ok("tipo di percorso " + m, r["l"] and r["l"][0]["modo"] == m and len({q["modo"] for q in r["l"]}) == len(r["l"]) and "pari" in r["l"][0], f'{[(q["modo"], q["pari"], round(q["m"] / 1000), round(q["s"] / 60)) for q in r["l"]]} {r["ms"]} ms')
     tempi[m] = r["l"][0]["s"] if r["l"] else 0
-ok("il più sicuro dura al massimo il 20% in più", 0 < tempi["safe"] <= max(tempi["fast"] * 1.2, tempi["fast"] + 60) + 2, str(tempi))
+    if m == "safe": oltre = r["l"][0].get("piu", 0) if r["l"] else -1
+ok("il più sicuro dura al massimo il 50% in più", 0 < tempi["safe"] <= max(tempi["fast"] * 1.5, tempi["fast"] + 180) + 2, str(tempi))
+ok("oltre il 20% in più lo dice", oltre == (round((tempi["safe"] / tempi["fast"] - 1) * 100) if tempi["safe"] > max(tempi["fast"] * 1.2, tempi["fast"] + 60) else 0), f"{oltre} {tempi}")
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")

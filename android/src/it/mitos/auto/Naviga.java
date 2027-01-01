@@ -138,20 +138,25 @@ final class Naviga {
         }
         StringBuilder o = new StringBuilder("[");
         for (List<Strade.Giro> l : proposte) {
-            o.append(o.length() > 1 ? "," : "").append("{\"modo\":\"").append(l.get(l.size() / 2).modo).append("\",\"parti\":[");
+            o.append(o.length() > 1 ? "," : "").append("{\"modo\":\"").append(l.get(l.size() / 2).modo).append("\",").append(Strade.piu(piu(l))).append("\"parti\":[");
             for (int i = 0; i < l.size(); i++) o.append(i == 0 ? "" : ",").append(Strade.json(l.get(i)));
             o.append("]}");
         }
         return o.append("]").toString();
     }
 
+    private static int piu(List<Strade.Giro> l) { double s = 0, r = 0; for (Strade.Giro g : l) { if (g.rapido <= 0) return 0; s += g.secondi; r += g.rapido; } return Strade.piu(s, r); }
     private static double somma(List<Strade.Giro> l, boolean tempo) { double x = 0; for (Strade.Giro g : l) x += tempo ? g.secondi : g.metri; return x; }
 
     private List<Strade.Giro> unisci(double[] t, double rotta, Strade.Scelte q, Strade.Giro base, String fine) {
         List<Strade.Giro> l = new ArrayList<>();
         int voluto = q.tipo;
         if (!"alt".equals(base.modo)) q.tipo = Strade.tipo(base.modo); // anche i pezzi alle estremità seguono il tipo della proposta
-        try { return pezzi(t, rotta, q, base, fine, l); } finally { q.tipo = voluto; }
+        try {
+            l = pezzi(t, rotta, q, base, fine, l);
+            if (l != null) for (Strade.Giro g : l) g.rapido = base.rapido > 0 && base.secondi > 0 ? g.secondi * base.rapido / base.secondi : 0;
+            return l;
+        } finally { q.tipo = voluto; }
     }
     private List<Strade.Giro> pezzi(double[] t, double rotta, Strade.Scelte q, Strade.Giro base, String fine, List<Strade.Giro> l) {
         Strade da = scegli(t[0], t[1]), a = scegli(t[2], t[3]);

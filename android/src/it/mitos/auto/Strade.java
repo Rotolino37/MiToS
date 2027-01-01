@@ -415,8 +415,10 @@ final class Strade {
         if (l > 2000 && a != b) w *= 1 + Math.min(.3, Math.max(0, l / Math.max(d, 1) - 1.05));
         return w;
     }
-    /** Quanto può durare in più il percorso più sicuro rispetto al più veloce. */
-    private static final double PIU = 1.2, ALMENO = 60;
+    /** Il percorso più sicuro che dura oltre il 20% (e oltre un minuto) in più del più veloce resta, ma lo dice. Oltre il 50% (e oltre tre minuti) rinuncia a qualche strada principale. */
+    private static final double PIU = 1.2, ALMENO = 60, MASSIMO = 1.5, MINUTI = 180;
+    /** Percentuale di tempo in più da scrivere accanto al nome, 0 se sta nel limite. */
+    static int piu(double secondi, double rapido) { return rapido > 0 && secondi > Math.max(rapido * PIU, rapido + ALMENO) ? (int) Math.round((secondi / rapido - 1) * 100) : 0; }
 
     /**
      * Velocità media credibile, in km/h. Quella nel file viene dalla sola classe dove il limite non è segnato: una terziaria tra le case
@@ -511,7 +513,7 @@ final class Strade {
         return (Math.hypot(x - dx, y - dy) - Math.hypot(x - sx, y - sy)) * .5 * mu * .995 / vmax;
     }
 
-    static final class Giro { Giro veloce; StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast"; final List<String> pari = new ArrayList<>(); // tipi che darebbero lo stesso percorso
+    static final class Giro { Giro veloce; double rapido; /* secondi del più veloce sullo stesso tragitto, 0 se non si sa */ StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast"; final List<String> pari = new ArrayList<>(); // tipi che darebbero lo stesso percorso
 
         /** Punto a tanti metri dalla partenza: x, y, rotta. */
         double[] a(double m) {
@@ -531,12 +533,13 @@ final class Strade {
     Giro giro(double[] tappe, double rotta, Scelte q, double raggio, String chiusura) {
         Giro g = calcola(tappe, rotta, q, raggio, chiusura);
         if (g == null || q.tipo != SICURO || q.tieni != null || q.evita != null) return g;
-        // il più sicuro non deve durare troppo: se supera il limite si pesa meno il disagio, fino a tornare al più veloce
+        // il più sicuro non deve durare troppo: se supera il massimo si pesa meno il disagio, fino a tornare al più veloce
         Giro v = q.veloce;
         if (v == null) { q.tipo = VELOCE; try { v = calcola(tappe, rotta, q, raggio, chiusura); } finally { q.tipo = SICURO; } }
         g.veloce = v;
-        try { for (double f = .6; v != null && f > -.1 && g.secondi > Math.max(v.secondi * PIU, v.secondi + ALMENO); f -= .3) { q.forza = Math.max(0, f); Giro u = calcola(tappe, rotta, q, raggio, chiusura); if (u == null) break; g = u; g.veloce = v; } }
+        try { for (double f = .6; v != null && f > -.1 && g.secondi > Math.max(v.secondi * MASSIMO, v.secondi + MINUTI); f -= .3) { q.forza = Math.max(0, f); Giro u = calcola(tappe, rotta, q, raggio, chiusura); if (u == null) break; g = u; g.veloce = v; } }
         finally { q.forza = 1; }
+        if (v != null) g.rapido = v.secondi;
         return g;
     }
     private Giro calcola(double[] tappe, double rotta, Scelte q, double raggio, String chiusura) {
@@ -582,7 +585,8 @@ final class Strade {
         q.noPedaggi = noPedaggi; q.noAutostrade = noAutostrade; q.noTraghetti = noTraghetti; q.tipo = tipo(modo);
         return q;
     }
-    static String json(Giro g) { return "{\"modo\":\"" + g.modo + "\"," + pari(g) + g.json; }
+    static String json(Giro g) { return "{\"modo\":\"" + g.modo + "\"," + pari(g) + piu(piu(g.secondi, g.rapido)) + g.json; }
+    static String piu(int p) { return p > 0 ? "\"piu\":" + p + "," : ""; }
     /** "pari": anche questi tipi portano sulla stessa strada. */
     static String pari(Giro g) {
         StringBuilder o = new StringBuilder("\"pari\":[");
