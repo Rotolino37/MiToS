@@ -15,6 +15,7 @@ import osmium, shapely
 from osmium.osm import NODE, WAY, RELATION
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from limiti import stima
 
 PBF, OUT, AREA, DATA = sys.argv[1:5]
 RETE = AREA == "rete"  # sole strade principali di tutte le aree, per i viaggi da una mappa all'altra: niente ricerca
@@ -328,18 +329,25 @@ _, et = connected_components(coo_matrix((np.ones(len(r), np.int8), (r, d)), shap
 quanti = np.bincount(et); isola = (et[SA] != et[SB]) | (quanti[et[SA]] < 300)  # le isole vere hanno più di 300 incroci
 dico(f"rete principale {100 * (1 - isola.mean()):.1f}% dei tratti")
 AT = np.zeros(M, np.int64); noti = 0
+regola = lambda cl, segni, i: (50 if urb[i] and cl else FUORI[cl]) if cl < 7 and not segni & SVINCOLO else 0 if segni & SVINCOLO else FUORI[cl]
+qa = np.array(SAT, np.int64); nv_ = [nomi[i].split("\t") for i in SN]
+punti = lambda l, i: np.stack(mondo(np.array([q[i] for q in l]), np.array([q[i + 1] for q in l])), 1) if l else []
+lg = [q for q in luoghi if q[1] <= 4]
+NUOVI = stima(np.stack([NX, NY], 1), SA, SB, np.array(SL) / 10, qa[:, 0], qa[:, 1] | isola * ISOLATO, SV != 0, qa[:, 2], np.array([regola(c, g, i) for i, (c, g, _) in enumerate(SAT)]), [q[0] for q in nv_], [q[1] for q in nv_],
+              punti(civici, 2), punti(poi, 2), punti(lg, 2), [q[1] for q in lg], MU * math.cos(math.radians(float(np.median(mlat)))), [30, 50, 60, 80, 100] if AREA == "svizzera" else [30, 50, 70, 90, 110], dico)
 for i, (cl, segni, lim) in enumerate(SAT):
     stim = 0
     if segni & TRAGHETTO: vel = 14
     else:
         if lim: noti += 1
         else:
-            stim = 1; lim = (50 if urb[i] and cl else FUORI[cl]) if cl < 7 and not segni & SVINCOLO else 0 if segni & SVINCOLO else FUORI[cl]
+            stim = 1; lim = regola(cl, segni, i)
         vel = (VEL_CITTA if urb[i] else VEL)[cl]
         if lim: vel = min(vel, max(8, lim * .92))
         if segni & SVINCOLO: vel = min(vel, 48 if cl < 2 else 34)
         if segni & ROTONDA: vel = min(vel, 26)
         if segni & STERRATA: vel = min(vel, 16)
+    if stim and NUOVI[i]: lim = int(NUOVI[i])  # solo il limite mostrato: i tempi e la scelta dei percorsi restano quelli della regola
     if isola[i]: segni |= ISOLATO
     AT[i] = cl | segni << 4 | (lim if not segni & TRAGHETTO else 0) << 13 | max(1, round(vel)) << 21 | stim << 29
 dico(f"limiti segnati {100 * noti / M:.0f}% dei tratti")

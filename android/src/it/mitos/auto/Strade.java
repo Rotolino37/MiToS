@@ -35,13 +35,17 @@ final class Strade {
     private final ShortBuffer geo;
     private final ByteBuffer nomi, testi, semplici, segni;
     private final int[] divieti, controlli;
-    private final int gx, gy, gw, gh, cella, nTratti, nVoci;
+    private final int gx, gy, gw, gh, cella, nTratti;
+    final int nVoci;
+    /** Solo civici ufficiali: niente strade, serve alla ricerca. */
+    final boolean soloIndirizzi;
     final String descrizione;
     private final Map<Integer, List<Integer>> ctlTratto = new HashMap<>();
     private int ultimo = -1;
 
     Strade(File f) throws IOException {
         nome = f.getName();
+        soloIndirizzi = nome.endsWith(".civici");
         byteTotali = f.length();
         try (RandomAccessFile r = new RandomAccessFile(f, "r")) { tutto = r.getChannel().map(FileChannel.MapMode.READ_ONLY, 0, f.length()); }
         tutto.order(ByteOrder.LITTLE_ENDIAN);
@@ -180,12 +184,33 @@ final class Strade {
             if (aperto(at, 1)) sc = avanti;
             if (aperto(at, 0) && indietro < sc) { sc = indietro; verso = 0; }
             voto += Math.max(0, sc - 12) * .45 / mu;
-            if (s == ultimo) voto -= 7 / mu;
+            if (ultimo >= 0 && s != ultimo) voto += (!collegata(s) ? 12 : (segni(at) & SVINCOLO) > (segni(at(ultimo)) & SVINCOLO) ? 5 : 0) / mu;
         }
         voto += (arrivo ? 0 : classe(at) > 7 ? 5 / mu : 0);
         if (voto < m.punti) {
             m.punti = voto; m.dist = md * mu; m.tratto = s; m.t = mt; m.x = mx; m.y = my; m.arco = s * 2 + verso; m.rotta = verso == 1 ? mr : (mr + 180);
         }
+    }
+    private int ultimoVerso, attornoA = -1;
+    private final Set<Integer> attorno = new HashSet<>();
+    /** La strada s si raggiunge da quella di prima proseguendo nello stesso verso, entro 4 incroci o 120 m. Chi non è collegato parte svantaggiato: parallele, cavalcavia, complanari. */
+    private boolean collegata(int s) {
+        if (attornoA != ultimo * 2 + ultimoVerso) {
+            attornoA = ultimo * 2 + ultimoVerso; attorno.clear();
+            List<int[]> c = new ArrayList<>();
+            c.add(new int[] { attornoA, 0, 0 });
+            for (int k = 0; k < c.size() && k < 200; k++) {
+                int[] e = c.get(k);
+                if (e[1] >= 4 && e[2] > 1200) continue;
+                int n = testa(e[0]);
+                for (int i = primo.get(n), f = primo.get(n + 1); i < f; i++) {
+                    int t = tocca.get(i);
+                    if (t >> 1 == e[0] >> 1 || !aperto(at(t >> 1), t & 1) || !attorno.add(t >> 1)) continue;
+                    c.add(new int[] { t, e[1] + 1, e[2] + lung(t >> 1) });
+                }
+            }
+        }
+        return attorno.contains(s);
     }
     private static double diff(double a, double b) { double d = (b - a) % 360; return d > 180 ? d - 360 : d < -180 ? d + 360 : d; }
 
@@ -197,7 +222,7 @@ final class Strade {
     String strada(double x, double y, double rotta, double avanti) {
         Aggancio g = aggancia(x, y, rotta, 45, false);
         if (g.tratto < 0) { ultimo = -1; return "null"; }
-        ultimo = g.tratto;
+        ultimo = g.tratto; ultimoVerso = g.arco & 1;
         int at = at(g.tratto);
         StringBuilder o = new StringBuilder("{\"nm\":").append(q(nomeStrada(g.tratto))).append(",\"c\":").append(classe(at)).append(",\"lim\":").append(limite(at)).append(",\"st\":").append(stimato(at))
             .append(",\"s\":").append(segni(at)).append(",\"x\":").append(Math.round(g.x)).append(",\"y\":").append(Math.round(g.y)).append(",\"r\":").append(Math.round(g.rotta)).append(",\"ctl\":[");
@@ -645,118 +670,42 @@ final class Strade {
     // ------------------------------------------------------------ ricerca
     static final String[] CAT = {"fuel", "parking", "charging_station", "cafe", "bar", "restaurant", "fast_food", "ice_cream", "pharmacy", "hospital", "supermarket", "convenience", "hotel", "bank", "atm", "museum", "car_repair",
         "tobacco", "station", "library", "theatre", "cinema", "police", "post_office", "stadium", "university", "marketplace", "townhall", "attraction", "school", "airport", "mall", "shop", "place"};
-    private static final double[] PESO_LUOGO = {30, 22, 14, 8, 6, 4, 2};
 
     static String semplice(String s) {
         return Normalizer.normalize(s.toLowerCase(java.util.Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replace("ß", "ss").replace("đ", "d").replace("ł", "l").replace("ø", "o").replaceAll("[^a-z0-9]+", " ").trim();
     }
 
-    static final class Trovata { int voce, civico; double punti; }
-
-    List<Trovata> cerca(String testo, double x, double y, int max) {
-        String[] w = semplice(testo).split(" ");
-        List<Trovata> r = new ArrayList<>();
-        if (w[0].isEmpty()) return r;
-        int num = -1;
-        for (int i = w.length - 1; i > 0; i--) if (w[i].matches("\\d{1,5}[a-z]?")) { num = i; break; }
-        if (num > 0) {
-            // "via Roma 12 b": la lettera può essere staccata
-            String c = w[num];
-            List<String> l = new ArrayList<>(Arrays.asList(w));
-            l.remove(num);
-            if (num < l.size() && l.get(num).length() == 1 && c.matches("\\d+")) c += l.remove(num);
-            scorri(l.toArray(new String[0]), x, y, max, r, c);
-        }
-        scorri(w, x, y, max, r, null);
-        if (r.isEmpty()) {
-            // errore di battitura: bastano le prime lettere di ogni parola
-            String[] v = w.clone();
-            boolean corto = false;
-            for (int i = 0; i < v.length; i++) if (v[i].length() > 4) { v[i] = v[i].substring(0, Math.max(4, v[i].length() - 2)); corto = true; }
-            if (corto) scorri(v, x, y, max, r, null);
-        }
-        return r;
+    int tipo(int voce) { return voci.get(voce * 6 + 4); }
+    int voceX(int voce) { return voci.get(voce * 6 + 2); }
+    int voceY(int voce) { return voci.get(voce * 6 + 3); }
+    int civicoX(int i) { return civici.get(i * 3 + 1); }
+    int civicoY(int i) { return civici.get(i * 3 + 2); }
+    ByteBuffer testoSemplice() { return semplici.duplicate(); }
+    /** Le voci sono in ordine: vie, paesi, attività. */
+    int primoLuogo() {
+        int lo = 0, hi = nVoci;
+        while (lo < hi) { int m = (lo + hi) >>> 1; if (tipo(m) == 1000) lo = m + 1; else hi = m; }
+        return lo;
     }
-
-    private void scorri(String[] parole, double x, double y, int max, List<Trovata> r, String civico) {
-        byte[][] w = new byte[parole.length][];
-        for (int i = 0; i < w.length; i++) w[i] = parole[i].getBytes(StandardCharsets.US_ASCII);
-        // si cerca per prima la parola più lunga, che scarta di più
-        int guida = 0;
-        for (int i = 1; i < w.length; i++) if (w[i].length > w[guida].length) guida = i;
-        double mu = metri(y) / 1000;
-        byte[] b = new byte[1 << 16];
-        ByteBuffer s = semplici.duplicate();
-        int resto = 0, voce = 0;
-        int ultimaVoce = nVoci;
-        while (voce < ultimaVoce) {
-            int n = Math.min(b.length - resto, s.remaining());
-            s.get(b, resto, n);
-            int fine = resto + n, i = 0;
-            while (true) {
-                int e = i;
-                while (e < fine && b[e] != 10) e++;
-                if (e == fine) break;
-                if (haParola(b, i, e, w[guida])) {
-                    boolean ok = true;
-                    for (int k = 0; k < w.length && ok; k++) if (k != guida) ok = haParola(b, i, e, w[k]);
-                    if (ok) valuta(voce, b, i, e, w, x, y, mu, max, r, civico);
-                }
-                voce++;
-                i = e + 1;
-            }
-            resto = fine - i;
-            System.arraycopy(b, i, b, 0, resto);
-            if (n == 0) break;
-        }
+    /** Nome della voce, semplificato, senza il comune: lettere scritte in b. */
+    int nomeSemplice(int voce, byte[] b) {
+        int p = voci.get(voce * 6 + 1), n = Math.min(b.length, voci.get(voce * 6 + 7) - 1 - p), k = 0;
+        while (k < n && (b[k] = semplici.get(p + k)) != 124) k++;
+        return k;
     }
-
-    private static boolean haParola(byte[] b, int da, int a, byte[] w) {
-        int l = w.length;
-        byte p = w[0];
-        for (int i = da; i + l <= a; i++) {
-            if (b[i] != p || i > da && b[i - 1] != 32 && b[i - 1] != 124) continue;
-            int k = 1;
-            while (k < l && b[i + k] == w[k]) k++;
-            if (k == l) return true;
-        }
-        return false;
+    /** Nome e comune semplificati: uguali in file diversi se la via è la stessa. */
+    String chiave(int voce) {
+        int p = voci.get(voce * 6 + 1);
+        byte[] b = new byte[voci.get(voce * 6 + 7) - 1 - p];
+        for (int k = 0; k < b.length; k++) b[k] = semplici.get(p + k);
+        return new String(b, StandardCharsets.US_ASCII);
     }
-
-    private void valuta(int voce, byte[] b, int da, int a, byte[][] w, double x, double y, double mu, int max, List<Trovata> r, String civico) {
-        int tipo = voci.get(voce * 6 + 4), nc = -1;
-        if (civico != null) {
-            if (tipo < 1000) return;
-            nc = trovaCivico(voce, civico);
-            if (nc < 0) return;
-        }
-        double km = Math.hypot(voci.get(voce * 6 + 2) - x, voci.get(voce * 6 + 3) - y) * mu, p = -Math.min(km, 40) * .35 - Math.min(km, 200) * .05;
-        if (tipo >= 2000) p += PESO_LUOGO[tipo - 2000]; else if (tipo >= 1000) p += 3;
-        if (civico != null) p += 25;
-        int fn = da;
-        while (fn < a && b[fn] != 124) fn++;
-        // tutte le parole nel nome, e nome uguale a quanto scritto
-        int nelNome = 0, lettere = w.length - 1;
-        for (byte[] q : w) { if (haParola(b, da, fn, q)) nelNome++; lettere += q.length; }
-        if (nelNome == 0) return;
-        p += nelNome * 2;
-        if (lettere == fn - da && nelNome == w.length) p += 10;
-        boolean inizio = fn - da >= w[0].length;
-        for (int k = 0; inizio && k < w[0].length; k++) if (b[da + k] != w[0][k]) inizio = false;
-        if (inizio) p += 3;
-        if (r.size() == max && r.get(max - 1).punti >= p) return;
-        for (Trovata t : r) if (t.voce == voce) return;
-        Trovata t = new Trovata();
-        t.voce = voce; t.punti = p; t.civico = nc;
-        int i = 0;
-        while (i < r.size() && r.get(i).punti >= p) i++;
-        r.add(i, t);
-        if (r.size() > max) r.remove(max);
-    }
+    private static int lettera(String c) { return c.matches("\\d+") ? 0 : c.charAt(c.length() - 1) - 96; }
+    boolean civicoUguale(int i, String c) { return civici.get(i * 3) == (Integer.parseInt(c.replaceAll("\\D", "")) | lettera(c) << 20); }
 
     /** Civico esatto o, se manca, il più vicino entro 10 numeri. */
-    private int trovaCivico(int voce, String c) {
-        int n = Integer.parseInt(c.replaceAll("\\D", "")), l = c.matches("\\d+") ? 0 : c.charAt(c.length() - 1) - 96, m = 11, r = -1;
+    int trovaCivico(int voce, String c) {
+        int n = Integer.parseInt(c.replaceAll("\\D", "")), l = lettera(c), m = 11, r = -1;
         for (int i = voci.get(voce * 6 + 5), f = voci.get(voce * 6 + 11); i < f; i++) {
             int v = civici.get(i * 3), vn = v & 0xfffff, vl = v >> 20;
             if (vn == n && vl == l) return i;
@@ -775,26 +724,26 @@ final class Strade {
         return new String(b, StandardCharsets.UTF_8).split("\t", -1);
     }
 
-    String voceJson(Trovata t, double x, double y) {
+    String voceJson(Ricerca.Trovata t, double x, double y) {
         int tipo = voci.get(t.voce * 6 + 4), vx = voci.get(t.voce * 6 + 2), vy = voci.get(t.voce * 6 + 3);
         String[] s = testo(t.voce);
         String n = s[0];
         if (t.civico >= 0) { int c = civici.get(t.civico * 3); n += " " + (c & 0xfffff) + (c >> 20 > 0 ? "/" + (char) (c >> 20 | 64) : ""); vx = civici.get(t.civico * 3 + 1); vy = civici.get(t.civico * 3 + 2); }
-        return "{\"n\":" + q(n) + ",\"c\":" + q(s[1]) + ",\"t\":\"" + (tipo >= 2000 ? "luogo" : tipo >= 1000 ? t.civico >= 0 ? "civico" : "via" : CAT[tipo]) + "\",\"x\":" + vx + ",\"y\":" + vy + ",\"m\":" + Math.round(Math.hypot(vx - x, vy - y) * metri(y)) + "}";
+        return "{\"n\":" + q(n) + ",\"c\":" + q(s[1]) + ",\"t\":\"" + (tipo >= 2000 ? "luogo" : tipo >= 1000 ? t.civico >= 0 ? "civico" : "via" : CAT[tipo]) + "\",\"x\":" + vx + ",\"y\":" + vy + ",\"m\":" + Math.round(Math.hypot(vx - x, vy - y) * metri(y)) + (t.chiesto != null && !t.esatto && tipo >= 1000 && tipo < 2000 ? ",\"nc\":" + q(t.chiesto) : "") + "}";
     }
 
     /** I posti più vicini di una o più categorie. */
-    List<Trovata> vicini(String categorie, double x, double y, int max) {
+    List<Ricerca.Trovata> vicini(String categorie, double x, double y, int max) {
         boolean[] si = new boolean[CAT.length];
         for (String c : categorie.split(",")) for (int i = 0; i < CAT.length; i++) if (CAT[i].equals(c)) si[i] = true;
-        List<Trovata> r = new ArrayList<>();
+        List<Ricerca.Trovata> r = new ArrayList<>();
         for (int i = 0; i < nVoci; i++) {
             int t = voci.get(i * 6 + 4);
             if (t >= 1000 || !si[t]) continue;
             double p = -Math.hypot(voci.get(i * 6 + 2) - x, voci.get(i * 6 + 3) - y);
             if (r.size() == max && r.get(max - 1).punti >= p) continue;
-            Trovata v = new Trovata();
-            v.voce = i; v.punti = p; v.civico = -1;
+            Ricerca.Trovata v = new Ricerca.Trovata();
+            v.s = this; v.voce = i; v.punti = p; v.civico = -1;
             int k = 0;
             while (k < r.size() && r.get(k).punti >= p) k++;
             r.add(k, v);
