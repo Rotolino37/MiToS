@@ -7,10 +7,11 @@ DALLA 0.10.4 ALLA 0.10.5
     per primo si sceglie in Impostazioni > Navigatore > Percorso preferito.
     Il piu' sicuro resta sulle strade principali e usa le secondarie solo per arrivare.
     Corretto anche il piu' veloce: le stradine senza limite segnato sembravano troppo rapide.
- 3. Home: con un percorso attivo compare sopra l'auto la prossima svolta, con distanza e
-    via. Un tocco apre il navigatore.
- 4. Musica del telefono: se il collegamento cade un attimo, MiToS richiede anche la sorgente
-    audio, non solo la riproduzione. All'avvio della guida il registro annota lo stato audio.
+ 3. Home: con un percorso attivo compare sopra l'auto la prossima svolta, con distanza,
+    via e ora di arrivo. Un tocco apre il navigatore.
+ 4. Musica del telefono che va avanti senza sentirsi: MiToS se ne accorge in 10-15 secondi e
+    la richiede, al massimo 3 volte ogni 10 minuti. Il registro lo annota.
+    Durante le indicazioni la musica si abbassa. Se la radio reagisce male, MiToS smette da solo.
  5. Indirizzi: accetta numero davanti alla via, n., int., scala e solo il cognome. Si arriva
     sulla via dell'indirizzo, non sul retro di un'altra.
 

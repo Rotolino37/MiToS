@@ -77,6 +77,7 @@ final class Ponte {
     @JavascriptInterface public String siri() { return a.siri(); }
     @JavascriptInterface public void siriVolante(boolean si) { a.siriVolante(si); }
     @JavascriptInterface public void provaTasti(boolean si) { a.runOnUiThread(() -> a.provaTasti(si)); }
+    @JavascriptInterface public void voce(boolean si, boolean abbassa) { a.voce(si, abbassa); }
     @JavascriptInterface public void audioNota(String m) { a.nota(m); }
     /** Dov'è l'audio della chiamata: 0 sull'iPhone, 1 in passaggio, 2 in auto, -1 non si sa. */
     @JavascriptInterface public int audioChiamata() { return a.vivavoce.audio(); }

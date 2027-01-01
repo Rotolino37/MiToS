@@ -395,6 +395,12 @@ if MODERNO:
     ok("sei pulsanti in una colonna a destra", js("[...document.querySelectorAll('#tools .btn')].length===6&&new Set([...document.querySelectorAll('#tools .btn')].map(b=>Math.round(b.getBoundingClientRect().left))).size===1") and R("#tools")[0] > 1100)
     js("go('home')"); time.sleep(1.5); foto("home_svolta"); ok("svolta nella Home", js("!$('#hnav').hidden&&$('#hnT').textContent.length>3&&$('#hnD').textContent.length>0"), js("$('#hnD').textContent"))
     js("$('#hnav').click()"); time.sleep(1); ok("dalla svolta al navigatore", js("S.view==='nav'")); js("$('#end').click();go('home')"); time.sleep(1); ok("senza percorso nessuna svolta in Home", js("$('#hnav').hidden"))
+    # musica del telefono: abbassata durante le indicazioni, richiesta se va avanti ma non si sente
+    fuoco = lambda: shell("dumpsys audio | sed -n '/Audio Focus stack/,/Audio event log/p;/focus commands/,/^$/p' | grep it.mitos.auto | tail -6", bene=False)
+    segnale(2, 9, 2); segnale(0, 0, 3); segnale(2, 13, 1); time.sleep(1); prima = fuoco(); js("voice=true;CFG.duck=false;say('Prova della voce');beep(1)"); time.sleep(3); dopo = fuoco(); print("audio chiesto dalla voce della pagina:", dopo if dopo != prima else "no")
+    js("MiToSNativo.voce(true,true)"); ok("musica abbassata durante le indicazioni", attendi(lambda: "MAY_DUCK" in fuoco() or "loss: " in fuoco(), 5), fuoco()[-200:]); js("MiToSNativo.voce(false,false)"); time.sleep(1)
+    js("window.OSC=new AudioContext();OSC.resume();window.OS1=OSC.createOscillator();OS1.connect(OSC.destination);OS1.start()"); time.sleep(22); pulito(); js("OS1.stop();OSC.close()"); ok("musica muta: richiesta di nuovo", attendi(lambda: any("2.27 " in r for r in comandi(2)), 25), str(comandi(2))[-160:])
+    js("MiToSNativo.voce(true,true)"); time.sleep(.5); segnale(0, 0, 10); ok("se la radio cambia sorgente non si abbassa più", attendi(lambda: "Musica non più abbassata" in shell("cat /sdcard/MiToS/log/*.log"), 20)); js("MiToSNativo.voce(false,false)"); nat("comando", 0, 0, "[0]", ""); segnale(0, 0, 0)
     ok("nota sull'audio nel registro", "Nota, percorso avviato" in shell("cat /sdcard/MiToS/log/*.log"))
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
 time.sleep(6); ok("nessuna coordinata né nome di file nel registro", (lambda x: "Sistema" in x and "45.66" not in x and "Prova MiToS" not in x)(re.sub(r"(?m)^\S+ \S+ ", "", shell("cat /sdcard/MiToS/log/*.log"))))
