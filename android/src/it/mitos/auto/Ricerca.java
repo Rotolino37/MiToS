@@ -73,7 +73,7 @@ final class Ricerca {
 
     /** Un modo di leggere la richiesta: parole da trovare e, se c'è, il paese attorno a cui cercarle. */
     private static final class Lettura {
-        Parola[] p; Strade solo; double x, y, km; int peso; boolean luogo; String civico; int guida = -1;
+        Parola[] p; Strade solo; double x, y, km; int peso; boolean luogo; String civico; byte[] comune; int guida = -1;
         Lettura(List<String> v, String civico) {
             boolean data = false;
             for (String t : v) data |= MESI.contains(t);
@@ -168,7 +168,7 @@ final class Ricerca {
                 List<String> resto = new ArrayList<>(w.subList(0, posti.get(j)[0]));
                 resto.addAll(w.subList(posti.get(j)[1], w.size()));
                 Lettura n = new Lettura(piene(resto), civ);
-                n.luogo = true; n.x = s.voceX(v); n.y = s.voceY(v); n.km = KM_LUOGO[t]; n.peso = peso;
+                n.luogo = true; n.x = s.voceX(v); n.y = s.voceY(v); n.km = KM_LUOGO[t]; n.peso = peso; n.comune = Arrays.copyOf(b, k);
                 int z = 0;
                 while (z < r.size() && r.get(z).peso >= peso) z++;
                 r.add(z, n);
@@ -317,6 +317,10 @@ final class Ricerca {
             double kd = Math.hypot(s.voceX(voce) - l.x, s.voceY(voce) - l.y) * mu;
             if (kd > l.km) return;
             p += 4 + l.peso * .15 - kd * .6;
+            // il comune scritto vale più del numero giusto nel comune accanto
+            boolean suo = fn + 1 + l.comune.length == e;
+            for (int c = 0; suo && c < l.comune.length; c++) suo = b[fn + 1 + c] == l.comune[c];
+            if (suo) p += 10;
         } else p -= Math.min(km, 40) * .3 + Math.min(km, 200) * .05;
         if (tipo >= 2000) p += mancano > 0 ? -6 : PESO_LUOGO[Math.min(6, tipo - 2000)] * (altre == 0 || w.length == nome && (usati & 1) != 0 ? 1 : .35);
         else if (tipo >= 1000) p += 3;
