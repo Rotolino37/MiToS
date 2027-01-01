@@ -1768,7 +1768,7 @@ $('#tool').addEventListener('click',e=>{const b=e.target.closest('button,[data-b
 
 /* equalizzatore: il chip ha due bande, bassi e alti. Uno stile tiene bassi, alti e loudness; il bilanciamento resta com'è */
 let eqT=0;const eqSt=()=>{const l=store.get('eqstili',[]);return Array.isArray(l)?l:[]},eqOra=()=>({b:(EQ[0]===undefined?10:EQ[0])-10,a:(EQ[1]===undefined?10:EQ[1])-10,l:(SUO[11]||[])[0]===1?1:0,f:SUO[8]||[8,8],c:(SUO[10]||[])[0]}),eqVale=([,b,a,l],o)=>b===o.b&&a===o.a&&(l===undefined||l===o.l);
-const EQF=[['Normale',0],['Loudness',1]],EQP=[['Centro','8,8'],['Guidatore','5,5'],['Davanti','8,4']];
+const EQF=[['Normale',0],['Loudness',1]],EQP=[['Centro','8,8'],['Guidatore','5,7'],['Davanti','8,4']];
 function eqPosto(f){return `left:${(f[0]/16*100).toFixed(2)}%;top:${(f[1]/16*100).toFixed(2)}%`}
 const eqNota=f=>f[0]===8&&f[1]===8?'Al centro':[RNF.fad(f[1]-8),RNF.bal(f[0]-8)].filter(q=>q!=='Centro').join(', ').replace('dav','davanti').replace('die','dietro').replace('sin','a sinistra').replace('des','a destra');
 function eqPane(){const o=eqOra(),T=TONI.map(([n,q])=>[n,...q.split(',').map(Number)]),M=eqSt(),b=(q,k)=>`<button class="btn" data-eq="${k}" aria-pressed="${eqVale(q,o)}">${esc(q[0])}</button>`,mio=M.findIndex(q=>eqVale(q,o));
