@@ -6,6 +6,7 @@ DALLA 0.10.4 ALLA 0.10.5
  2. Tre tipi di percorso: piu' sicuro (predefinito), piu' veloce, piu' breve. Quello proposto
     per primo si sceglie in Impostazioni > Navigatore > Percorso preferito.
     Il piu' sicuro resta sulle strade principali e usa le secondarie solo per arrivare.
+    Dura al massimo il 20% in piu' del piu' veloce.
     Corretto anche il piu' veloce: le stradine senza limite segnato sembravano troppo rapide.
  3. Home: con un percorso attivo compare sopra l'auto la prossima svolta, con distanza,
     via e ora di arrivo. Un tocco apre il navigatore.
