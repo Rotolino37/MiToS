@@ -2,6 +2,7 @@ name: Strade
 # Prepara i file per ricerca, percorsi e limiti senza rete e li aggiunge alla release "mappe":
 # AREA.strade da OpenStreetMap, AREA.civici dall'archivio nazionale dei numeri civici (ANNCSU), solo per l'Italia.
 # Dal ramo prova-dati i file finiscono nella release di prova "prova-dati", mai in quella vera.
+# Ogni file nuovo passa da mappe/controlla.py: se è uguale o sospetto resta quello pubblicato. L'esito è in resoconto.json, nella stessa release.
 # Parte da "Run workflow" o cambiando mappe/AGGIORNA_STRADE, che contiene le aree da rifare.
 on:
   workflow_dispatch:
@@ -9,6 +10,10 @@ on:
       aree:
         description: "Aree separate da spazio, oppure: tutte"
         default: tutte
+      forza:
+        description: "Pubblica anche se la dimensione cambia molto"
+        type: boolean
+        default: false
   push:
     branches: [main, prova-dati]
     paths: [mappe/AGGIORNA_STRADE]
@@ -44,7 +49,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dati out; G=https://download.geofabrik.de/europe
-          prendi() { curl -sfL --retry 20 --retry-delay 30 --retry-all-errors -o "dati/$1" "$2"; }
+          # Geofabrik rifiuta alcuni server di GitHub: in quel caso si prende la copia di OpenStreetMap Francia
+          prendi() {
+            curl -sfL --connect-timeout 30 --retry 4 --retry-delay 20 --retry-all-errors -o "dati/$1" "$2" && return
+            local u=${2#"$G/"}; [ "$u" != italy/nord-est-latest.osm.pbf ] || u=italy-latest.osm.pbf
+            echo "Geofabrik non risponde, uso la copia: $u"
+            curl -sfL --connect-timeout 30 --retry 8 --retry-delay 30 --retry-all-errors -o "dati/$1" "https://download.openstreetmap.fr/extracts/europe/$u"
+          }
           PRINCIPALI='w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link'
           case $n in
             veneto) F=nord-est.pbf; prendi $F $G/italy/nord-est-latest.osm.pbf;;
@@ -60,9 +71,9 @@ jobs:
             osmium merge --overwrite -o dati/area.pbf dati/r-it.pbf dati/r-si.pbf dati/r-hr.pbf dati/r-ch.pbf
           else osmium extract -p mappe/aree/$n.geojson -s smart -S types=multipolygon,boundary --overwrite -o dati/area.pbf dati/$F; fi
           ls -l dati/area.pbf
-          python3 mappe/strade.py dati/area.pbf out/$n-$D.strade $n $D
+          python3 mappe/strade.py dati/area.pbf out/$n-$D.strade $n $D | tee out/$n.log
       - uses: actions/upload-artifact@v4
-        with: {name: "strade-${{ matrix.area }}", path: out/*.strade, retention-days: 2, compression-level: 0}
+        with: {name: "strade-${{ matrix.area }}", path: "out/*", retention-days: 2, compression-level: 0}
   civici:
     needs: elenco
     if: needs.elenco.outputs.civici != '[]'
@@ -92,7 +103,7 @@ jobs:
     needs: [prepara, civici]
     if: always()
     runs-on: ubuntu-latest
-    env: {GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}", DEST: "${{ github.ref == 'refs/heads/prova-dati' && 'prova-dati' || 'mappe' }}"}
+    env: {GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}", FORZA: "${{ inputs.forza && '1' || '0' }}", DEST: "${{ github.ref == 'refs/heads/prova-dati' && 'prova-dati' || 'mappe' }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -107,9 +118,12 @@ jobs:
           for f in out/*.strade out/*.civici; do
             [ -e $f ] || continue
             e=${f##*.}; b=$(basename $f .$e); D=${b##*-}; n=${b%-*}
+            gh release download $DEST -R $R -p mappe.json -D out --clobber
+            python3 mappe/controlla.py $f $n $D out/mappe.json out/resoconto.json out/$n.log || continue
             for t in 1 2 3; do gh release upload $DEST $f -R $R --clobber && break; [ $t = 3 ] && exit 1; sleep 20; done
             gh release download $DEST -R $R -p mappe.json -D out --clobber
             python3 mappe/indice_strade.py out/mappe.json $f $R $n $D
             gh release upload $DEST out/mappe.json -R $R --clobber
             gh release view $DEST -R $R --json assets -q '.assets[].name' | grep "^$n-[0-9]*\.$e$" | grep -vx "$b.$e" | while read -r v; do gh release delete-asset $DEST "$v" -R $R -y; done || true
           done
+          [ ! -e out/resoconto.json ] || { cat out/resoconto.json; gh release upload $DEST out/resoconto.json -R $R --clobber; }
