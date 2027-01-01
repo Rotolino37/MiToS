@@ -64,7 +64,7 @@ final class Naviga {
     String stato() {
         JSONArray a = new JSONArray();
         for (Strade s : aperte) try { a.put(new JSONObject(s.descrizione).put("file", s.nome)); } catch (Exception ignore) {}
-        return "{\"l\":" + a + "}";
+        return "{\"l\":" + a + ",\"civici\":" + indirizzi.size() + "}";
     }
 
     /** Il file che conosce tutti i punti: quello con le strade più vicine, a parità il più grande. */

@@ -143,6 +143,8 @@ ok("mappa copiata nella memoria interna", attendi(lambda: any(m["id"] == "veneto
 ok("strade aperte", attendi(lambda: len(nat("strade")["l"]) == 1, 60), str(nat("strade"))[:200])
 def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;window.nat=function(e,d){{if(e==='{ev}'&&!d.altri){{window.nat=o;r(JSON.stringify(d))}}else if(o)o(e,d)}};MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})}})", 40)
 r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
+r = json.loads(chiedi("trovati", "cerca", 9003, "via rma 12 treviso", 71673524, 47935280, 5)); ok("ricerca con un errore di battitura", r["l"] and "Roma" in r["l"][0]["n"] and r["l"][0]["c"] == "Treviso", str(r)[:200])
+r = json.loads(chiedi("trovati", "cerca", 9004, "v.le montegrappa 99999 tv", 71673524, 47935280, 5)); ok("civico che non esiste: resta la via", r["l"] and r["l"][0].get("nc") == "99999", str(r)[:200])
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
@@ -501,12 +503,12 @@ if not MODERNO:
         ok("vecchia versione tolta", len(nat("mappe")["locali"]) == 1)
     else: ok("elenco mappe da GitHub", False)
 # tutte le aree insieme, come sulla radio: spazio di indirizzi a 32 bit e 1 GB di memoria
-tutte = [x for x in os.listdir("tutte") if x.endswith(".strade")] if os.path.isdir("tutte") else []
+tutte = [x for x in os.listdir("tutte") if x.endswith((".strade", ".civici"))] if os.path.isdir("tutte") else []
 if tutte:
-    shell(f"am force-stop {P}"); shell("rm -f /sdcard/MiToS/mappe/*.strade")
+    shell(f"am force-stop {P}"); shell("rm -f /sdcard/MiToS/mappe/*.strade /sdcard/MiToS/mappe/*.civici")
     for x in tutte: adb(f"push tutte/{x} /sdcard/MiToS/mappe/{x}", t=300)
     shell("logcat -c", bene=False); avvia()
-    n = len([x for x in tutte if not x.startswith(("rete-", "veneto-"))])
+    n = len([x for x in tutte if x.endswith(".strade") and not x.startswith(("rete-", "veneto-"))])
     ok("tutte le strade aperte", attendi(lambda: len(nat("strade")["l"]) == n, 90, 2), f'{len(nat("strade")["l"])} su {n}')
     X = lambda lo: round((lo + 180) / 360 * 134217728)
     Y = lambda la: round((1 - math.log(math.tan(math.radians(la)) + 1 / math.cos(math.radians(la))) / math.pi) / 2 * 134217728)
@@ -515,6 +517,10 @@ if tutte:
         m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
         ok("viaggio " + nome, km[0] < m < km[1], f'{len(r["l"])} proposte, {m:.0f} km, {r["ms"]} ms {r["errore"]}')
     r = json.loads(chiedi("trovati", "cerca", 9101, "piazza navona roma", X(12.245), Y(45.665), 5)); ok("ricerca in tutte le aree", r["l"] and "Navona" in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:160])
+    if any(x.endswith(".civici") for x in tutte):
+        ok("civici ufficiali aperti", attendi(lambda: nat("strade").get("civici"), 60, 2), str(nat("strade"))[:300])
+        for q, c in (("via del corso 300 roma", "300"), ("corso buenos aires 33 milano", "33"), ("via toledo 156 napoli", "156"), ("corso bueno aires 33 milano", "33")):
+            r = json.loads(chiedi("trovati", "cerca", 9102, q, X(12.245), Y(45.665), 5)); ok("civico: " + q, r["l"] and r["l"][0]["t"] == "civico" and not r["l"][0].get("nc") and c in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:200])
     print("memoria:", re.sub(r"\s+", " ", " ".join(re.findall(r"(?:Native Heap|Dalvik Heap|TOTAL)\s+\d+.*", shell(f"dumpsys meminfo {P}"))[:3])))
 # chiavetta finta: un disco virtuale di Android
 avvia(); adb("root", bene=False); time.sleep(4); adb("wait-for-device")
