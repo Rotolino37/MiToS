@@ -1,4 +1,4 @@
-"""Aggiunge a mappe.json il file stradale di un'area. Uso: indice_strade.py mappe.json FILE.strade REPO AREA DATA"""
+"""Aggiunge a mappe.json il file stradale o dei civici di un'area. Uso: indice_strade.py mappe.json FILE.strade|FILE.civici REPO AREA DATA"""
 import hashlib, json, os, sys
 indice, f, repo, area, data = sys.argv[1:6]
 o = json.load(open(indice, encoding="utf-8"))
@@ -11,7 +11,7 @@ n = os.path.basename(f)
 voce = {"file": n, "data": data, "byte": os.path.getsize(f), "sha256": h.hexdigest(), "url": f"https://github.com/{repo}/releases/download/mappe/{n}"}
 for m in [] if area == "rete" else o["mappe"]:
     if m["id"] == area:
-        m["strade"] = voce
+        m["civici" if n.endswith(".civici") else "strade"] = voce
         break
 else:
     if area != "rete": sys.exit("Area non in elenco: " + area)

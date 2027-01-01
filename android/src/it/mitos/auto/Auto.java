@@ -20,10 +20,10 @@ import org.json.JSONObject;
  * Collegamento a com.syu.ms: segnali dell'auto, radio FM, Bluetooth del telefono, sorgente audio.
  * Codici ricavati dall'APK 26.1202: toolkit 1 = modulo; modulo 1 = comando, 3 = ascolta, 4 = smetti; ascoltatore 1 = dato.
  * Al CANbus non si inviano mai comandi: passano solo quelli elencati in AMMESSI.
- * Nomi e numeri del telefono restano in memoria: mai nel registro, nella pagina di controllo o su disco.
+ * Nomi e numeri del telefono: rubrica e ultime chiamate stanno nella memoria privata dell'app, mai nel registro o nella pagina di controllo.
  */
 final class Auto {
-    interface Eco { void segnale(String modulo, int codice, int[] v, String[] s); void rubrica(int n); void tasto(String da, int n); void collegato(boolean si); }
+    interface Eco { void segnale(String modulo, int codice, int[] v, String[] s); void rubrica(int n, boolean salvata); void tasto(String da, int n); void collegato(boolean si); }
     private static final String TK = "com.syu.ipc.IRemoteToolkit", MO = "com.syu.ipc.IRemoteModule", CB = "com.syu.ipc.IModuleCallback";
     private static final int PRINCIPALE = 0, RADIO = 1, BT = 2, SUONO = 4, CANBUS = 7;
     private static final int[] MODULI = {PRINCIPALE, RADIO, BT, CANBUS, SUONO};
@@ -70,15 +70,14 @@ final class Auto {
     private final Map<String, String> ultimi = new TreeMap<>();
     private IBinder toolkit;
     private final IBinder[] moduli = new IBinder[MODULI.length];
-    private final Map<String, String> rubrica = new TreeMap<>(String.CASE_INSENSITIVE_ORDER); // nome\tnumero
+    final Rubrica rubrica;
     private boolean voluto, legato, dietro;
     private int tentativi;
     private volatile String stato = "Non avviato";
 
     private final Ascolto[] ascolti = new Ascolto[MODULI.length];
-    private final Runnable avvisaRubrica;
 
-    Auto(Context c, Eco e) { ctx = c.getApplicationContext(); eco = e; for (int i = 0; i < ascolti.length; i++) ascolti[i] = new Ascolto(NOMI[i]); avvisaRubrica = () -> eco.rubrica(rubrica.size()); }
+    Auto(Context c, Eco e) { ctx = c.getApplicationContext(); eco = e; for (int i = 0; i < ascolti.length; i++) ascolti[i] = new Ascolto(NOMI[i]); rubrica = new Rubrica(ctx, h, e::rubrica); registro = new java.io.File(ctx.getFilesDir(), "chiamate.json"); leggiChiamate(); }
     private static int[] codici(int i) { return i == 0 ? COD_PRINCIPALE : i == 1 ? COD_RADIO : i == 2 ? COD_BT : i == 3 ? COD_CANBUS : COD_SUONO; }
 
     private final ServiceConnection filo = new ServiceConnection() {
@@ -110,6 +109,7 @@ final class Auto {
         veicolo(false);
         tasti(false);
         dietro = true;
+        rubrica.interrotta();
         for (int i = 0; i < MODULI.length; i++) if (moduli[i] != null) for (int c : codici(i)) if (!fondo(i, c)) iscrivi(moduli[i], ascolti[i], c, false);
     }
 
@@ -276,12 +276,6 @@ final class Auto {
         } finally { d.recycle(); }
     }
 
-    String rubricaJson() {
-        JSONArray a = new JSONArray();
-        synchronized (rubrica) { for (String k : rubrica.keySet()) { String[] q = k.split("\t", 2); a.put(new JSONArray(Arrays.asList(q))); } }
-        return a.toString();
-    }
-    void svuotaRubrica() { synchronized (rubrica) { rubrica.clear(); } }
 
     JSONObject tutto() {
         JSONObject o = new JSONObject();
@@ -309,7 +303,7 @@ final class Auto {
         Registro.info("Bluetooth", b.toString());
     }
 
-    // ---------- registro delle chiamate: solo in memoria, mai su disco ----------
+    // ---------- registro delle chiamate: nella memoria privata dell'app, le ultime 60 ----------
 
     private static final java.util.LinkedList<JSONArray> CHIAMATE = new java.util.LinkedList<>();
     private int fase;
@@ -328,9 +322,24 @@ final class Auto {
             while (CHIAMATE.size() > 60) CHIAMATE.removeLast();
         }
         chi = numero = "";
+        scriviChiamate();
     }
+    private static java.io.File registro;
+    private static void leggiChiamate() {
+        synchronized (CHIAMATE) {
+            if (!CHIAMATE.isEmpty() || !registro.isFile()) return;
+            try (java.io.FileInputStream in = new java.io.FileInputStream(registro)) {
+                byte[] b = new byte[(int) Math.min(registro.length(), 200_000)];
+                int o = 0, l;
+                while (o < b.length && (l = in.read(b, o, b.length - o)) > 0) o += l;
+                JSONArray a = new JSONArray(new String(b, 0, o, "UTF-8"));
+                for (int i = 0; i < a.length() && i < 60; i++) if (a.optJSONArray(i) != null) CHIAMATE.add(a.getJSONArray(i));
+            } catch (Exception e) { Registro.avviso("Telefono", "Ultime chiamate non leggibili"); }
+        }
+    }
+    private static void scriviChiamate() { final String t = chiamate(); final java.io.File f = registro; if (f != null) Rubrica.suDisco(() -> Rubrica.scrivi(f, t)); }
     static String chiamate() { synchronized (CHIAMATE) { return new JSONArray(CHIAMATE).toString(); } }
-    static void svuotaChiamate() { synchronized (CHIAMATE) { CHIAMATE.clear(); } }
+    static void svuotaChiamate() { synchronized (CHIAMATE) { CHIAMATE.clear(); } scriviChiamate(); }
 
     private final class Ascolto extends Binder {
         private final String mod;
@@ -354,15 +363,17 @@ final class Auto {
             if ("bt".equals(mod)) {
                 if (c == 22) {
                     if (t == null || t.length < 2 || t[0] == null || t[1] == null || t[1].isEmpty()) return true;
-                    synchronized (rubrica) { if (rubrica.size() < 6000) rubrica.put((t[0].isEmpty() ? t[1] : t[0]).replace('\t', ' ') + "\t" + t[1], ""); }
-                    h.removeCallbacks(avvisaRubrica);
-                    h.postDelayed(avvisaRubrica, 700);
+                    rubrica.contatto(t[0], t[1]);
                     return true;
                 }
                 if (c == 8 && t != null && t.length > 0) { chi = t.length > 1 && t[0] != null ? t[0] : ""; String q = t[t.length > 1 ? 1 : 0]; if (q != null && !q.isEmpty()) { numero = q; numeroDa = android.os.SystemClock.elapsedRealtime(); } }
                 if (c == 9 && v != null && v.length > 0) { if (v[0] != fase) Registro.info("Bluetooth", "Stato " + v[0] + ", CarPlay " + carplay()); nota(v[0]); }
                 if (c == 13 || c == 29 || c == 36 || c == 42) stato(c, v);
                 if (c == 5) forma(v, t);
+                if (c == 6 && t != null && t.length > 0) rubrica.indirizzo(t[0]);
+                if (c == 7 && t != null && t.length > 0) rubrica.nome(t[0]);
+                if (c == 9 && v != null && v.length > 0) rubrica.collegato(v[0] >= 2 && v[0] != 6);
+                if (c == 29 && v != null && v.length > 0) rubrica.stato(v[0]);
                 h.post(() -> eco.segnale(mod, c, v, t));
                 return true;
             }
@@ -376,7 +387,7 @@ final class Auto {
             // più dati con lo stesso codice (stazioni memorizzate): si distinguono dal primo numero
             if (("radio".equals(mod) && c == 4 || "sound".equals(mod) && c == 9) && v != null && v.length > 1) k += "." + v[0];
             synchronized (ultimi) { prima = v == null ? null : ultimi.put(k, s); }
-            if (v == null || t != null && t.length > 0 || !s.equals(prima)) {
+            if (v == null || t != null && t.length > 0 || !s.equals(prima) || "sound".equals(mod) && c == 25) { // la finestra originale può riaprirsi senza aver detto di essersi chiusa
                 if (c < 90 && !"radio".equals(mod) && !"sound".equals(mod)) Registro.info("Veicolo", "Segnale " + k + " = " + s);
                 h.post(() -> eco.segnale(mod, c, v, t));
             }

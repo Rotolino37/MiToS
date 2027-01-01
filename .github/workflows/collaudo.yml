@@ -59,7 +59,7 @@ jobs:
       - name: Tutte le strade
         if: matrix.api == 27
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release download mappe -p '*.strade' -D tutte && ls -l tutte
+        run: gh release download mappe -p '*.strade' -p 'italia-*.civici' -D tutte && ls -l tutte
       - name: Prova
         uses: reactivecircus/android-emulator-runner@v2
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -143,6 +143,8 @@ ok("mappa copiata nella memoria interna", attendi(lambda: any(m["id"] == "veneto
 ok("strade aperte", attendi(lambda: len(nat("strade")["l"]) == 1, 60), str(nat("strade"))[:200])
 def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;window.nat=function(e,d){{if(e==='{ev}'&&!d.altri){{window.nat=o;r(JSON.stringify(d))}}else if(o)o(e,d)}};MiToSNativo.{f}({','.join(json.dumps(x) for x in a)})}})", 40)
 r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
+r = json.loads(chiedi("trovati", "cerca", 9003, "via rmoa 12 treviso", 71673524, 47935280, 5)); ok("ricerca con un errore di battitura", r["l"] and "Roma" in r["l"][0]["n"] and r["l"][0]["c"] == "Treviso", str(r)[:200])
+r = json.loads(chiedi("trovati", "cerca", 9004, "v.le monfenera 9999 tv", 71673524, 47935280, 5)); ok("civico che non esiste: resta la via", r["l"] and r["l"][0].get("nc") == "9999", str(r)[:200])
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
@@ -254,6 +256,38 @@ if MODERNO:
     ok("preferito presente dopo un riavvio", attendi(lambda: js("tab='fav',go('phone'),fav().map(q=>q[0]).join()") == "Uno", 10)); foto("preferiti")
     js("go('apps')"); time.sleep(1); ok("app nascoste anche dopo un riavvio", js("!document.querySelector('[data-mio=\"tool:fuel\"]')&&!!document.querySelector('[data-mio=\"go:set\"]')")); foto("app"); js("NSC.clear();store.set('appno',[]);go('home')")
     ok("preferiti fuori dal registro", "0000000200" not in shell("cat /sdcard/MiToS/log/*.log"))
+
+# ---------- rubrica e ultime chiamate salvate, chiamata sopra le altre app ----------
+avvia(); nomi = lambda: [q[0] for q in nat("rubrica")]
+segnale(2, 9, 0); segnale(2, 7, 0, "Prova"); segnale(2, 6, 0, "AABBCCDDEE11"); segnale(2, 9, 2); nat("comando", 2, 26, "", "")
+segnale(2, 29, 2); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 22, 0, "Due_0000000300"); segnale(2, 22, 0, "Tre_0000000400"); segnale(2, 29, 1); ok("rubrica scaricata", attendi(lambda: nomi() == ["Due", "Tre", "Uno"], 8), str(nomi())); time.sleep(4)
+nat("comando", 2, 26, "", ""); segnale(2, 29, 2); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 22, 0, "Tre_0000000400"); segnale(2, 29, 1); ok("contatto cancellato sul telefono: tolto anche qui", attendi(lambda: nomi() == ["Tre", "Uno"], 10), str(nomi()))
+segnale(2, 29, 2); segnale(2, 22, 0, "Uno_0000000200"); segnale(2, 29, 1); time.sleep(5); ok("scaricamento non chiesto o a metà: non si toglie nulla", nomi() == ["Tre", "Uno"], str(nomi()))
+segnale(2, 9, 0); time.sleep(1); ok("telefono scollegato: contatti non visibili", nomi() == []); segnale(2, 9, 2); ok("ricollegato: subito quelli salvati", attendi(lambda: nomi() == ["Tre", "Uno"], 3), str(nomi()))
+segnale(2, 9, 0); segnale(2, 6, 0, "AABBCCDDEE22"); segnale(2, 9, 2); ok("stesso telefono con un altro indirizzo: eredita la rubrica", attendi(lambda: nomi() == ["Tre", "Uno"], 5), str(nomi()))
+if MODERNO:
+    segnale(2, 22, 0, "Uno_0000000200"); attendi(lambda: js("BK.length===2"), 8); js("store.set('telfav',Object.assign(store.get('telfav',{}),{[BTS.mac]:[['Uno','0000000200'],['Tre','0000000400']]}));bknFai();document.querySelector('#launch [data-go=phone]').click()"); ok("Telefono si apre su Chiamate", js("tab") == "log")
+    js("go('home');document.querySelector('#player .tt').click()"); ok("titolo della canzone: In riproduzione", js("S.view+tab") == "phonenow")
+    pulito(); js("tab='fav';phonePane();document.querySelector('.fav [data-nc=\"0000000200\"]').click()"); ok("preferito: un tocco chiama", attendi(lambda: any("2.7 " in r and "0000000200" in r for r in comandi(2)), 6), str(comandi(2))[-160:])
+    js("document.querySelector('.fav [data-fi=\"0\"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:5,clientY:5}))"); time.sleep(1.2); pulito(); js("document.querySelector('.fav [data-fi=\"0\"]').click()"); ok("preferito: la pressione lunga non chiama", js("favM") == 0 and not any("2.7 " in r for r in comandi(2)))
+    foto("preferiti-sposta"); js("document.querySelector('[data-fm=\"1\"]').click()"); ok("preferito spostato", js("fav().map(q=>q[0]).join()") == "Tre,Uno"); js("document.querySelector('[data-fm=ok]').click()")
+    segnale(2, 9, 0); segnale(2, 6, 0, "AABBCCDDEE33"); segnale(2, 9, 2); ok("e i preferiti passano al nuovo indirizzo", attendi(lambda: js("BTS.mac+fav().map(q=>q[0]).join()") == "AABBCCDDEE33Tre,Uno", 6), js("BTS.mac+JSON.stringify(store.get('telnomi'))"))
+    js("go('tool',null,'eq')"); pulito(); js("document.querySelector('[data-eq=\"pos:5,7\"]').click();document.querySelector('[data-eq=\"p:1\"]').click()"); ok("equalizzatore: bilanciamento e stile", attendi(lambda: any("4.3 [5, 7]" in r for r in comandi(4)) and any("4.1 [0, 15]" in r for r in comandi(4)) and any("4.1 [1, 10]" in r for r in comandi(4)), 6), str(comandi(4))[-300:])
+    js("store.set('eqstili',[['Mio',3,-2,1]]);toolPane()"); pulito(); js("document.querySelector('[data-eq=\"m:0\"]').click()"); ok("equalizzatore: stile salvato", attendi(lambda: any("4.1 [0, 13]" in r for r in comandi(4)) and any("4.1 [1, 8]" in r for r in comandi(4)), 6), str(comandi(4))[-300:]); time.sleep(1); foto("equalizzatore")
+    js("go('tool',null,'fuel')"); time.sleep(.5); ok("consumi: colonna non stretta", js("document.querySelector('.fus').clientWidth") > 600); foto("consumi"); js("store.set('eqstili',[]);go('home')")
+nat("chiamate", True); riquadro = lambda: "MiToS chiamata" in shell("dumpsys window windows")
+def destro():
+    """Tocca il tasto a destra del riquadro: l'emulatore 8.1 ha lo schermo più stretto della radio."""
+    d = shell("dumpsys window windows"); i = [m.start() for m in re.finditer("Window #", d)] + [len(d)]
+    for x, y in zip(i, i[1:]):
+        if "MiToS chiamata" in d[x:y].split("\n")[0]: l, t, r, b = map(int, re.search(r"\b(?:mFrame|frame)=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\]", d[x:y]).groups()); return shell(f"input tap {r - 104} {(t + b) // 2}")
+time.sleep(1); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(2, 8, 0, "Uno_0000000200"); segnale(2, 9, 4); ok("chiamata in arrivo sopra un'altra app", attendi(riquadro, 8, .2)); foto("chiamata-sopra")
+destro(); ok("Rispondi", attendi(lambda: any("2.9 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 5); time.sleep(2); pulito(); segnale(4, 2, 9); ok("la finestra originale del volume si chiude a ogni variazione", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 6)); foto("chiamata-in-linea")
+pulito(); destro(); ok("Riaggancia", attendi(lambda: any("2.10 " in r for r in comandi(2)), 6), str(comandi(2))[-160:]); segnale(2, 9, 2); ok("riquadro tolto a fine chiamata", attendi(lambda: not riquadro(), 6))
+segnale(2, 8, 0, "Uno_0000000200"); segnale(2, 9, 4); attendi(riquadro, 8, .2); avvia(); ok("con MiToS davanti resta solo la pagina", attendi(lambda: not riquadro(), 6)); segnale(2, 9, 2); time.sleep(2)
+n = len(nat("registroChiamate") or []); time.sleep(2); shell(f"am force-stop {P}"); avvia(); ok("ultime chiamate e rubrica ancora lì dopo un riavvio", n > 0 and len(nat("registroChiamate")) == n and attendi(lambda: "Uno" in nomi(), 10), f"{n} {nomi()}")
+nat("svuotaChiamate"); nat("cancellaRubrica"); time.sleep(1); shell(f"am force-stop {P}"); avvia(); time.sleep(2); ok("cancellate su richiesta", not nat("registroChiamate") and "Tre" not in nomi(), str(nomi()))
+ok("numeri fuori dal registro", "0000000200" not in shell("cat /sdcard/MiToS/log/*.log")); segnale(2, 9, 0); segnale(2, 9, 2)
 
 # ---------- messaggio della barra: solo a com.syu.ms ----------
 b = shell("dumpsys activity broadcasts | grep -A3 'com.android.ecar.send'")
@@ -501,12 +535,12 @@ if not MODERNO:
         ok("vecchia versione tolta", len(nat("mappe")["locali"]) == 1)
     else: ok("elenco mappe da GitHub", False)
 # tutte le aree insieme, come sulla radio: spazio di indirizzi a 32 bit e 1 GB di memoria
-tutte = [x for x in os.listdir("tutte") if x.endswith(".strade")] if os.path.isdir("tutte") else []
+tutte = [x for x in os.listdir("tutte") if x.endswith((".strade", ".civici"))] if os.path.isdir("tutte") else []
 if tutte:
-    shell(f"am force-stop {P}"); shell("rm -f /sdcard/MiToS/mappe/*.strade")
+    shell(f"am force-stop {P}"); shell("rm -f /sdcard/MiToS/mappe/*.strade /sdcard/MiToS/mappe/*.civici")
     for x in tutte: adb(f"push tutte/{x} /sdcard/MiToS/mappe/{x}", t=300)
     shell("logcat -c", bene=False); avvia()
-    n = len([x for x in tutte if not x.startswith(("rete-", "veneto-"))])
+    n = len([x for x in tutte if x.endswith(".strade") and not x.startswith(("rete-", "veneto-"))])
     ok("tutte le strade aperte", attendi(lambda: len(nat("strade")["l"]) == n, 90, 2), f'{len(nat("strade")["l"])} su {n}')
     X = lambda lo: round((lo + 180) / 360 * 134217728)
     Y = lambda la: round((1 - math.log(math.tan(math.radians(la)) + 1 / math.cos(math.radians(la))) / math.pi) / 2 * 134217728)
@@ -515,6 +549,10 @@ if tutte:
         m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
         ok("viaggio " + nome, km[0] < m < km[1], f'{len(r["l"])} proposte, {m:.0f} km, {r["ms"]} ms {r["errore"]}')
     r = json.loads(chiedi("trovati", "cerca", 9101, "piazza navona roma", X(12.245), Y(45.665), 5)); ok("ricerca in tutte le aree", r["l"] and "Navona" in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:160])
+    if any(x.endswith(".civici") for x in tutte):
+        ok("civici ufficiali aperti", attendi(lambda: nat("strade").get("civici"), 60, 2), str(nat("strade"))[:300])
+        for q, c in (("corso buenos aires 33 milano", "33"), ("via del corso 300 roma", ""), ("via toledo 156 napoli", "156"), ("corso bueno aires 33 milano", "33")):
+            r = json.loads(chiedi("trovati", "cerca", 9102, q, X(12.245), Y(45.665), 5)); ok("civico: " + q, r["l"] and r["l"][0]["t"] == "civico" and (not c or not r["l"][0].get("nc")) and c in r["l"][0]["n"] and q.split()[-1] == r["l"][0]["c"].lower(), f'{r["ms"]} ms ' + str(r["l"][:1])[:200])
     print("memoria:", re.sub(r"\s+", " ", " ".join(re.findall(r"(?:Native Heap|Dalvik Heap|TOTAL)\s+\d+.*", shell(f"dumpsys meminfo {P}"))[:3])))
 # chiavetta finta: un disco virtuale di Android
 avvia(); adb("root", bene=False); time.sleep(4); adb("wait-for-device")

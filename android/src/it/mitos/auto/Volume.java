@@ -26,7 +26,8 @@ final class Volume {
     private Cursore vista;
     private boolean nostro = true, muto, trascina;
     private int valore = -1, massimo = 36, accento = 0xffc1121f, fondo = 0xff202023, testo = 0xfff3f0ea;
-    private long zittoFino;
+    private long zittoFino, nascosta;
+    private final Runnable nascondi = this::nascondi;
     private final Runnable togli = this::togli, annota = () -> Registro.info("Audio", "Volume " + valore + (muto ? ", muto" : ""));
     private final Runnable mostra = () -> { if (SystemClock.elapsedRealtime() >= zittoFino) mostra(); };
 
@@ -35,15 +36,26 @@ final class Volume {
     void nostro(boolean si) { nostro = si; if (!si) togli(); }
     void colori(int ac, int s2, int tx) { accento = ac; fondo = s2; testo = tx; if (vista != null) vista.invalidate(); }
 
+    private void nascondi() {
+        if (!nostro || !a.davanti() && !Telo.permesso(a)) return;
+        nascosta = SystemClock.elapsedRealtime();
+        mano.comando(-7);
+    }
+
     /** Il volume cambia da solo per un po': niente cursore. */
     void zitto(long ms) { zittoFino = Math.max(zittoFino, SystemClock.elapsedRealtime() + ms); h.removeCallbacks(mostra); }
 
     void segnale(int c, int n) {
         if (c == 25) { // finestra originale: con la nostra non serve
-            if (n == 1 && nostro && (a.davanti() || Telo.permesso(a))) { mano.comando(-7); if (!a.davanti()) chiedi(); }
+            if (n == 1 && nostro && (a.davanti() || Telo.permesso(a))) { nascondi.run(); if (!a.davanti()) chiedi(); }
             return;
         }
         if (c != 2 && c != 3) return;
+        if (valore >= 0) { // non sempre la finestra originale avvisa di essersi aperta: si chiude a ogni variazione, e di nuovo appena dopo
+            h.removeCallbacks(nascondi);
+            if (SystemClock.elapsedRealtime() - nascosta > 200) nascondi.run();
+            h.postDelayed(nascondi, 250);
+        }
         boolean primo = valore < 0, uguale = c == 2 ? n == valore : (n == 1) == muto;
         if (c == 2) { valore = n; massimo = Math.max(massimo, n); } else muto = n == 1;
         if (uguale) return;
@@ -68,7 +80,7 @@ final class Volume {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(LARGO, ALTO, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        p.y = 12;
+        p.y = a.chiamata.visibile() ? 24 + Chiamata.ALTO : 12;
         p.windowAnimations = 0;
         p.setTitle("MiToS volume");
         Cursore v = new Cursore();
