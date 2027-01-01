@@ -149,6 +149,11 @@ final class Naviga {
 
     private List<Strade.Giro> unisci(double[] t, double rotta, Strade.Scelte q, Strade.Giro base, String fine) {
         List<Strade.Giro> l = new ArrayList<>();
+        int voluto = q.tipo;
+        if (!"alt".equals(base.modo)) q.tipo = Strade.tipo(base.modo); // anche i pezzi alle estremità seguono il tipo della proposta
+        try { return pezzi(t, rotta, q, base, fine, l); } finally { q.tipo = voluto; }
+    }
+    private List<Strade.Giro> pezzi(double[] t, double rotta, Strade.Scelte q, Strade.Giro base, String fine, List<Strade.Giro> l) {
         Strade da = scegli(t[0], t[1]), a = scegli(t[2], t[3]);
         double primo = Math.min(base.metri / 3, 5000 + rete.lontananza(t[0], t[1], 25000)), ultimo = Math.min(base.metri / 3, 5000 + rete.lontananza(t[2], t[3], 25000));
         double[] x = base.a(primo), y = base.a(base.metri - ultimo);
@@ -172,15 +177,23 @@ final class Naviga {
             String r = "[]", errore = "";
             try {
                 JSONArray a = new JSONArray(tappe);
+                // x, y di ogni tappa; dopo la coppia può esserci l'indirizzo: si arriva sulla sua via, non sul retro di un'altra
                 double[] p = new double[a.length()];
-                for (int i = 0; i < p.length; i++) p[i] = a.getDouble(i);
+                int n = 0;
+                Strade.Scelte q = Strade.scelte(modo, noPedaggi, noAutostrade, noTraghetti);
+                for (int i = 0; i < a.length(); i++) {
+                    Object v = a.get(i);
+                    if (v instanceof Number) p[n++] = ((Number) v).doubleValue();
+                    else if (v instanceof String && n > 1) q.via(p[n - 2], p[n - 1], (String) v);
+                }
+                p = java.util.Arrays.copyOf(p, n);
                 Strade s = scegli(p);
                 if (s == null) {
                     if (aperte.isEmpty()) errore = "Strade non installate";
                     else if (rete == null) errore = "Per andare su un'altra mappa scarica le strade principali";
-                    else { r = lungo(p, rotta, Strade.scelte(modo, noPedaggi, noAutostrade, noTraghetti), solo); if (r.length() < 3) errore = "Percorso non trovato"; }
+                    else { r = lungo(p, rotta, q, solo); if (r.length() < 3) errore = "Percorso non trovato"; }
                 }
-                else { r = s.percorsi(p, rotta, modo, noPedaggi, noAutostrade, noTraghetti, solo, j -> { if (id == ultimoGiro) eco.grezzo("percorsi", "{\"id\":" + id + ",\"altri\":true,\"ms\":" + (android.os.SystemClock.elapsedRealtime() - t) + ",\"errore\":\"\",\"l\":" + j + "}"); }); if (r.length() < 3) errore = "Percorso non trovato"; }
+                else { r = s.percorsi(p, rotta, q, solo, j -> { if (id == ultimoGiro) eco.grezzo("percorsi", "{\"id\":" + id + ",\"altri\":true,\"ms\":" + (android.os.SystemClock.elapsedRealtime() - t) + ",\"errore\":\"\",\"l\":" + j + "}"); }); if (r.length() < 3) errore = "Percorso non trovato"; }
             } catch (OutOfMemoryError e) { errore = "Memoria insufficiente"; Registro.avviso("Navigatore", "Percorso: memoria insufficiente"); }
             catch (Exception e) { errore = "Percorso non trovato"; Registro.errore("Navigatore", "Percorso", e); }
             if (id != ultimoGiro) return;

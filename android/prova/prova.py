@@ -145,6 +145,9 @@ def chiedi(ev, f, *a): return js(f"new Promise(function(r){{var o=window.nat;win
 r = json.loads(chiedi("trovati", "cerca", 9001, "via roma 12", 71673524, 47935280, 5)); ok("ricerca senza rete", r["l"] and "Via Roma" in r["l"][0]["n"], str(r)[:200])
 r = json.loads(chiedi("trovati", "cerca", 9003, "via rmoa 12 treviso", 71673524, 47935280, 5)); ok("ricerca con un errore di battitura", r["l"] and "Roma" in r["l"][0]["n"] and r["l"][0]["c"] == "Treviso", str(r)[:200])
 r = json.loads(chiedi("trovati", "cerca", 9004, "v.le monfenera 9999 tv", 71673524, 47935280, 5)); ok("civico che non esiste: resta la via", r["l"] and r["l"][0].get("nc") == "9999", str(r)[:200])
+r = json.loads(chiedi("trovati", "cerca", 9005, "via roma n. 10 int. 3 treviso", 71673524, 47935280, 5)); ok("numero e interno scritti per esteso", r["l"] and r["l"][0]["n"] == "Via Roma 10", str(r)[:200])
+for m in ("safe", "fast", "short"):
+    r = json.loads(chiedi("percorsi", "percorsi", 9006, '[71673524,47935280,71414227,47990703,"Via Roma 12"]', -1, m, False, False, False, False)); ok("tipo di percorso " + m, r["l"] and r["l"][0]["modo"] == m and len({q["modo"] for q in r["l"]}) == len(r["l"]) and "pari" in r["l"][0], f'{[(q["modo"], q["pari"], round(q["m"] / 1000), round(q["s"] / 60)) for q in r["l"]]} {r["ms"]} ms')
 r = json.loads(chiedi("percorsi", "percorsi", 9002, "[71673524,47935280,71414227,47990703]", -1, "fast", False, False, False, False)); ok("percorso Treviso-Vicenza senza rete", r["l"] and 60000 < r["l"][0]["m"] < 100000, f'{len(r["l"])} proposte, {r["l"][0]["m"]/1000:.0f} km, {r["ms"]} ms' if r["l"] else str(r))
 r = nat("strada", 71674446, 47930561, -1, 0); ok("strada e limite", r and "Roma" in r["nm"], str(r)[:160])
 ok("lettura della mappa a pezzi", js("fetch('/mappe/'+JSON.parse(MiToSNativo.mappe()).locali[0].file+'?da=0&n=7').then(r=>r.text())") == "PMTiles")
@@ -557,6 +560,9 @@ if tutte:
         r = json.loads(chiedi("percorsi", "percorsi", 9100, json.dumps([X(a[1]), Y(a[0]), X(b[1]), Y(b[0])]), -1, "fast", False, False, False, False))
         m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
         ok("viaggio " + nome, km[0] < m < km[1], f'{len(r["l"])} proposte, {m:.0f} km, {r["ms"]} ms {r["errore"]}')
+        r = json.loads(chiedi("percorsi", "percorsi", 9103, json.dumps([X(a[1]), Y(a[0]), X(b[1]), Y(b[0])]), -1, "safe", False, False, False, True))
+        m = sum(q["m"] for q in r["l"][0].get("parti", r["l"][:1])) / 1000 if r["l"] else 0
+        ok("viaggio sicuro " + nome, km[0] < m < km[1] * 1.1, f'{m:.0f} km, {r["ms"]} ms {r["errore"]}')
     r = json.loads(chiedi("trovati", "cerca", 9101, "piazza navona roma", X(12.245), Y(45.665), 5)); ok("ricerca in tutte le aree", r["l"] and "Navona" in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:160])
     if any(x.endswith(".civici") for x in tutte):
         ok("civici ufficiali aperti", attendi(lambda: nat("strade").get("civici"), 60, 2), str(nat("strade"))[:300])

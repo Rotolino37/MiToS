@@ -142,7 +142,9 @@ final class Strade {
     private Set<Integer> salta, vicolo;
     private boolean vicoloInizio;
 
-    private Aggancio aggancia(double x, double y, double rotta, double raggioM, boolean arrivo) {
+    private Aggancio aggancia(double x, double y, double rotta, double raggioM, boolean arrivo) { return aggancia(x, y, rotta, raggioM, arrivo, null); }
+    /** via: nome della strada nell'indirizzo. Una casa può essere più vicina al retro di un'altra via: fino a 60 m vince la sua. */
+    private Aggancio aggancia(double x, double y, double rotta, double raggioM, boolean arrivo, String via) {
         double mu = metri(y), raggio = raggioM / mu;
         int cx = (int) Math.floor((x - gx) / cella), cy = (int) Math.floor((y - gy) / cella);
         Aggancio m = new Aggancio();
@@ -159,14 +161,14 @@ final class Strade {
                     if (!visti.add(s) || arrivo && salta != null && salta.contains(s)) continue;
                     int at = at(s), sg = segni(at);
                     if ((sg & TRAGHETTO) != 0 || arrivo && (sg & ISOLATO) != 0) continue;
-                    prova(s, at, x, y, rotta, mu, raggio, arrivo, m);
+                    prova(s, at, x, y, rotta, mu, raggio, arrivo, via, m);
                 }
             }
         }
         return m;
     }
 
-    private void prova(int s, int at, double x, double y, double rotta, double mu, double raggio, boolean arrivo, Aggancio m) {
+    private void prova(int s, int at, double x, double y, double rotta, double mu, double raggio, boolean arrivo, String via, Aggancio m) {
         int[] p = punti(s * 2 + 1);
         double lt = 0, fatti = 0, md = 1e18, mt = 0, mx = 0, my = 0, mr = 0;
         for (int k = 2; k < p.length; k += 2) lt += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
@@ -187,9 +189,21 @@ final class Strade {
             if (ultimo >= 0 && s != ultimo) voto += (!collegata(s) ? 12 : (segni(at) & SVINCOLO) > (segni(at(ultimo)) & SVINCOLO) ? 5 : 0) / mu;
         }
         voto += (arrivo ? 0 : classe(at) > 7 ? 5 / mu : 0);
+        if (voto < m.punti && via != null && !stessaVia(via, tratti.get(s * 4 + 3))) voto += 60 / mu;
         if (voto < m.punti) {
             m.punti = voto; m.dist = md * mu; m.tratto = s; m.t = mt; m.x = mx; m.y = my; m.arco = s * 2 + verso; m.rotta = verso == 1 ? mr : (mr + 180);
         }
+    }
+    private final Map<Integer, String> nomiSemplici = new HashMap<>();
+    /** "via rossini" e "via gioachino rossini" sono la stessa: conta la parola più lunga. */
+    private boolean stessaVia(String via, int nome) {
+        String n = nomiSemplici.get(nome);
+        if (n == null) { if (nomiSemplici.size() > 4000) nomiSemplici.clear(); nomiSemplici.put(nome, n = semplice(nomeGrezzo(nome).split("\t", -1)[0])); }
+        if (n.isEmpty()) return false;
+        if (n.equals(via)) return true;
+        String a = "";
+        for (String t : via.split(" ")) if (t.length() >= a.length()) a = t;
+        return a.length() > 3 && (" " + n + " ").contains(" " + a + " ");
     }
     private int ultimoVerso, attornoA = -1;
     private final Set<Integer> attorno = new HashSet<>();
@@ -371,13 +385,33 @@ final class Strade {
         }
     }
 
-    static final class Scelte { boolean breve, noPedaggi, noAutostrade, noTraghetti; Set<Integer> evita, tieni; }
+    static final int VELOCE = 0, BREVE = 1, SICURO = 2;
+    private static final String[] MODI = {"fast", "short", "safe"};
+    static int tipo(String modo) { return "short".equals(modo) ? BREVE : "safe".equals(modo) ? SICURO : VELOCE; }
+    static final class Scelte { int tipo; boolean noPedaggi, noAutostrade, noTraghetti; Set<Integer> evita, tieni; final Map<String, String> vie = new HashMap<>(); // via scritta nell'indirizzo di una tappa, per posizione
+        static String posto(double x, double y) { return Math.round(x) + "," + Math.round(y); }
+        void via(double x, double y, String nome) { String v = semplice(nome.replaceAll("[, ]+\\d+ ?(/ ?)?[A-Za-z0-9]?$", "")); if (v.length() > 3) vie.put(posto(x, y), v); }
+        String via(double x, double y) { return vie.get(posto(x, y)); } }
     /** Quanti archi ha guardato l'ultima ricerca: solo per le prove. */
     int guardati;
 
+    /** Quanto pesa un minuto su ogni classe nel percorso più sicuro: dalle strade principali si esce solo per arrivare. */
+    private static final double[] SCOMODA = {1, 1, 1, 1.15, 1.5, 2.3, 2, 3, 3, 1, 1, 1, 1, 1, 1, 1};
+
+    /**
+     * Velocità media credibile, in km/h. Quella nel file viene dalla sola classe dove il limite non è segnato: una terziaria tra le case
+     * sembrava veloce quasi quanto una statale con il limite a 70. Qui conta anche il limite stimato da case e incroci attorno.
+     */
+    private double media(int at) {
+        int v = vel(at), l = limite(at);
+        return stimato(at) && l > 0 && (segni(at) & TRAGHETTO) == 0 ? Math.min(v, Math.max(8, l * STIMA)) : v;
+    }
+    private static final double STIMA = .8;
+
     private int peso(int s, int at, Scelte q) {
         int sg = segni(at);
-        double w = q.breve ? lung(s) * (vel(at) < 20 ? 1.4 : 1) : lung(s) * 3.6 / vel(at);
+        double w = q.tipo == BREVE ? lung(s) * (vel(at) < 20 ? 1.4 : 1) : lung(s) * 3.6 / media(at);
+        if (q.tipo == SICURO && (sg & TRAGHETTO) == 0) w *= SCOMODA[classe(at)];
         if ((sg & RISERVATA) != 0) w = w * 4 + 300;
         if (q.noPedaggi && (sg & PEDAGGIO) != 0 || q.noAutostrade && classe(at) == 0) w = w * 12 + 1200;
         if ((sg & TRAGHETTO) != 0) w = q.noTraghetti ? w * 20 + 60000 : w + 9000;
@@ -388,7 +422,7 @@ final class Strade {
 
     /** Archi dal punto di partenza a quello di arrivo, o null. */
     private int[] trova(Aggancio s, Aggancio d, double rotta, Scelte q, boolean taglia) {
-        double mu = metri((s.y + d.y) / 2) * 10, vmax = q.breve ? 1 : 115 / 3.6; // decimetri per unità; decimetri per decimo di secondo
+        double mu = metri((s.y + d.y) / 2) * 10, vmax = q.tipo == BREVE ? 1 : 115 / 3.6; // decimetri per unità; decimetri per decimo di secondo
         Tavola T = new Tavola(), B = new Tavola();
         Mucchio mt = new Mucchio(), mb = new Mucchio();
         int as = at(s.tratto), ad = at(d.tratto), ws = peso(s.tratto, as, q), wd = peso(d.tratto, ad, q);
@@ -398,7 +432,7 @@ final class Strade {
         for (int v = 0; v < 2; v++) {
             if (aperto(as, v)) {
                 int e = s.tratto * 2 + v, c = (int) (ws * (v == 1 ? 1 - s.t : s.t));
-                if (rotta >= 0) { int[] p = punti(e); double r = Math.toDegrees(Math.atan2(p[p.length - 2] - p[0], -(p[p.length - 1] - p[1]))); if (s.tratto == s.arco >> 1 ? (s.arco & 1) != v : Math.abs(diff(rotta, r)) > 100) c += q.breve ? 5000 : 900; }
+                if (rotta >= 0) { int[] p = punti(e); double r = Math.toDegrees(Math.atan2(p[p.length - 2] - p[0], -(p[p.length - 1] - p[1]))); if (s.tratto == s.arco >> 1 ? (s.arco & 1) != v : Math.abs(diff(rotta, r)) > 100) c += q.tipo == BREVE ? 5000 : 900; }
                 int p = T.nuovo(e); T.costo[p] = c; T.da[p] = -1; mt.metti(c + stima(testa(e), sx, sy, dx, dy, mu, vmax), e);
             }
             if (aperto(ad, v)) {
@@ -426,7 +460,7 @@ final class Strade {
             for (int i = i0; i < i1; i++) {
                 int t = tocca.get(i), f = av ? t : t ^ 1, sf = f >> 1, af = at(sf);
                 if (!aperto(af, f & 1) || classe(af) > max && (segni(af) & TRAGHETTO) == 0) continue;
-                int g = av ? svolta(e, f, n, grado, q.breve) : svolta(f, e, n, grado, q.breve);
+                int g = av ? svolta(e, f, n, grado, q.tipo == BREVE) : svolta(f, e, n, grado, q.tipo == BREVE);
                 if (g < 0) continue;
                 int pl = lui.posto(f);
                 if (lui.chiave[pl] == f) { long c = (long) ce + g + lui.costo[pl]; if (c < meglio) { meglio = c; incontroA = av ? e : f; incontroB = av ? f : e; unico = -1; } }
@@ -457,7 +491,8 @@ final class Strade {
         return (Math.hypot(x - dx, y - dy) - Math.hypot(x - sx, y - sy)) * .5 * mu * .995 / vmax;
     }
 
-    static final class Giro { StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast";
+    static final class Giro { StringBuilder json; double metri, secondi; Set<Integer> usati = new HashSet<>(); Map<Integer, Double> lunghi = new HashMap<>(); boolean pedaggio, autostrada, traghetto; int[] punti = new int[512]; int nPunti; double ultimaRotta = -1; String modo = "fast"; final List<String> pari = new ArrayList<>(); // tipi che darebbero lo stesso percorso
+
         /** Punto a tanti metri dalla partenza: x, y, rotta. */
         double[] a(double m) {
             double f = 0;
@@ -475,10 +510,10 @@ final class Strade {
     /** chiusura: "end" arrivo, "via" tappa, "" pezzo che continua su un'altra mappa. */
     Giro giro(double[] tappe, double rotta, Scelte q, double raggio, String chiusura) {
         Giro g = new Giro();
-        g.modo = q.breve ? "short" : "fast";
+        g.modo = MODI[q.tipo];
         Racconto r = new Racconto(g);
         for (int k = 0; k + 3 < tappe.length; k += 2) {
-            Aggancio s = aggancia(tappe[k], tappe[k + 1], k == 0 ? rotta : -1, raggio, true), d = aggancia(tappe[k + 2], tappe[k + 3], -1, raggio, true);
+            Aggancio s = aggancia(tappe[k], tappe[k + 1], k == 0 ? rotta : -1, raggio, true, q.via(tappe[k], tappe[k + 1])), d = aggancia(tappe[k + 2], tappe[k + 3], -1, raggio, true, q.via(tappe[k + 2], tappe[k + 3]));
             if (s.tratto < 0 || d.tratto < 0) return null;
             double ro = k == 0 ? rotta : r.ultimaRotta;
             int[] p = trova(s, d, ro, q, true);
@@ -491,7 +526,7 @@ final class Strade {
                     Set<Integer> x = vicoloInizio ? si : di;
                     x.addAll(vicolo);
                     salta = x;
-                    try { if (vicoloInizio) s = aggancia(tappe[k], tappe[k + 1], ro, raggio, true); else d = aggancia(tappe[k + 2], tappe[k + 3], -1, raggio, true); }
+                    try { if (vicoloInizio) s = aggancia(tappe[k], tappe[k + 1], ro, raggio, true, q.via(tappe[k], tappe[k + 1])); else d = aggancia(tappe[k + 2], tappe[k + 3], -1, raggio, true, q.via(tappe[k + 2], tappe[k + 3])); }
                     finally { salta = null; }
                     if (s.tratto < 0 || d.tratto < 0) return null;
                 }
@@ -504,19 +539,25 @@ final class Strade {
     }
 
     interface Primo { void ecco(String json); }
-    /** Più veloce, più breve e alternativa, senza doppioni. solo: una sola proposta, per il ricalcolo. La prima si consegna subito. */
-    String percorsi(double[] tappe, double rotta, String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti, boolean solo, Primo primo) {
-        List<Giro> l = giri(tappe, rotta, scelte(modo, noPedaggi, noAutostrade, noTraghetti), solo, 4000, primo);
+    /** Prima il tipo voluto, poi gli altri due se davvero diversi; un'alternativa se no resterebbe una sola proposta. solo: una sola proposta, per il ricalcolo. La prima si consegna subito. */
+    String percorsi(double[] tappe, double rotta, Scelte q, boolean solo, Primo primo) {
+        List<Giro> l = giri(tappe, rotta, q, solo, 4000, primo);
         StringBuilder o = new StringBuilder("[");
         for (int i = 0; i < l.size(); i++) o.append(i == 0 ? "" : ",").append(json(l.get(i)));
         return o.append("]").toString();
     }
     static Scelte scelte(String modo, boolean noPedaggi, boolean noAutostrade, boolean noTraghetti) {
         Scelte q = new Scelte();
-        q.noPedaggi = noPedaggi; q.noAutostrade = noAutostrade; q.noTraghetti = noTraghetti; q.breve = "short".equals(modo);
+        q.noPedaggi = noPedaggi; q.noAutostrade = noAutostrade; q.noTraghetti = noTraghetti; q.tipo = tipo(modo);
         return q;
     }
-    static String json(Giro g) { return "{\"modo\":\"" + g.modo + "\"," + g.json; }
+    static String json(Giro g) { return "{\"modo\":\"" + g.modo + "\"," + pari(g) + g.json; }
+    /** "pari": anche questi tipi portano sulla stessa strada. */
+    static String pari(Giro g) {
+        StringBuilder o = new StringBuilder("\"pari\":[");
+        for (int i = 0; i < g.pari.size(); i++) o.append(i == 0 ? "\"" : ",\"").append(g.pari.get(i)).append('"');
+        return o.append("],").toString();
+    }
 
     List<Giro> giri(double[] tappe, double rotta, Scelte q, boolean solo, double raggio, Primo primo) {
         Giro a = giro(tappe, rotta, q, raggio, "end");
@@ -525,20 +566,30 @@ final class Strade {
         l.add(a);
         if (!solo) {
             if (primo != null) primo.ecco("[" + json(a) + "]");
-            q.evita = a.usati;
-            Giro c = giro(tappe, rotta, q, raggio, "end");
-            q.evita = null;
-            if (c != null && !uguali(c, a) && c.secondi < a.secondi * 1.45 + 120) { c.modo = "alt"; l.add(c); } else c = null;
-            if (!q.breve) {
-                q.breve = true;
+            int voluto = q.tipo;
+            for (int t : new int[]{SICURO, VELOCE, BREVE}) if (t != voluto) {
+                q.tipo = t;
                 Giro b = giro(tappe, rotta, q, raggio, "end");
-                q.breve = false;
-                if (b != null && b.metri < a.metri * .97 - 100 && !uguali(b, a) && (c == null || !uguali(b, c))) l.add(b);
+                boolean nuovo = b != null;
+                for (Giro g : l) if (nuovo && uguali(b, g)) { nuovo = false; g.pari.add(b.modo); }
+                if (nuovo) l.add(b);
+            }
+            q.tipo = voluto;
+            if (l.size() < 2) {
+                q.evita = a.usati;
+                Giro c = giro(tappe, rotta, q, raggio, "end");
+                q.evita = null;
+                if (c != null && !uguali(c, a) && c.secondi < a.secondi * 1.45 + 120) { c.modo = "alt"; l.add(c); }
             }
         }
         return l;
     }
-    private static boolean uguali(Giro a, Giro b) { double c = 0; for (Map.Entry<Integer, Double> e : a.lunghi.entrySet()) if (b.lunghi.containsKey(e.getKey())) c += e.getValue(); return c > .85 * Math.min(a.metri, b.metri); }
+    /** Uguali se non cambia quasi nulla: su un viaggio lungo bastano 2 km diversi, di solito gli ultimi, per farne un'altra proposta. */
+    private static boolean uguali(Giro a, Giro b) {
+        double c = 0, l = Math.min(a.metri, b.metri);
+        for (Map.Entry<Integer, Double> e : a.lunghi.entrySet()) if (b.lunghi.containsKey(e.getKey())) c += e.getValue();
+        return l - c < Math.max(300, Math.min(l * .15, 2000)) && Math.abs(a.metri - b.metri) < 2000;
+    }
 
     /** Trasforma gli archi in punti, tratti con nome e limite, manovre. */
     private final class Racconto {
@@ -595,7 +646,7 @@ final class Strade {
                     if (q >= t0 - .01 && q <= t1 + .01) { if (ctl.length() > 0) ctl.append(','); ctl.append('[').append(controlli[j + 2]).append(',').append(controlli[j + 3]).append(',').append(Math.round(g.metri + (q - t0) * lung(tr) / 10.0)).append(',').append(controlli[j]).append(',').append(controlli[j + 1]).append(']'); }
                 }
                 g.metri += m;
-                double w = m * 3.6 / vel(at);
+                double w = m * 3.6 / media(at);
                 g.secondi += w;
                 g.usati.add(tr);
                 Double v = g.lunghi.get(tr);

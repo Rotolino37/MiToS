@@ -31,6 +31,7 @@ final class Ricerca {
     private static final Set<String> VUOTE = insieme("di dei del della dello delle degli d de da dal dalla al alla ai in e il la le lo l i gli dell all nell");
     private static final Set<String> TIPI = insieme("via viale piazza piazzale piazzetta corso largo vicolo strada v localita frazione");
     private static final Set<String> STRADE = insieme("via viale piazza piazzale piazzetta vicolo strada");
+    private static final Set<String> NUMERO = insieme("n nr num numero civico nro"), INTERNO = insieme("int interno scala sc piano app appartamento");
     private static final Set<String> MESI = insieme("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre");
     private static final Set<String> SIGLE = insieme("tv ve pd vi vr bl ro ud pn go ts bz tn mi bs bg va co lc so mn cr pv lo mb to cn at al bi vc no vb ge sv im sp bo mo re pr pc fe ra fc rn fi pi li gr si ar po pt lu ms pg tr an pu mc ap fm rm vt ri lt fr aq te pe ch cb is na av bn ce sa ba bt br fg le ta pz mt cz cs kr rc vv pa me ct sr rg ag cl en tp ca ss nu or su ao");
     private static final String[] LETTERE = ("zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti ventuno ventidue ventitre ventiquattro venticinque ventisei ventisette ventotto ventinove trenta trentuno").split(" ");
@@ -108,10 +109,11 @@ final class Ricerca {
         if (w.size() > 1) w.removeIf(t -> t.matches("\\d{5}")); // codice postale: non è nei dati
         if (w.size() > 2 && SIGLE.contains(w.get(w.size() - 1))) w.remove(w.size() - 1);
         if (w.isEmpty() || w.get(0).isEmpty()) return new ArrayList<>();
+        senzaInterno(w);
         // civico: l'ultimo numero che non sia una data. "12 b": la lettera può essere staccata
         List<String> tutte = w;
         String civ = null;
-        for (int i = w.size() - 1; i > 0; i--) if (w.get(i).matches("\\d{1,4}[a-z]?") && (i + 1 >= w.size() || !MESI.contains(w.get(i + 1)))) {
+        for (int i = w.size() - 1; i >= 0 && w.size() > 1; i--) if (w.get(i).matches("\\d{1,4}[a-z]?") && (i + 1 >= w.size() || !MESI.contains(w.get(i + 1)))) {
             w = new ArrayList<>(w);
             civ = w.remove(i);
             if (i < w.size() && w.get(i).matches("[a-z]") && civ.matches("\\d+") && !VUOTE.contains(w.get(i))) civ += w.remove(i);
@@ -131,6 +133,19 @@ final class Ricerca {
             for (Trovata t : c.r) if (t.pieno) giro = 2;
         }
         return c.pulisci(max);
+    }
+
+    /** "n. 8", "numero 8", "civico 8" e "int. 3", "scala B", "piano 2": resta solo il numero della casa. Ma in "vicolo interno 7" interno è il nome. */
+    private static void senzaInterno(List<String> w) {
+        boolean numero = false;
+        for (int i = 0; i < w.size(); i++) {
+            String t = w.get(i), d = i + 1 < w.size() ? w.get(i + 1) : "";
+            boolean cifra = d.matches("\\d{1,4}[a-z]?");
+            if (i > 0 && cifra && NUMERO.contains(t)) w.remove(i--);
+            else if (numero && INTERNO.contains(t) && (cifra || d.length() == 1)) { w.remove(i + 1); w.remove(i--); }
+            else if (i > 1 && "snc".equals(t)) w.remove(i--);
+            else if (t.matches("\\d{1,4}[a-z]?") && !MESI.contains(d)) numero = true;
+        }
     }
 
     private static List<String> piene(List<String> w) {
@@ -306,7 +321,7 @@ final class Ricerca {
             st = k + 1;
         }
         double p = 0;
-        int nome = 0, mancano = 0, utili = 0;
+        int nome = 0, mancano = 0, utili = 0; // utili: parole vere trovate nel nome, non nel comune e non come sola iniziale
         long usati = 0;
         for (int z = 0; z < w.length; z++) {
             Parola q = w[z];
@@ -341,7 +356,7 @@ final class Ricerca {
                 p -= 14;
                 continue;
             }
-            if (m != 1.6 && !q.tipo) utili++;
+            if (m != 1.6 && !q.tipo && (dove == 99 || in[dove] < fn)) utili++;
             if (dove < 64) usati |= 1L << dove;
             if (dove == 99 || in[dove] < fn) nome++;
             p += m;
@@ -366,8 +381,8 @@ final class Ricerca {
         int nc = -1;
         if (l.civico != null) {
             if (tipo < 1000 || tipo >= 2000) p -= 12;
-            else if (r.size() == max && r.get(max - 1).punti >= p + 8) return; // nemmeno il numero giusto basterebbe: si evita di leggerlo dal disco
-            else if ((nc = s.trovaCivico(voce, l.civico)) >= 0) p += s.civicoUguale(nc, l.civico) ? 8 : 5;
+            else if (r.size() == max && r.get(max - 1).punti >= p + 11) return; // nemmeno il numero giusto basterebbe: si evita di leggerlo dal disco
+            else if ((nc = s.trovaCivico(voce, l.civico)) >= 0) p += s.civicoUguale(nc, l.civico) ? 11 : 5;
             else if (s.soloIndirizzi) return;
         }
         if (r.size() == max && r.get(max - 1).punti >= p) return;
