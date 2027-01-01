@@ -680,7 +680,7 @@ final class Strade {
     int voceY(int voce) { return voci.get(voce * 6 + 3); }
     int civicoX(int i) { return civici.get(i * 3 + 1); }
     int civicoY(int i) { return civici.get(i * 3 + 2); }
-    ByteBuffer testoSemplice() { return semplici.duplicate(); }
+    ByteBuffer testoSemplice(int voce) { ByteBuffer b = semplici.duplicate(); b.position(voci.get(voce * 6 + 1)); return b; }
     /** Le voci sono in ordine: vie, paesi, attività. */
     int primoLuogo() {
         int lo = 0, hi = nVoci;

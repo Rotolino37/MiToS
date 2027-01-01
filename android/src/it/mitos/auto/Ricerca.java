@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Ricerca di vie, civici, paesi e attività su tutti i file aperti, senza rete e senza classi di Android.
@@ -123,7 +124,8 @@ final class Ricerca {
             if (civ != null) l.add(new Lettura(piene(tutte), null)); // il numero può far parte del nome
             if (w.size() > 1) l.addAll(c.luoghi(w, civ, giro == 1));
             if (giro == 1 && civ == null) c.file.addAll(indirizzi);
-            for (Strade s : c.file) { c.scorri(s, l, giro == 1); if (ferma.si()) return new ArrayList<>(); }
+            c.tutti(l, giro == 1);
+            if (ferma.si()) return new ArrayList<>();
             for (Trovata t : c.r) if (t.pieno) giro = 2;
         }
         return c.pulisci(max);
@@ -179,17 +181,51 @@ final class Ricerca {
     }
 
     // ------------------------------------------------------------ lettura delle voci
-    private void scorri(Strade s, List<Lettura> letture, boolean errori) {
+    private static final int PEZZO = 40000, INSIEME = Math.max(1, Math.min(3, Runtime.getRuntime().availableProcessors() - 1));
+
+    /** I file si leggono a pezzi, su più processori: uno resta sempre libero per il resto della radio. */
+    private void tutti(List<Lettura> l, boolean errori) {
+        List<int[]> pezzi = new ArrayList<>();
+        for (int i = 0; i < file.size(); i++) for (int v = 0, n = file.get(i).nVoci; v < n; v += PEZZO) pezzi.add(new int[]{i, v, Math.min(n, v + PEZZO)});
+        AtomicInteger primo = new AtomicInteger();
+        Ricerca[] c = new Ricerca[Math.max(1, Math.min(INSIEME, pezzi.size()))];
+        Throwable[] guasto = new Throwable[1];
+        Thread[] t = new Thread[c.length];
+        for (int k = 0; k < c.length; k++) {
+            Ricerca q = c[k] = new Ricerca(file, x, y, max, ferma);
+            Runnable giro = () -> {
+                try { for (int i; (i = primo.getAndIncrement()) < pezzi.size() && !ferma.si(); ) { int[] z = pezzi.get(i); q.scorri(file.get(z[0]), l, errori, z[1], z[2]); } }
+                catch (Throwable e) { synchronized (guasto) { guasto[0] = e; } }
+            };
+            if (k == c.length - 1) giro.run();
+            else { t[k] = new Thread(giro, "ricerca"); t[k].setPriority(Thread.MIN_PRIORITY + 1); t[k].start(); }
+        }
+        boolean fermato = false;
+        for (Thread z : t) if (z != null) while (true) try { z.join(); break; } catch (InterruptedException e) { fermato = true; }
+        if (fermato) Thread.currentThread().interrupt();
+        if (guasto[0] instanceof Error) throw (Error) guasto[0];
+        if (guasto[0] instanceof RuntimeException) throw (RuntimeException) guasto[0];
+        // stesso ordine a ogni ricerca, comunque si siano divisi i pezzi
+        for (Ricerca q : c) for (Trovata v : q.r) {
+            boolean gia = false;
+            for (int i = 0; i < r.size() && !gia; i++) if (r.get(i).voce == v.voce && r.get(i).s == v.s) { gia = true; if (r.get(i).punti < v.punti) r.set(i, v); }
+            if (!gia) r.add(v);
+        }
+        Collections.sort(r, (a, b) -> a.punti != b.punti ? Double.compare(b.punti, a.punti) : a.s != b.s ? file.indexOf(a.s) - file.indexOf(b.s) : a.voce - b.voce);
+        while (r.size() > max) r.remove(r.size() - 1);
+    }
+
+    private void scorri(Strade s, List<Lettura> letture, boolean errori, int voce, int ultima) {
         Lettura[] l = letture.toArray(new Lettura[0]);
         byte[] b = new byte[1 << 16];
-        ByteBuffer t = s.testoSemplice();
-        int resto = 0, voce = 0;
-        while (voce < s.nVoci) {
+        ByteBuffer t = s.testoSemplice(voce);
+        int resto = 0;
+        while (voce < ultima) {
             if (ferma.si()) return;
             int n = Math.min(b.length - resto, t.remaining());
             t.get(b, resto, n);
             int fine = resto + n, i = 0;
-            while (true) {
+            while (voce < ultima) {
                 int e = i, m = 0;
                 if (errori) while (e < fine && b[e] != 10) m |= 1 << (b[e++] & 31);
                 else while (e < fine && b[e] != 10) e++;
