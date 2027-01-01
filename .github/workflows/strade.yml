@@ -53,11 +53,10 @@ jobs:
           prendi() {
             curl -sfL --connect-timeout 30 --retry 4 --retry-delay 20 --retry-all-errors -o "dati/$1" "$2" && return
             local u=${2#"$G/"}; [ "$u" != italy/nord-est-latest.osm.pbf ] || u=italy-latest.osm.pbf
+            # lì mancano Slovenia e Croazia: per quelle si rilancia il lavoro, che cambia server
+            case $u in italy*|switzerland*) ;; *) echo "Geofabrik non risponde e non c'è una copia: $u"; return 1;; esac
             echo "Geofabrik non risponde, uso la copia: $u"
-            # lì alcuni paesi non hanno "-latest" nel nome
-            local t v; for t in 1 2 3 4 5 6; do for v in "$u" "${u/-latest/}"; do
-              curl -sfL --connect-timeout 30 -o "dati/$1" "https://download.openstreetmap.fr/extracts/europe/$v" && return; echo "$v: uscita $?"
-            done; sleep 30; done; return 1
+            curl -sfL --connect-timeout 30 --retry 8 --retry-delay 30 --retry-all-errors -o "dati/$1" "https://download.openstreetmap.fr/extracts/europe/$u"
           }
           PRINCIPALI='w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link'
           case $n in
