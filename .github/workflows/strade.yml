@@ -51,7 +51,7 @@ jobs:
           mkdir -p dati out; G=https://download.geofabrik.de/europe
           # Geofabrik rifiuta alcuni server di GitHub: in quel caso si prende la copia di OpenStreetMap Francia
           prendi() {
-            curl -sfL --connect-timeout 30 --retry 4 --retry-delay 20 --retry-all-errors -o "dati/$1" "$2" && return
+            false && return
             local u=${2#"$G/"}; [ "$u" != italy/nord-est-latest.osm.pbf ] || u=italy-latest.osm.pbf
             echo "Geofabrik non risponde, uso la copia: $u"
             # lì alcuni paesi non hanno "-latest" nel nome
@@ -59,6 +59,7 @@ jobs:
               curl -sfL --connect-timeout 30 -o "dati/$1" "https://download.openstreetmap.fr/extracts/europe/$v" && return; echo "$v: uscita $?"
             done; sleep 30; done; return 1
           }
+          for v in croatia switzerland; do for w in -latest ''; do curl -sIL -o /dev/null -w "$v$w %{http_code}\n" https://download.openstreetmap.fr/extracts/europe/$v$w.osm.pbf; done; done
           PRINCIPALI='w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link'
           case $n in
             veneto) F=nord-est.pbf; prendi $F $G/italy/nord-est-latest.osm.pbf;;
