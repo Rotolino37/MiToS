@@ -197,7 +197,14 @@ pulito(); segnale(4, 2, 12); segnale(4, 2, 13); segnale(4, 25, 1); ok("finestra 
 # cursore di MiToS sopra le altre app: 640x88, in alto al centro. Con Car Link finto: le Impostazioni di Android recente nascondono ogni finestra sovrapposta
 cursore = lambda: "MiToS volume" in shell("dumpsys window windows")
 time.sleep(2.5); shell("am start -n com.syu.carlink/.Finta"); time.sleep(3); pulito(); segnale(4, 2, 14); ok("cursore del volume sopra un'altra app", attendi(cursore, 8, .2)); time.sleep(3); segnale(4, 2, 16); attendi(cursore, 8, .1); foto("volume-sopra")
-time.sleep(3); segnale(4, 2, 17); attendi(cursore, 8, .1); shell("input tap 600 56"); ok("e comanda il volume", attendi(lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4)), 6), str(comandi(4))[-160:]); ok("e poi sparisce", attendi(lambda: not cursore(), 10))
+time.sleep(3)
+# il cursore resta 2,5 secondi: su un emulatore lento il tocco può arrivare quando è già sparito
+comandato = lambda: any(re.search(r"4\.0 \[\d+\]", r) for r in comandi(4))
+for n in (17, 18, 19):
+    segnale(4, 2, n); attendi(cursore, 8, .1); shell("input tap 600 56")
+    if attendi(comandato, 4): break
+ok("e comanda il volume", comandato(), f"volume {n} " + str(comandi(4))[-160:])
+ok("e poi sparisce", attendi(lambda: not cursore(), 10))
 pulito(); segnale(4, 25, 0); segnale(4, 25, 1); ok("finestra originale nascosta anche lì", attendi(lambda: any("4.0 [-7]" in r for r in comandi(4)), 8)); time.sleep(4)
 segnale(0, 0, 10); segnale(4, 2, 20); time.sleep(.6); ok("nessun cursore al cambio di sorgente", not cursore()); avvia(); time.sleep(1); ok("con MiToS davanti nessun cursore sopra", not cursore())
 if MODERNO:
@@ -401,7 +408,7 @@ if MODERNO:
     # musica del telefono: abbassata durante le indicazioni, richiesta se va avanti ma non si sente
     fuoco = lambda: shell("dumpsys audio | sed -n '/Audio Focus stack/,/Audio event log/p;/focus commands/,/^$/p' | grep it.mitos.auto | tail -6", bene=False)
     segnale(2, 9, 2); segnale(0, 0, 3); segnale(2, 13, 1); time.sleep(1); prima = fuoco(); js("voice=true;CFG.duck=false;say('Prova della voce');beep(1)"); time.sleep(3); dopo = fuoco(); print("audio chiesto dalla voce della pagina:", dopo if dopo != prima else "no")
-    js("MiToSNativo.voce(true,true)"); ok("musica abbassata durante le indicazioni", attendi(lambda: "MAY_DUCK" in fuoco() or "loss: " in fuoco(), 5), fuoco()[-200:]); js("MiToSNativo.voce(false,false)"); time.sleep(1)
+    js("MiToSNativo.voce(true,true)"); ok("musica abbassata durante le indicazioni", attendi(lambda: re.search(r"Suono.*(MAY_DUCK|req=3)", fuoco()), 5), fuoco()[-200:]); js("MiToSNativo.voce(false,false)"); time.sleep(1)
     js("window.OSC=new AudioContext();OSC.resume();window.OS1=OSC.createOscillator();OS1.connect(OSC.destination);OS1.start()"); time.sleep(22); pulito(); js("OS1.stop();OSC.close()"); ok("musica muta: richiesta di nuovo", attendi(lambda: any("2.27 " in r for r in comandi(2)), 25), str(comandi(2))[-160:])
     js("MiToSNativo.voce(true,true)"); time.sleep(.5); segnale(0, 0, 10); ok("se la radio cambia sorgente non si abbassa più", attendi(lambda: "Musica non più abbassata" in shell("cat /sdcard/MiToS/log/*.log"), 20)); js("MiToSNativo.voce(false,false)"); nat("comando", 0, 0, "[0]", ""); segnale(0, 0, 0)
     ok("nota sull'audio nel registro", "Nota, percorso avviato" in shell("cat /sdcard/MiToS/log/*.log"))
