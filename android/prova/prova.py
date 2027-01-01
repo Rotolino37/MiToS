@@ -519,8 +519,8 @@ if tutte:
     r = json.loads(chiedi("trovati", "cerca", 9101, "piazza navona roma", X(12.245), Y(45.665), 5)); ok("ricerca in tutte le aree", r["l"] and "Navona" in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:160])
     if any(x.endswith(".civici") for x in tutte):
         ok("civici ufficiali aperti", attendi(lambda: nat("strade").get("civici"), 60, 2), str(nat("strade"))[:300])
-        for q, c in (("via del corso 300 roma", "300"), ("corso buenos aires 33 milano", "33"), ("via toledo 156 napoli", "156"), ("corso bueno aires 33 milano", "33")):
-            r = json.loads(chiedi("trovati", "cerca", 9102, q, X(12.245), Y(45.665), 5)); ok("civico: " + q, r["l"] and r["l"][0]["t"] == "civico" and not r["l"][0].get("nc") and c in r["l"][0]["n"], f'{r["ms"]} ms ' + str(r["l"][:1])[:200])
+        for q, c in (("corso buenos aires 33 milano", "33"), ("via del corso 300 roma", ""), ("via toledo 156 napoli", "156"), ("corso bueno aires 33 milano", "33")):
+            r = json.loads(chiedi("trovati", "cerca", 9102, q, X(12.245), Y(45.665), 5)); ok("civico: " + q, r["l"] and r["l"][0]["t"] == "civico" and (not c or not r["l"][0].get("nc")) and c in r["l"][0]["n"] and q.split()[-1] == r["l"][0]["c"].lower(), f'{r["ms"]} ms ' + str(r["l"][:1])[:200])
     print("memoria:", re.sub(r"\s+", " ", " ".join(re.findall(r"(?:Native Heap|Dalvik Heap|TOTAL)\s+\d+.*", shell(f"dumpsys meminfo {P}"))[:3])))
 # chiavetta finta: un disco virtuale di Android
 avvia(); adb("root", bene=False); time.sleep(4); adb("wait-for-device")

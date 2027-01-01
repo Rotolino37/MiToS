@@ -30,6 +30,7 @@ final class Ricerca {
         {"c so", "corso"}, {"cso", "corso"}, {"l go", "largo"}, {"lgo", "largo"}, {"v lo", "vicolo"}, {"vic", "vicolo"}, {"str", "strada"}, {"loc", "localita"}, {"fraz", "frazione"}, {"staz", "stazione"}};
     private static final Set<String> VUOTE = insieme("di dei del della dello delle degli d de da dal dalla al alla ai in e il la le lo l i gli dell all nell");
     private static final Set<String> TIPI = insieme("via viale piazza piazzale piazzetta corso largo vicolo strada v localita frazione");
+    private static final Set<String> STRADE = insieme("via viale piazza piazzale piazzetta vicolo strada");
     private static final Set<String> MESI = insieme("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre");
     private static final Set<String> SIGLE = insieme("tv ve pd vi vr bl ro ud pn go ts bz tn mi bs bg va co lc so mn cr pv lo mb to cn at al bi vc no vb ge sv im sp bo mo re pr pc fe ra fc rn fi pi li gr si ar po pt lu ms pg tr an pu mc ap fm rm vt ri lt fr aq te pe ch cb is na av bn ce sa ba bt br fg le ta pz mt cz cs kr rc vv pa me ct sr rg ag cl en tp ca ss nu or su ao");
     private static final String[] LETTERE = ("zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti ventuno ventidue ventitre ventiquattro venticinque ventisei ventisette ventotto ventinove trenta trentuno").split(" ");
@@ -81,6 +82,7 @@ final class Ricerca {
             p = new Parola[v.size()];
             for (int i = 0; i < p.length; i++) {
                 p[i] = parola(v.get(i), data);
+                if (i > 0 && p[i].tipo && STRADE.contains(v.get(i - 1))) p[i].tipo = false; // "via del corso": qui corso è il nome
                 if (!p[i].tipo && !p[i].esatta && p[i].cat < 0 && (guida < 0 || p[i].base.length > p[guida].base.length)) guida = i;
             }
             this.civico = civico;
@@ -147,7 +149,7 @@ final class Ricerca {
             List<String> resto = new ArrayList<>(w.subList(0, i));
             resto.addAll(w.subList(i + l, w.size()));
             resto.removeAll(VUOTE);
-            if (resto.isEmpty() || TIPI.containsAll(resto)) continue;
+            if (resto.isEmpty() || TIPI.containsAll(resto) && (resto.size() < 2 || !STRADE.contains(resto.get(0)))) continue;
             nomi.add(byteDi(t));
             posti.add(new int[]{i, i + l});
         }
@@ -165,7 +167,8 @@ final class Ricerca {
                 for (int c = 0; ok && c < q.length; c++) ok = b[c] == q[c];
                 if (!ok && errori && q.length > 5) { sb = errori(b, 0, k, q, lim, false); ok = sb <= lim; }
                 if (!ok) continue;
-                int peso = (int) (PESO_LUOGO[t] - Math.hypot(s.voceX(v) - x, s.voceY(v) - y) * mu * .35 - sb * 3 + (q.length == k ? 6 : 0));
+                double km = Math.hypot(s.voceX(v) - x, s.voceY(v) - y) * mu; // una città scritta per nome si vuole anche se è lontana
+                int peso = (int) (PESO_LUOGO[t] - Math.min(km, 80) * .35 - km * .02 - sb * 3 + (q.length == k ? 6 : 0));
                 if (r.size() == 3 && r.get(2).peso >= peso) continue;
                 List<String> resto = new ArrayList<>(w.subList(0, posti.get(j)[0]));
                 resto.addAll(w.subList(posti.get(j)[1], w.size()));
@@ -232,7 +235,7 @@ final class Ricerca {
                 if (e == fine) break;
                 for (Lettura q : l) {
                     if (q.luogo) {
-                        double k = q.km / mu, dx = s.voceX(voce) - q.x, dy = s.voceY(voce) - q.y;
+                        double k = (q.km + 25) / mu, dx = s.voceX(voce) - q.x, dy = s.voceY(voce) - q.y;
                         if (dx > k || dx < -k || dy > k || dy < -k) continue;
                     }
                     if (q.guida >= 0 && !(errori ? simile(m, q) : inizia(b, i, e, q.p[q.guida].base))) continue;
@@ -351,18 +354,19 @@ final class Ricerca {
         double km = Math.hypot(s.voceX(voce) - x, s.voceY(voce) - y) * mu;
         if (l.luogo) {
             double kd = Math.hypot(s.voceX(voce) - l.x, s.voceY(voce) - l.y) * mu;
-            if (kd > l.km) return;
-            p += 4 + l.peso * .15 - kd * .6;
-            // il comune scritto vale più del numero giusto nel comune accanto
-            boolean suo = fn + 1 + l.comune.length == e;
-            for (int c = 0; suo && c < l.comune.length; c++) suo = b[fn + 1 + c] == l.comune[c];
-            if (suo) p += 10;
+            // il comune scritto vale più del numero giusto nel comune accanto, anche lontano dal centro
+            int c0 = e - l.comune.length;
+            boolean suo = c0 > fn && (b[c0 - 1] == 124 || b[c0 - 1] == 32 && !(c0 - fn > 4 && b[c0 - 4] == 32 && b[c0 - 3] == 'd')); // non "Genzano di Roma"
+            for (int c = 0; suo && c < l.comune.length; c++) suo = b[c0 + c] == l.comune[c];
+            if (!suo && kd > l.km) return;
+            p += 4 + l.peso * .15 - (suo ? Math.min(kd, 8) * .3 - 10 : kd * .6);
         } else p -= Math.min(km, 40) * .3 + Math.min(km, 200) * .05;
         if (tipo >= 2000) p += mancano > 0 ? -6 : PESO_LUOGO[Math.min(6, tipo - 2000)] * (altre == 0 || w.length == nome && (usati & 1) != 0 ? 1 : .35);
         else if (tipo >= 1000) p += 3;
         int nc = -1;
         if (l.civico != null) {
             if (tipo < 1000 || tipo >= 2000) p -= 12;
+            else if (r.size() == max && r.get(max - 1).punti >= p + 8) return; // nemmeno il numero giusto basterebbe: si evita di leggerlo dal disco
             else if ((nc = s.trovaCivico(voce, l.civico)) >= 0) p += s.civicoUguale(nc, l.civico) ? 8 : 5;
             else if (s.soloIndirizzi) return;
         }
