@@ -400,6 +400,13 @@ ok("GPS ricevuto", gps); js("MiToSNativo.satelliti(true)"); time.sleep(3); v = n
 if MODERNO:
     js("go('nav')"); ok("tessere disegnate", attendi(lambda: js("mapState==='ok'&&[...TL.values()].filter(t=>t.b).length>3"), 40)); time.sleep(4); foto("navigatore")
     # schermata della guida e avviso in Home
+    # Casa dalle impostazioni: indirizzo cercato, civico mancante, posizione attuale
+    js("window.POSTI0=JSON.stringify(SAVED);go('set','nav');document.querySelector('[data-a=postoCasa]').click()"); time.sleep(.5); ok("Casa apre la ricerca dalle impostazioni", js("S.view==='set'&&$('#sov').offsetWidth>0&&!!document.querySelector('[data-qui]')"))
+    scrivi = lambda t: js(f"$('#q').value={json.dumps(t)};sug()")
+    scrivi("via roma 10 treviso"); ok("indirizzo di casa trovato", attendi(lambda: js("SG.some(o=>o.name==='Via Roma 10')"), 20), js("JSON.stringify(SG.slice(0,3))")); foto("casa_ricerca"); js("$('#sGo').click()"); time.sleep(.5)
+    ok("Casa salvata con l'indirizzo", js("$('#sov').hidden&&S.view==='set'&&SAVED.Casa.name==='Via Roma 10'&&SAVED.Casa.ax>0&&$('#sPane').textContent.includes('Via Roma 10')"), js("JSON.stringify(SAVED.Casa||0)"))
+    js("sOpen(true,'Lavoro')"); scrivi("viale monfenera 9999 treviso"); attendi(lambda: js("SG.some(o=>o.nc==='9999')"), 20); js("$('#sGo').click()"); ok("civico mancante: non salva da solo", js("!$('#sov').hidden")); js("$('#sSug [data-d]').click()"); ok("civico mancante: chiede", js("!$('#ask').hidden")); js("$('#ask [data-no]').click();sOpen(true,'Lavoro');$('[data-qui]').click()"); time.sleep(.5)
+    ok("Lavoro dalla posizione attuale", js("$('#sov').hidden&&!!SAVED.Lavoro&&SAVED.Lavoro.ax>0")); js("SAVED=JSON.parse(POSTI0);store.set('posti',SAVED);go('nav')"); time.sleep(2)
     js("voice=false;natPlan({name:'Prova',ax:71673524+12000,ay:47935280})"); ok("percorsi proposti", attendi(lambda: js("!!PL&&PL.R.length>0"), 30), js("PL?PL.R.map(r=>r.label).join():'nessuno'")); foto("scelta_percorso")
     js("begin()"); time.sleep(3); foto("guida")
     R = lambda q: json.loads(js(f"(()=>{{const r=$('{q}').getBoundingClientRect();return JSON.stringify([r.left,r.top,r.right,r.bottom].map(v=>v/window.scale))}})()"))
