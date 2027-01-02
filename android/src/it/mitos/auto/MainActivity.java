@@ -57,6 +57,8 @@ public class MainActivity extends Activity implements Mappe.Eco {
     Ricollega ricollega;
     Vivavoce vivavoce;
     Volume volume;
+    private Bip bip;
+    void bip(int n, int hz, int vol) { h.post(() -> { if (bip != null && davanti) bip.suona(n, hz, vol, sorgente); }); }
     Chiamata chiamata;
     private boolean chiamateNostre, inChiamata;
     boolean inChiamata() { return inChiamata; }
@@ -98,6 +100,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
             public void audio(int n) { try { evento("audioChiamata", new JSONObject().put("n", n)); } catch (Exception ignore) {} }
             public void siri(String t) { try { evento("siri", new JSONObject().put("t", t)); } catch (Exception ignore) {} }
         });
+        bip = new Bip(this, h);
         volume = new Volume(this, h, n -> auto.comando(4, 0, new int[] {n}, null));
         chiamata = new Chiamata(this, h, new Chiamata.Mano() {
             public boolean comando(int c) { return auto.comando(2, c, null, null); }
@@ -551,6 +554,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         ricollega.ferma();
         vivavoce.chiudi();
         suono.ferma();
+        bip.fine();
         lettore.chiudi();
         adb.chiusura();
         auto.ferma();

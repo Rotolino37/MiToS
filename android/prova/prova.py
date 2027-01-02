@@ -417,6 +417,20 @@ if MODERNO:
     js("go('set','can')"); time.sleep(1); foto("segnali"); js("go('home')")
 time.sleep(6); ok("nessuna coordinata né nome di file nel registro", (lambda x: "Sistema" in x and "45.66" not in x and "Prova MiToS" not in x)(re.sub(r"(?m)^\S+ \S+ ", "", shell("cat /sdcard/MiToS/log/*.log"))))
 
+# ---------- bip degli avvisi ----------
+# come sulla radio con la musica Bluetooth: canale della musica a zero, sveglia alta
+bip = lambda: [r for r in shell("cat /sdcard/MiToS/log/*.log").splitlines() if "Bip " in r]
+canale = lambda n: int((re.search(r"volume is (\d+)", shell(f"media volume --stream {n} --get", bene=False)) or [0, -1])[1])
+liv = {n: canale(n) for n in (1, 3, 4, 5)}; segnale(0, 0, 3); shell("media volume --stream 3 --set 0", bene=False); shell("media volume --stream 4 --set 7", bene=False); q = len(bip())
+js("window.DETTO=0;window.SP0=speechSynthesis.speak;speechSynthesis.speak=function(){DETTO++};go('home');AV.snd=true;AV.mute=false;voice=true;avTest(0)")
+ok("avviso: bip con il canale della musica a zero", attendi(lambda: len(bip()) > q and "Bip 2 su" in bip()[-1] and "su musica" not in bip()[-1], 8), str(bip()[-1:])); time.sleep(1); ok("avviso: nessuna voce", js("DETTO") == 0)
+ok("il bip non tocca i volumi", canale(3) == 0 and canale(4) == 7, f"{canale(3)} {canale(4)}"); ok("nessun errore nel bip", "Bip non riuscito" not in shell("cat /sdcard/MiToS/log/*.log"))
+q = len(bip()); js("bipT=-1e9;bipUno(600);bipUno(600)"); time.sleep(2); ok("avvisi leggeri: un bip solo ogni 20 secondi", len(bip()) == q + 1, str(len(bip()) - q))
+q = len(bip()); js("AV.snd=false;beep(1);AV.snd=true"); time.sleep(1.5); ok("bip spento dalle impostazioni", len(bip()) == q)
+js("speechSynthesis.speak=SP0"); segnale(0, 0, 0)
+for n, v in liv.items():
+    if v >= 0: shell(f"media volume --stream {n} --set {v}", bene=False)
+
 # ---------- pagina di controllo ----------
 ok("debug spento di partenza", nat("debug")["acceso"] is False)
 e = nat("debugAccendi", True); d = nat("debug"); ok("debug acceso", d.get("acceso"), str(e) + " " + str({k: v for k, v in d.items() if k != "pin"}))
