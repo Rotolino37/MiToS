@@ -418,22 +418,23 @@ if MODERNO:
 time.sleep(6); ok("nessuna coordinata né nome di file nel registro", (lambda x: "Sistema" in x and "45.66" not in x and "Prova MiToS" not in x)(re.sub(r"(?m)^\S+ \S+ ", "", shell("cat /sdcard/MiToS/log/*.log"))))
 
 # ---------- bip degli avvisi ----------
-# come sulla radio con la musica Bluetooth: canale della musica a zero, sveglia alta
+# come sulla radio con la musica Bluetooth: canale della musica a zero, sveglia alta. I livelli si leggono nella riga del bip
 bip = lambda: [r for r in shell("cat /sdcard/MiToS/log/*.log").splitlines() if "Bip " in r]
-canale = lambda n: int((re.search(r"volume is (\d+)", shell(f"media volume --stream {n} --get", bene=False)) or [0, -1])[1])
-liv = {n: canale(n) for n in (3, 4)}; print("canali letti (musica, sveglia):", liv); segnale(0, 0, 3); shell("media volume --stream 3 --set 0", bene=False); shell("media volume --stream 4 --set 7", bene=False); q = len(bip())
+canale = lambda n, v: shell(f"am broadcast -n com.syu.ms/app.Cambia --ei canale {n} --ei livello {v}")
+def nuovi(n, t=15):
+    """Bip arrivati nel registro, che si scrive a blocchi."""
+    attendi(lambda: len(bip()) - n > 0, t); time.sleep(6); return bip()[n:]
+segnale(0, 0, 3); canale(3, 0); canale(4, 7); time.sleep(1); q = len(bip())
 # la pagina intera parte solo con un motore web recente; sull'altra versione si prova il bip nativo
 js("window.DETTO=0;window.SAY0=say;say=function(t,f){DETTO++;if(f)f()};go('home');AV.snd=true;AV.mute=false;voice=true;avTest(0)" if MODERNO else "MiToSNativo.bip(2,920,100)")
-ok("avviso: bip con il canale della musica a zero", attendi(lambda: len(bip()) > q and "Bip 2 su" in bip()[-1] and "su musica" not in bip()[-1], 8), str(bip()[-1:])); time.sleep(1.5)
-ok("nessun errore nel bip", "Bip non riuscito" not in shell("cat /sdcard/MiToS/log/*.log"))
-if liv[3] >= 0: ok("il bip non tocca i volumi", canale(3) == 0 and canale(4) == 7, f"{canale(3)} {canale(4)}")
+b = nuovi(q); ok("avviso: bip con il canale della musica a zero", len(b) == 1 and "Bip 2 su sveglia" in b[0] and "musica 0/" in b[0], str(b))
+q = len(bip()); js("MiToSNativo.bip(1,600,100)"); c = nuovi(q); ok("il bip non tocca i volumi", len(c) == 1 and b and c[0].split("(")[1] == b[0].split("(")[1], str(c))
+canale(3, 15); canale(4, 1); time.sleep(1); q = len(bip()); js("MiToSNativo.bip(3,740,100)"); b = nuovi(q); ok("musica alta: il bip passa da lì", len(b) == 1 and "Bip 3 su musica" in b[0], str(b))
 if MODERNO:
     ok("avviso: nessuna voce", js("DETTO") == 0); js("say=SAY0")
-    q = len(bip()); js("bipT=-1e9;bipUno(600);bipUno(600)"); time.sleep(2); ok("avvisi leggeri: un bip solo ogni 20 secondi", len(bip()) == q + 1, str(len(bip()) - q))
-    q = len(bip()); js("AV.snd=false;beep(1);AV.snd=true"); time.sleep(1.5); ok("bip spento dalle impostazioni", len(bip()) == q)
-segnale(0, 0, 0)
-for n, v in liv.items():
-    if v >= 0: shell(f"media volume --stream {n} --set {v}", bene=False)
+    q = len(bip()); js("bipT=-1e9;bipUno(600);bipUno(600)"); b = nuovi(q); ok("avvisi leggeri: un bip solo ogni 20 secondi", len(b) == 1, str(b))
+    q = len(bip()); js("AV.snd=false;beep(1);AV.snd=true"); time.sleep(8); ok("bip spento dalle impostazioni", len(bip()) == q, str(bip()[q:]))
+ok("nessun errore nel bip", "Bip non riuscito" not in shell("cat /sdcard/MiToS/log/*.log")); canale(3, 5); canale(4, 6); segnale(0, 0, 0)
 
 # ---------- pagina di controllo ----------
 ok("debug spento di partenza", nat("debug")["acceso"] is False)
