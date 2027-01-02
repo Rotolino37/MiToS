@@ -341,7 +341,7 @@ public class MainActivity extends Activity implements Mappe.Eco {
         if (t - tastoPrima < 700) return; // rimbalzo
         tastoPrima = t;
         String no = siri();
-        if (!no.isEmpty() && davanti) avviso(no);
+        if (!no.isEmpty() && davanti) try { evento("siri", new JSONObject().put("t", no)); } catch (Exception ignore) {}
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         if (prova && e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) tasto("Android " + android.view.KeyEvent.keyCodeToString(e.getKeyCode()).replace("KEYCODE_", ""), e.getKeyCode());
