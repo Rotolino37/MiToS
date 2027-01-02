@@ -1,0 +1,917 @@
+2027-01-02 12:34:46.812 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:34:47.470 I [Mappe] Copia di veneto-20200101.pmtiles nella memoria interna
+2027-01-02 12:34:47.911 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:34:47.934 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:34:48.077 I [Mappe] veneto-20200101.pmtiles pronto
+2027-01-02 12:34:48.087 I [Mappe] Copia di veneto-20200101.strade nella memoria interna
+2027-01-02 12:34:48.374 I [Sistema] Avvio completato
+2027-01-02 12:34:48.435 I [Mappe] veneto-20200101.strade pronto
+2027-01-02 12:34:48.647 W [Prestazioni] Interfaccia lenta {"ms":738}
+2027-01-02 12:34:48.752 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:34:51.154 W [Prestazioni] Interfaccia lenta {"ms":1473}
+2027-01-02 12:34:51.357 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:34:51.403 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:34:51.563 I [Mappe] Veneto aperta {"ms":3030}
+2027-01-02 12:34:52.260 I [GPS] Posizione ricevuta
+2027-01-02 12:34:53.455 I [Avvio] Intro chiusa: pronto {"secondi":6,"icone":4.6,"mappa":4.3,"porte":null,"altriDati":null}
+2027-01-02 12:34:57.843 I [Navigatore] Percorso calcolato in 780 ms
+2027-01-02 12:34:58.412 I [Navigatore] Percorso calcolato in 508 ms
+2027-01-02 12:34:59.158 I [Navigatore] Percorso calcolato in 669 ms
+2027-01-02 12:34:59.939 I [Navigatore] Percorso calcolato in 717 ms
+2027-01-02 12:35:00.092 W [Sistema] Non trovato: mappe/../../x.pmtiles
+2027-01-02 12:35:00.093 W [Sistema] Non trovato: ../../shared_prefs/contenuti.xml
+2027-01-02 12:35:05.979 I [Veicolo] Segnale canbus.1 = [1]
+2027-01-02 12:35:06.311 I [Veicolo] Segnale canbus.5 = [1]
+2027-01-02 12:35:06.398 I [Veicolo] Segnale main.12 = [1]
+2027-01-02 12:35:08.489 W [Aggiornamenti] Controllo non riuscito: java.io.IOException: Risposta 404
+2027-01-02 12:35:08.989 W [Veicolo] Comando non ammesso: 7.111
+2027-01-02 12:35:09.033 W [Veicolo] Comando non ammesso: 0.40
+2027-01-02 12:35:09.397 I [Veicolo] Comando radio.13 [1, 9830]
+2027-01-02 12:35:10.070 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:35:10.075 I [Bluetooth] Telefono collegato
+2027-01-02 12:35:10.205 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:35:10.626 I [Bluetooth] Stato 4, CarPlay 0
+2027-01-02 12:35:10.635 I [Telefono] Chiamata in arrivo
+2027-01-02 12:35:11.261 I [Veicolo] Comando bt.9
+2027-01-02 12:35:11.664 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:35:11.667 I [Telefono] Chiamata terminata
+2027-01-02 12:35:11.861 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:35:11.958 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:35:12.069 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:35:12.841 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:35:12.843 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:35:12.857 I [Audio] Sorgente 1
+2027-01-02 12:35:12.859 I [Radio] Accesa
+2027-01-02 12:35:16.153 I [Radio] Schermata originale aperta e tenuta in sottofondo
+2027-01-02 12:35:16.202 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:35:16.251 I [Veicolo] Comando bt.26
+2027-01-02 12:35:16.282 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:35:22.078 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 12:35:25.320 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:35:25.322 I [Audio] Sorgente 0, MiToS dietro
+2027-01-02 12:35:26.824 I [Audio] Riprendo la radio, tentativo 1
+2027-01-02 12:35:26.825 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:35:26.826 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:35:26.827 I [Audio] Sorgente 1, MiToS dietro
+2027-01-02 12:35:28.349 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:35:28.350 I [Audio] Sorgente 10, MiToS dietro
+2027-01-02 12:35:33.642 I [Radio] Spenta
+2027-01-02 12:35:33.651 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:35:33.663 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:35:33.690 I [Veicolo] Comando bt.26
+2027-01-02 12:35:34.765 I [Audio] Riprendo la radio, tentativo 1
+2027-01-02 12:35:34.766 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:35:34.767 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:35:34.768 I [Audio] Sorgente 1
+2027-01-02 12:35:34.770 I [Radio] Accesa
+2027-01-02 12:35:36.790 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:35:36.793 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:35:36.808 I [Audio] Sorgente 0, CarPlay
+2027-01-02 12:35:40.984 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:35:40.985 I [Audio] Sorgente 10, MiToS dietro, CarPlay
+2027-01-02 12:35:43.076 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:35:43.078 I [Audio] Sorgente 0, MiToS dietro, CarPlay
+2027-01-02 12:35:47.455 I [Radio] Spenta
+2027-01-02 12:35:47.460 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:35:47.578 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:35:53.052 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:35:53.070 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:35:53.304 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:35:53.697 I [Telefono] Rubrica: richiesta 3
+2027-01-02 12:35:53.700 I [Veicolo] Comando bt.26
+2027-01-02 12:35:53.853 I [Audio] Volume 13
+2027-01-02 12:35:59.354 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:35:59.607 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:35:59.613 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:36:00.156 I [Audio] Volume 14
+2027-01-02 12:36:02.851 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:03.104 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:03.110 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:36:03.653 I [Audio] Volume 16
+2027-01-02 12:36:06.294 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:06.546 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:06.553 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:36:06.627 I [Veicolo] Comando sound.0 [15]
+2027-01-02 12:36:07.095 I [Audio] Volume 15
+2027-01-02 12:36:09.822 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:10.080 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:36:13.957 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:36:13.958 I [Audio] Sorgente 10, MiToS dietro
+2027-01-02 12:36:13.978 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:14.230 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:14.725 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:36:14.870 I [Audio] Volume 20
+2027-01-02 12:36:18.922 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:36:18.923 I [Audio] Sorgente 1
+2027-01-02 12:36:18.925 I [Radio] Accesa
+2027-01-02 12:36:18.947 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:19.199 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:19.748 I [Audio] Volume 21
+2027-01-02 12:36:20.038 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:36:20.039 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:36:20.041 I [Audio] Sorgente 0
+2027-01-02 12:36:20.043 I [Radio] Spenta
+2027-01-02 12:36:23.065 W [Veicolo] Comando non ammesso: 0.161
+2027-01-02 12:36:23.086 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:23.337 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:36:23.888 I [Audio] Volume 15
+2027-01-02 12:36:23.908 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:36:24.047 I [Bluetooth] Stato 5, CarPlay 0
+2027-01-02 12:36:24.051 I [Telefono] Chiamata
+2027-01-02 12:36:24.111 I [Veicolo] Comando bt.42
+2027-01-02 12:36:24.243 I [Telefono] Microfono muto 1
+2027-01-02 12:36:24.296 I [Telefono] Microfono muto 0
+2027-01-02 12:36:24.318 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:36:24.321 I [Telefono] Chiamata terminata
+2027-01-02 12:36:26.023 I [Veicolo] Comando main.161
+2027-01-02 12:36:26.382 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:36:26.403 I [Bluetooth] Telefono riconosciuto, indirizzo di 17 caratteri
+2027-01-02 12:36:26.725 I [Telefono] Microfono, livello chiesto 3, letto -1
+2027-01-02 12:36:27.463 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:36:27.464 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:36:27.473 I [Audio] Sorgente 3
+2027-01-02 12:36:27.485 I [Telefono] Riproduzione 1
+2027-01-02 12:36:31.258 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:36:31.259 I [Bluetooth] Telefono perso
+2027-01-02 12:36:39.261 I [Bluetooth] Ricollego il telefono, tentativo 1
+2027-01-02 12:36:39.262 I [Veicolo] Comando bt.24
+2027-01-02 12:36:40.140 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:36:40.142 I [Bluetooth] Telefono ricollegato
+2027-01-02 12:36:42.644 I [Audio] Riprendo la musica del telefono
+2027-01-02 12:36:42.645 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:36:43.347 I [Veicolo] Comando bt.27
+2027-01-02 12:36:57.379 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:36:57.386 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:36:57.401 I [Telefono] Rubrica: richiesta 4
+2027-01-02 12:36:57.403 I [Veicolo] Comando bt.26
+2027-01-02 12:36:57.494 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:36:57.513 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:36:57.514 I [Bluetooth] Telefono perso
+2027-01-02 12:36:57.517 W [Bluetooth] Telefono scollegato
+2027-01-02 12:36:57.566 I [Veicolo] Comando bt.5
+2027-01-02 12:36:57.570 I [Sistema] Vista aperta: Telefono
+2027-01-02 12:36:58.441 I [Veicolo] Comando bt.24
+2027-01-02 12:36:58.588 I [Sistema] Vista aperta: Home
+2027-01-02 12:36:58.615 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:36:58.626 I [Bluetooth] Telefono collegato
+2027-01-02 12:36:59.641 I [Veicolo] Comando bt.13
+2027-01-02 12:37:01.126 I [Audio] Riprendo la musica del telefono
+2027-01-02 12:37:01.127 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:37:01.307 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:37:01.310 I [Bluetooth] Telefono scollegato a mano
+2027-01-02 12:37:01.312 W [Bluetooth] Telefono scollegato
+2027-01-02 12:37:01.829 I [Veicolo] Comando bt.27
+2027-01-02 12:37:15.546 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:37:15.549 I [Bluetooth] Telefono collegato
+2027-01-02 12:37:17.211 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:37:17.213 I [Bluetooth] Telefono perso
+2027-01-02 12:37:17.215 W [Bluetooth] Telefono scollegato
+2027-01-02 12:37:18.049 I [Audio] Riprendo la musica del telefono
+2027-01-02 12:37:18.050 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:37:18.752 I [Veicolo] Comando bt.27
+2027-01-02 12:37:29.375 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:37:29.378 I [Bluetooth] Telefono collegato
+2027-01-02 12:37:29.400 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:37:29.401 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:37:29.408 I [Audio] Sorgente 0
+2027-01-02 12:37:31.485 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:37:31.487 I [Bluetooth] Telefono perso
+2027-01-02 12:37:31.509 I [Bluetooth] Spento
+2027-01-02 12:37:44.265 I [Bluetooth] Acceso
+2027-01-02 12:38:04.268 I [Bluetooth] Ricollego il telefono, tentativo 1
+2027-01-02 12:38:04.269 I [Veicolo] Comando bt.24
+2027-01-02 12:38:04.726 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:38:04.728 I [Bluetooth] Telefono ricollegato
+2027-01-02 12:38:06.404 I [Bluetooth] Stato 0, CarPlay 1
+2027-01-02 12:38:06.405 I [Bluetooth] Telefono perso
+2027-01-02 12:38:44.407 I [Bluetooth] Ricollego il telefono, tentativo 1
+2027-01-02 12:38:44.408 I [Veicolo] Comando bt.24
+2027-01-02 12:38:44.571 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:38:44.574 W [Prestazioni] Memoria scarsa, livello 40
+2027-01-02 12:38:44.581 I [Bluetooth] Telefono ricollegato
+2027-01-02 12:38:44.613 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:38:44.760 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:38:44.762 I [Veicolo] Comando bt.26
+2027-01-02 12:38:44.785 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:38:44.790 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:38:46.001 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:38:46.002 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:38:46.006 I [Audio] Sorgente 3
+2027-01-02 12:38:47.040 I [Veicolo] Segnale main.50 = [0]
+2027-01-02 12:38:47.041 I [Audio] Quadro spento
+2027-01-02 12:38:53.060 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:38:53.061 I [Audio] Sorgente 0
+2027-01-02 12:38:53.079 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:38:53.080 I [Audio] Quadro acceso
+2027-01-02 12:38:53.081 I [Audio] Accensione: riprendo la musica
+2027-01-02 12:38:53.083 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:38:53.084 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:38:53.087 I [Sistema] Vista aperta: Home
+2027-01-02 12:38:53.137 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:38:53.138 I [Audio] Sorgente 3
+2027-01-02 12:38:55.178 I [Telefono] Riproduzione 0
+2027-01-02 12:38:59.765 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:38:59.767 I [Veicolo] Comando bt.26
+2027-01-02 12:39:03.825 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:39:03.826 I [Bluetooth] Telefono perso
+2027-01-02 12:39:03.829 W [Bluetooth] Telefono scollegato
+2027-01-02 12:39:04.846 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:39:04.849 I [Bluetooth] Telefono collegato
+2027-01-02 12:39:08.850 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:39:08.852 I [Veicolo] Comando bt.26
+2027-01-02 12:39:13.092 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:39:13.093 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:39:13.106 I [Audio] Sorgente 0
+2027-01-02 12:39:13.122 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:39:13.163 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:39:13.164 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:39:16.261 I [Tasti] main.133 = 576
+2027-01-02 12:39:18.120 I [Avvio] Intro chiusa: tempo massimo {"secondi":25,"icone":0,"mappa":0.1,"porte":null,"altriDati":null}
+2027-01-02 12:39:18.286 I [Tasti] main.133 = 576
+2027-01-02 12:39:22.742 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 12:39:24.592 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:39:24.701 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:39:24.703 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:39:24.711 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:39:24.722 I [Veicolo] Comando bt.26
+2027-01-02 12:39:28.996 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:39:31.543 I [Tasti] main.133 = 576
+2027-01-02 12:39:31.590 I [Tasti] main.77 = 5
+2027-01-02 12:39:31.809 I [Sistema] Vista aperta: Home
+2027-01-02 12:39:31.834 I [Bluetooth] Stato 5, CarPlay 0
+2027-01-02 12:39:31.838 I [Telefono] Chiamata
+2027-01-02 12:39:33.754 I [Veicolo] Comando bt.14
+2027-01-02 12:39:33.755 I [Telefono] Audio della chiamata: iPhone
+2027-01-02 12:39:34.018 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:39:34.021 I [Telefono] Chiamata terminata
+2027-01-02 12:39:34.052 W [Veicolo] Comando non ammesso: 4.2
+2027-01-02 12:39:34.074 W [Veicolo] Comando non ammesso: 4.3
+2027-01-02 12:39:34.095 W [Veicolo] Comando non ammesso: 4.3
+2027-01-02 12:39:34.116 W [Veicolo] Comando non ammesso: 4.5
+2027-01-02 12:39:34.137 W [Veicolo] Comando non ammesso: 4.4
+2027-01-02 12:39:34.157 W [Veicolo] Comando non ammesso: 4.6
+2027-01-02 12:39:34.808 I [Veicolo] Comando sound.2 [3]
+2027-01-02 12:39:34.829 I [Veicolo] Comando sound.3 [6, 9]
+2027-01-02 12:39:34.850 I [Veicolo] Comando sound.5 [1]
+2027-01-02 12:39:35.014 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:39:36.041 I [Veicolo] Comando sound.2 [2]
+2027-01-02 12:39:36.042 I [Audio] Preimpostazione 2
+2027-01-02 12:39:36.269 I [Sistema] Vista aperta: Home
+2027-01-02 12:39:36.296 I [Bluetooth] Telefono riconosciuto, indirizzo di 12 caratteri
+2027-01-02 12:39:37.049 I [Telefono] Contatti ricevuti: 2
+2027-01-02 12:39:37.435 I [Sistema] Vista aperta: Telefono
+2027-01-02 12:39:46.402 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:39:46.459 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:39:46.654 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:39:46.655 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:39:46.671 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:39:46.686 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:39:46.687 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:39:46.689 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:39:46.691 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:39:46.692 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:39:46.693 I [Telefono] Rubrica salvata: 2 contatti
+2027-01-02 12:39:46.694 I [Telefono] Riproduzione 0
+2027-01-02 12:39:46.695 I [Telefono] Microfono muto 0
+2027-01-02 12:39:46.849 I [Audio] Sorgente 0
+2027-01-02 12:39:46.855 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:39:46.857 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:39:46.859 I [Sistema] Avvio completato
+2027-01-02 12:39:46.952 W [Prestazioni] Interfaccia lenta {"ms":191}
+2027-01-02 12:39:47.010 I [Mappe] Veneto aperta {"ms":80}
+2027-01-02 12:39:48.573 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:39:48.577 I [Audio] Volume 15
+2027-01-02 12:39:48.634 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:39:48.702 I [Bluetooth] Telefono collegato
+2027-01-02 12:39:50.280 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:39:50.282 I [GPS] Posizione ricevuta
+2027-01-02 12:39:52.705 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:39:52.707 I [Veicolo] Comando bt.26
+2027-01-02 12:39:52.789 I [Avvio] Intro chiusa: pronto {"secondi":6.2,"icone":2.9,"mappa":2,"porte":null,"altriDati":null}
+2027-01-02 12:39:53.606 I [Sistema] Vista aperta: Telefono
+2027-01-02 12:39:54.030 I [Sistema] Vista aperta: App
+2027-01-02 12:39:55.244 I [Sistema] Vista aperta: Home
+2027-01-02 12:39:55.317 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:39:55.347 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:39:55.349 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:39:55.418 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:39:55.420 I [Bluetooth] Telefono perso
+2027-01-02 12:39:55.422 W [Bluetooth] Telefono scollegato
+2027-01-02 12:39:55.467 I [Bluetooth] Telefono riconosciuto, indirizzo di 12 caratteri
+2027-01-02 12:39:55.486 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:39:55.489 I [Bluetooth] Telefono collegato
+2027-01-02 12:39:55.522 I [Veicolo] Comando bt.26
+2027-01-02 12:39:55.542 I [Telefono] Rubrica, stato 2
+2027-01-02 12:39:55.609 I [Telefono] Rubrica, stato 1
+2027-01-02 12:39:56.295 I [Telefono] Contatti ricevuti: 3
+2027-01-02 12:39:58.611 I [Telefono] Rubrica aggiornata: 3 contatti, tolti 0
+2027-01-02 12:39:59.492 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:39:59.494 I [Veicolo] Comando bt.26
+2027-01-02 12:39:59.675 I [Veicolo] Comando bt.26
+2027-01-02 12:39:59.695 I [Telefono] Rubrica, stato 2
+2027-01-02 12:39:59.748 I [Telefono] Rubrica, stato 1
+2027-01-02 12:40:02.751 I [Telefono] Rubrica aggiornata: 2 contatti, tolti 1
+2027-01-02 12:40:02.754 I [Telefono] Contatti ricevuti: 2
+2027-01-02 12:40:02.948 I [Telefono] Rubrica, stato 2
+2027-01-02 12:40:02.983 I [Telefono] Rubrica, stato 1
+2027-01-02 12:40:06.964 W [Aggiornamenti] Controllo non riuscito: java.io.IOException: Risposta 404
+2027-01-02 12:40:08.048 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:40:08.049 I [Bluetooth] Telefono perso
+2027-01-02 12:40:08.051 W [Bluetooth] Telefono scollegato
+2027-01-02 12:40:09.092 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:09.094 I [Telefono] Rubrica salvata: 2 contatti
+2027-01-02 12:40:09.097 I [Telefono] Contatti salvati: 2
+2027-01-02 12:40:09.100 I [Bluetooth] Telefono collegato
+2027-01-02 12:40:09.166 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:40:09.167 I [Bluetooth] Telefono perso
+2027-01-02 12:40:09.169 W [Bluetooth] Telefono scollegato
+2027-01-02 12:40:09.191 I [Bluetooth] Telefono riconosciuto, indirizzo di 12 caratteri
+2027-01-02 12:40:09.212 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:09.214 I [Telefono] Rubrica ereditata da un abbinamento con lo stesso nome
+2027-01-02 12:40:09.215 I [Telefono] Rubrica salvata: 2 contatti
+2027-01-02 12:40:09.217 I [Telefono] Contatti salvati: 2
+2027-01-02 12:40:09.219 I [Bluetooth] Telefono collegato
+2027-01-02 12:40:09.326 I [Sistema] Vista aperta: Telefono
+2027-01-02 12:40:09.378 I [Sistema] Vista aperta: Home
+2027-01-02 12:40:09.380 I [Sistema] Vista aperta: Telefono
+2027-01-02 12:40:10.060 I [Veicolo] Comando bt.7
+2027-01-02 12:40:12.584 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:40:12.586 I [Bluetooth] Telefono perso
+2027-01-02 12:40:12.589 W [Bluetooth] Telefono scollegato
+2027-01-02 12:40:12.612 I [Bluetooth] Telefono riconosciuto, indirizzo di 12 caratteri
+2027-01-02 12:40:12.638 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:12.642 I [Telefono] Rubrica ereditata da un abbinamento con lo stesso nome
+2027-01-02 12:40:12.643 I [Telefono] Rubrica salvata: 2 contatti
+2027-01-02 12:40:12.645 I [Telefono] Contatti salvati: 2
+2027-01-02 12:40:12.649 I [Bluetooth] Telefono collegato
+2027-01-02 12:40:12.720 I [Sistema] Vista aperta: Equalizzatore
+2027-01-02 12:40:13.102 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:40:13.103 I [Veicolo] Comando bt.26
+2027-01-02 12:40:13.409 I [Veicolo] Comando sound.3 [5, 7]
+2027-01-02 12:40:13.411 I [Audio] Bilanciamento 5, 7
+2027-01-02 12:40:13.416 I [Veicolo] Comando sound.1 [0, 15]
+2027-01-02 12:40:13.417 I [Audio] Stile: bassi 5, alti 0
+2027-01-02 12:40:13.597 I [Veicolo] Comando sound.1 [1, 10]
+2027-01-02 12:40:14.587 I [Veicolo] Comando sound.1 [0, 13]
+2027-01-02 12:40:14.588 I [Audio] Stile: bassi 3, alti -2
+2027-01-02 12:40:14.769 I [Veicolo] Comando sound.1 [1, 8]
+2027-01-02 12:40:16.164 I [Sistema] Vista aperta: Consumi e costi
+2027-01-02 12:40:16.863 I [Sistema] Vista aperta: Home
+2027-01-02 12:40:18.242 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 12:40:22.519 I [Bluetooth] Stato 4, CarPlay 0
+2027-01-02 12:40:22.526 I [Telefono] Chiamata mostrata sopra l'app
+2027-01-02 12:40:22.978 I [Veicolo] Comando bt.9
+2027-01-02 12:40:23.409 I [Bluetooth] Stato 5, CarPlay 0
+2027-01-02 12:40:26.094 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:40:26.351 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:40:26.368 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:40:26.898 I [Audio] Volume 9
+2027-01-02 12:40:27.045 I [Veicolo] Comando bt.10
+2027-01-02 12:40:27.303 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:27.367 I [Bluetooth] Stato 4, CarPlay 0
+2027-01-02 12:40:27.375 I [Telefono] Chiamata mostrata sopra l'app
+2027-01-02 12:40:27.456 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:40:27.534 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:40:27.536 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:40:27.542 I [Telefono] Chiamata in arrivo
+2027-01-02 12:40:27.641 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:27.644 I [Telefono] Chiamata terminata
+2027-01-02 12:40:28.106 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:40:28.107 I [Veicolo] Comando bt.26
+2027-01-02 12:40:36.454 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:40:36.500 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:40:36.678 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:40:36.680 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:40:36.684 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:40:36.689 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:40:36.690 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:40:36.692 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:36.719 I [Telefono] Riproduzione 0
+2027-01-02 12:40:36.741 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:40:36.743 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:40:36.744 I [Telefono] Rubrica, stato 1
+2027-01-02 12:40:36.745 I [Telefono] Microfono muto 0
+2027-01-02 12:40:36.812 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:40:36.814 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:40:36.815 I [Sistema] Avvio completato
+2027-01-02 12:40:36.878 I [Audio] Sorgente 0
+2027-01-02 12:40:36.950 W [Prestazioni] Interfaccia lenta {"ms":183}
+2027-01-02 12:40:36.994 I [Mappe] Veneto aperta {"ms":93}
+2027-01-02 12:40:38.559 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:40:38.564 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:40:38.567 I [Audio] Volume 9
+2027-01-02 12:40:38.654 I [Telefono] Contatti ricevuti: 1
+2027-01-02 12:40:38.657 I [Bluetooth] Telefono collegato
+2027-01-02 12:40:39.530 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:40:39.531 I [Bluetooth] Telefono perso
+2027-01-02 12:40:39.534 W [Bluetooth] Telefono scollegato
+2027-01-02 12:40:39.554 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:40:39.556 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:40:39.579 I [Telefono] Contatti salvati: 1
+2027-01-02 12:40:39.581 I [Bluetooth] Telefono collegato
+2027-01-02 12:40:39.695 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:40:40.840 I [CarPlay] Chiamata, CarPlay non era aperto
+2027-01-02 12:40:40.844 I [Avvio] Intro chiusa: chiamata {"secondi":4.2,"icone":2.9,"mappa":0.5,"porte":null,"altriDati":null}
+2027-01-02 12:40:40.968 I [CarPlay] Schermo coperto in 126 ms
+2027-01-02 12:40:41.339 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:40:41.429 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:40:41.449 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:40:41.463 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:40:41.514 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:40:41.551 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:40:41.863 I [CarPlay] Schermo scoperto dopo 895 ms
+2027-01-02 12:40:42.659 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:40:42.662 I [Veicolo] Comando bt.26
+2027-01-02 12:40:42.797 I [Veicolo] Comando main.133 [6]
+2027-01-02 12:40:42.939 W [Veicolo] Comando non ammesso: 0.133
+2027-01-02 12:40:42.959 I [CarPlay] Chiamata terminata
+2027-01-02 12:40:45.081 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 12:40:57.029 I [CarPlay] Chiamata
+2027-01-02 12:41:02.100 I [CarPlay] Chiamata terminata
+2027-01-02 12:41:03.131 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:41:03.194 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:41:03.197 I [Veicolo] Comando bt.26
+2027-01-02 12:41:03.202 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:41:03.203 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:41:03.864 W [Aggiornamenti] Controllo non riuscito: java.io.IOException: Risposta 404
+2027-01-02 12:41:08.975 I [CarPlay] Chiamata, CarPlay non era aperto
+2027-01-02 12:41:09.105 I [CarPlay] Schermo coperto in 128 ms
+2027-01-02 12:41:09.231 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:41:09.302 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:41:09.303 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:41:09.657 I [CarPlay] Schermo scoperto dopo 551 ms
+2027-01-02 12:41:13.287 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:41:13.290 I [GPS] Posizione ricevuta
+2027-01-02 12:41:14.328 I [CarPlay] Chiamata terminata
+2027-01-02 12:41:16.401 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:41:16.402 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:41:19.586 I [CarPlay] Chiamata, CarPlay non era aperto
+2027-01-02 12:41:19.592 I [CarPlay] Schermo coperto in 5 ms
+2027-01-02 12:41:19.889 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:41:20.443 I [CarPlay] Schermo scoperto dopo 851 ms
+2027-01-02 12:41:22.003 I [CarPlay] Chiamata terminata
+2027-01-02 12:41:25.148 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:41:25.150 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:41:31.484 I [Viaggio] Avviato
+2027-01-02 12:41:36.845 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:41:36.892 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:41:37.252 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:41:37.260 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:41:37.286 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:41:37.294 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:41:37.295 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:41:37.296 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:41:37.311 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:41:37.312 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:41:37.316 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:41:37.318 I [Telefono] Riproduzione 0
+2027-01-02 12:41:37.319 I [Telefono] Rubrica, stato 1
+2027-01-02 12:41:37.320 I [Telefono] Microfono muto 0
+2027-01-02 12:41:37.332 I [Audio] Sorgente 0
+2027-01-02 12:41:37.388 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:41:37.389 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:41:37.391 I [Sistema] Avvio completato
+2027-01-02 12:41:38.964 I [Audio] Volume 9
+2027-01-02 12:41:39.039 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:41:39.042 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:41:39.060 I [Bluetooth] Telefono collegato
+2027-01-02 12:41:39.886 I [Mappe] Veneto aperta {"ms":2449}
+2027-01-02 12:41:41.292 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:41:41.294 I [GPS] Posizione ricevuta
+2027-01-02 12:41:42.034 I [Viaggio] Fermato
+2027-01-02 12:41:42.155 W [File] Elenco: IOException
+2027-01-02 12:41:42.176 W [File] Elenco: IOException
+2027-01-02 12:41:43.028 I [Avvio] Intro chiusa: pronto {"secondi":6,"icone":3,"mappa":3,"porte":null,"altriDati":4}
+2027-01-02 12:41:43.061 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:41:43.063 I [Veicolo] Comando bt.26
+2027-01-02 12:41:43.091 I [Veicolo] Comando main.0 [10]
+2027-01-02 12:41:43.106 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:41:43.109 I [Audio] Sorgente 10
+2027-01-02 12:41:44.882 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 12:41:48.747 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:41:48.875 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:41:48.877 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:41:49.030 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:41:49.031 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:41:49.042 I [Audio] Sorgente 1
+2027-01-02 12:41:49.044 I [Radio] Accesa
+2027-01-02 12:41:49.118 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:41:49.119 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:41:49.124 I [Audio] Sorgente 0
+2027-01-02 12:41:49.134 I [Radio] Spenta
+2027-01-02 12:41:49.451 I [Telefono] Contatti ricevuti: 1
+2027-01-02 12:41:50.210 I [Sistema] Vista aperta: Home
+2027-01-02 12:41:50.235 I [Veicolo] Segnale main.50 = [0]
+2027-01-02 12:41:50.237 I [Audio] Quadro spento
+2027-01-02 12:41:57.509 W [Aggiornamenti] Controllo non riuscito: java.io.IOException: Risposta 404
+2027-01-02 12:41:57.534 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:41:57.535 I [Audio] Quadro acceso
+2027-01-02 12:41:57.537 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:41:57.539 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:41:57.542 I [Sistema] Vista aperta: Home
+2027-01-02 12:42:00.854 I [Veicolo] Segnale canbus.1 = [1]
+2027-01-02 12:42:03.553 I [Avvio] Intro chiusa: pronto {"secondi":6,"icone":0,"mappa":0.1,"porte":3.3,"altriDati":null}
+2027-01-02 12:42:04.586 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:42:04.623 I [Sistema] Vista aperta: Home
+2027-01-02 12:42:10.913 I [Avvio] Intro chiusa: saltata {"secondi":6.3,"icone":0,"mappa":0,"porte":null,"altriDati":null}
+2027-01-02 12:42:11.845 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:13.527 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:15.214 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:16.894 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:18.567 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:20.254 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:21.935 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:23.622 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:25.306 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:27.012 I [Sistema] Vista aperta: Home
+2027-01-02 12:42:30.163 I [Sistema] Vista aperta: Navigatore
+2027-01-02 12:42:31.860 W [Prestazioni] Tessera lenta 16/34993/23401 {"ms":1112}
+2027-01-02 12:42:36.819 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:42:38.149 I [Navigatore] Casa aggiornata
+2027-01-02 12:42:39.441 I [Navigatore] Lavoro aggiornata
+2027-01-02 12:42:39.996 I [Sistema] Vista aperta: Navigatore
+2027-01-02 12:42:42.500 I [Navigatore] Percorsi calcolati {"ms":431,"km":12}
+2027-01-02 12:42:42.548 I [Navigatore] Percorso calcolato in 492 ms
+2027-01-02 12:42:44.175 W [Prestazioni] Tessera lenta 12/2186/1463 {"ms":412}
+2027-01-02 12:42:44.438 I [Navigatore] Destinazione: Prova {"km":12.1,"min":15}
+2027-01-02 12:42:44.896 I [Audio] Nota, percorso avviato +0 s: nulla, sorgente 0, telefono 2, suono attivo no, volume Android 5/15, modo 0
+2027-01-02 12:42:48.192 I [Navigatore] Fuori percorso: ricalcolo
+2027-01-02 12:42:48.398 I [Navigatore] Percorso calcolato in 200 ms
+2027-01-02 12:42:48.883 I [Audio] Nota, percorso avviato +4 s: nulla, sorgente 0, telefono 2, suono attivo no, volume Android 5/15, modo 0
+2027-01-02 12:42:49.852 I [Sistema] Vista aperta: Home
+2027-01-02 12:42:51.367 I [Navigatore] Fuori percorso: ricalcolo
+2027-01-02 12:42:51.418 I [Navigatore] Percorso calcolato in 50 ms
+2027-01-02 12:42:51.738 I [Sistema] Vista aperta: Navigatore
+2027-01-02 12:42:51.774 I [Avvisi] Autovelox fisso tra 80 m {"velocita":50,"limite":50,"via":""}
+2027-01-02 12:42:53.369 I [Navigatore] Percorso terminato
+2027-01-02 12:42:53.371 I [Avvisi] Autovelox fisso tra 80 m {"velocita":50,"limite":50,"via":""}
+2027-01-02 12:42:53.445 I [Sistema] Vista aperta: Home
+2027-01-02 12:42:54.833 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:42:54.834 I [Audio] Sorgente 3
+2027-01-02 12:42:54.857 I [Telefono] Riproduzione 1
+2027-01-02 12:42:57.370 W [Avvisi] Limite superato {"velocita":50,"limite":30}
+2027-01-02 12:42:59.662 I [Audio] Nota, percorso avviato +15 s: la musica, sorgente 3, telefono 2, suono attivo sì, volume Android 5/15, modo 0
+2027-01-02 12:43:13.372 I [Navigatore] Memoria grafica liberata {"tessere":46}
+2027-01-02 12:43:34.867 W [Audio] La musica va avanti ma non si sente: la richiedo, tentativo 1
+2027-01-02 12:43:34.868 I [Audio] Riprendo la musica del telefono
+2027-01-02 12:43:34.869 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:43:35.570 I [Veicolo] Comando bt.27
+2027-01-02 12:43:36.687 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:43:36.688 I [Audio] Sorgente 10
+2027-01-02 12:43:36.690 W [Audio] Musica non più abbassata durante le indicazioni: la radio cambia sorgente
+2027-01-02 12:43:37.256 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:43:37.257 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:43:37.258 I [Audio] Sorgente 0
+2027-01-02 12:43:37.345 I [Sistema] Vista aperta: Impostazioni
+2027-01-02 12:43:38.519 I [Sistema] Vista aperta: Home
+2027-01-02 12:43:44.582 I [Debug] Pagina accesa per 30 minuti
+2027-01-02 12:43:44.789 W [Debug] PIN sbagliato
+2027-01-02 12:43:45.505 W [Debug] PIN sbagliato
+2027-01-02 12:43:46.221 W [Debug] PIN sbagliato
+2027-01-02 12:43:46.938 W [Debug] PIN sbagliato
+2027-01-02 12:43:47.654 W [Debug] PIN sbagliato
+2027-01-02 12:43:48.356 I [Debug] Pagina spenta: troppi PIN sbagliati
+2027-01-02 12:44:06.645 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:44:06.785 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:44:06.787 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:44:09.544 I [Aggiornamenti] Release prova A: contenuti nuovi, app aggiornata
+2027-01-02 12:44:10.079 I [Aggiornamenti] Contenuti 22 installati, conservata la versione 21
+2027-01-02 12:44:10.873 W [Avvisi] Limite superato {"velocita":50,"limite":30}
+2027-01-02 12:44:23.161 I [Aggiornamenti] Release prova A: contenuti aggiornati, app aggiornata
+2027-01-02 12:44:29.563 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:44:29.564 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:44:29.566 I [Sistema] Avvio completato
+2027-01-02 12:44:29.709 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:44:29.712 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:44:29.732 I [Bluetooth] Telefono collegato
+2027-01-02 12:44:30.320 I [GPS] Posizione ricevuta
+2027-01-02 12:44:33.058 I [Aggiornamenti] Contenuti 22 confermati
+2027-01-02 12:44:33.734 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:44:33.736 I [Veicolo] Comando bt.26
+2027-01-02 12:44:44.779 I [Aggiornamenti] Release prova B: contenuti nuovi, app aggiornata
+2027-01-02 12:44:45.324 I [Aggiornamenti] Contenuti 23 installati, conservata la versione 22
+2027-01-02 12:44:48.737 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:44:48.739 I [Veicolo] Comando bt.26
+2027-01-02 12:44:49.687 I [Aggiornamenti] Release prova B: contenuti aggiornati, app aggiornata
+2027-01-02 12:44:56.036 E [Pagina] Uncaught SyntaxError: Unexpected token ';' (405)
+2027-01-02 12:44:56.044 E [Pagina] Uncaught SyntaxError: Unexpected token ';' (514)
+2027-01-02 12:44:56.052 E [Pagina] Uncaught SyntaxError: Unexpected token ';' (1988)
+2027-01-02 12:44:56.056 I [Sistema] Pagina caricata, contenuti 23
+2027-01-02 12:44:56.058 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:45:25.999 W [Aggiornamenti] La versione nuova non risponde
+2027-01-02 12:45:26.002 I [Aggiornamenti] Ripristinata la versione 22
+2027-01-02 12:45:26.093 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:45:26.094 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:45:26.096 I [Sistema] Avvio completato
+2027-01-02 12:45:26.126 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:45:26.140 I [Bluetooth] Telefono collegato
+2027-01-02 12:45:26.326 I [GPS] Posizione ricevuta
+2027-01-02 12:45:27.563 W [Sistema] Non trovato: icone/non.esiste
+2027-01-02 12:45:31.805 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:45:31.903 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:45:31.918 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:45:31.919 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:45:31.920 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:45:31.926 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:45:31.927 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:45:31.929 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:45:31.931 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:45:31.932 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:45:31.933 I [Telefono] Riproduzione 1
+2027-01-02 12:45:31.934 I [Telefono] Rubrica, stato 1
+2027-01-02 12:45:31.935 I [Telefono] Microfono muto 0
+2027-01-02 12:45:31.944 I [Audio] Sorgente 0
+2027-01-02 12:45:31.997 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:45:31.998 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:45:32.000 I [Sistema] Avvio completato
+2027-01-02 12:45:32.100 I [Sistema] Vista aperta: App
+2027-01-02 12:45:32.368 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:45:32.738 I [Audio] Volume 9
+2027-01-02 12:45:35.306 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:45:35.385 I [Mappe] Veneto aperta {"ms":3364}
+2027-01-02 12:45:35.470 I [Sistema] Vista aperta: Home
+2027-01-02 12:45:35.480 I [Bluetooth] Telefono collegato
+2027-01-02 12:45:36.014 I [Telefono] Contatti ricevuti: 1
+2027-01-02 12:45:37.972 I [Avvio] Intro chiusa: pronto {"secondi":6.1,"icone":3.8,"mappa":3.9,"porte":null,"altriDati":null}
+2027-01-02 12:45:39.328 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:45:39.331 I [GPS] Posizione ricevuta
+2027-01-02 12:45:39.487 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:45:39.489 I [Veicolo] Comando bt.26
+2027-01-02 12:45:42.826 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 12:45:45.764 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:45:45.827 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:45:45.844 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:45:51.869 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:45:51.886 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:45:51.887 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:45:52.125 I [Aggiornamenti] Contenuti 23 già scartati: non li riprovo da solo
+2027-01-02 12:45:52.126 I [Aggiornamenti] Release prova B: contenuti aggiornati, app aggiornata
+2027-01-02 12:45:54.951 I [Sistema] Vista aperta: Radio
+2027-01-02 12:45:59.206 I [Radio] Schermata originale aperta e tenuta in sottofondo
+2027-01-02 12:45:59.264 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:45:59.614 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:45:59.625 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:45:59.693 W [Prestazioni] Interfaccia lenta {"ms":219}
+2027-01-02 12:46:04.349 E [Sistema] Motore web chiuso per mancanza di memoria
+2027-01-02 12:46:09.483 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:46:09.707 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:46:09.710 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:46:09.712 I [Sistema] Avvio completato
+2027-01-02 12:46:09.769 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:46:09.786 I [Bluetooth] Telefono collegato
+2027-01-02 12:46:10.382 I [Telefono] Contatti ricevuti: 1
+2027-01-02 12:46:13.332 I [GPS] Posizione ricevuta
+2027-01-02 12:46:13.789 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:46:13.790 I [Veicolo] Comando bt.26
+2027-01-02 12:46:19.972 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:46:20.019 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:46:20.326 I [Sistema] Avvio completato
+2027-01-02 12:46:20.408 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:46:20.412 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:46:20.416 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:46:20.417 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:46:20.421 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:46:20.422 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:46:20.435 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:46:20.436 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:46:20.444 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:46:20.450 I [Telefono] Riproduzione 1
+2027-01-02 12:46:20.457 I [Telefono] Rubrica, stato 1
+2027-01-02 12:46:20.460 I [Telefono] Microfono muto 0
+2027-01-02 12:46:20.463 W [Prestazioni] Interfaccia lenta {"ms":191}
+2027-01-02 12:46:20.469 I [Audio] Sorgente 0
+2027-01-02 12:46:20.559 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:46:20.562 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:46:20.569 I [Mappe] Veneto aperta {"ms":178}
+2027-01-02 12:46:20.589 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:46:20.591 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:46:20.594 I [Bluetooth] Telefono collegato
+2027-01-02 12:46:22.166 I [Audio] Volume 9
+2027-01-02 12:46:22.178 I [Telefono] Contatti ricevuti: 1
+2027-01-02 12:46:22.375 W [Prestazioni] Tessera lenta 16/34998/23402 {"ms":1774}
+2027-01-02 12:46:22.379 W [Prestazioni] Tessera lenta 16/34998/23403 {"ms":1774}
+2027-01-02 12:46:22.381 W [Prestazioni] Tessera lenta 16/34999/23402 {"ms":1773}
+2027-01-02 12:46:22.382 W [Prestazioni] Tessera lenta 16/34999/23403 {"ms":1773}
+2027-01-02 12:46:22.386 W [Prestazioni] Tessera lenta 17/69996/46805 {"ms":1773}
+2027-01-02 12:46:22.390 W [Prestazioni] Tessera lenta 17/69996/46804 {"ms":1773}
+2027-01-02 12:46:22.395 W [Prestazioni] Tessera lenta 17/69996/46806 {"ms":1773}
+2027-01-02 12:46:22.396 W [Prestazioni] Tessera lenta 17/69997/46805 {"ms":1773}
+2027-01-02 12:46:22.404 W [Prestazioni] Tessera lenta 17/69997/46804 {"ms":1773}
+2027-01-02 12:46:22.424 W [Prestazioni] Tessera lenta 17/69997/46806 {"ms":1773}
+2027-01-02 12:46:22.470 W [Prestazioni] Tessera lenta 16/34997/23402 {"ms":1897}
+2027-01-02 12:46:22.473 W [Prestazioni] Tessera lenta 16/34997/23403 {"ms":1897}
+2027-01-02 12:46:22.478 W [Prestazioni] Tessera lenta 17/69995/46805 {"ms":1897}
+2027-01-02 12:46:22.480 W [Prestazioni] Tessera lenta 17/69995/46804 {"ms":1897}
+2027-01-02 12:46:22.482 W [Prestazioni] Tessera lenta 17/69995/46806 {"ms":1897}
+2027-01-02 12:46:22.495 W [Prestazioni] Tessera lenta 16/34998/23401 {"ms":1921}
+2027-01-02 12:46:22.501 W [Prestazioni] Tessera lenta 16/34999/23401 {"ms":1921}
+2027-01-02 12:46:22.514 W [Prestazioni] Tessera lenta 16/34997/23401 {"ms":1941}
+2027-01-02 12:46:23.729 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:46:23.733 I [GPS] Posizione ricevuta
+2027-01-02 12:46:24.598 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:46:24.599 I [Veicolo] Comando bt.26
+2027-01-02 12:46:24.876 I [Aggiornamenti] Release prova C: contenuti aggiornati, app nuova
+2027-01-02 12:46:26.235 I [Avvio] Intro chiusa: pronto {"secondi":6.1,"icone":2.4,"mappa":2.4,"porte":null,"altriDati":null}
+2027-01-02 12:46:32.088 I [Aggiornamenti] App scaricata e verificata: chiedo conferma ad Android
+2027-01-02 12:46:32.117 I [Aggiornamenti] Finestra di conferma di Android
+2027-01-02 12:46:37.716 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:46:37.759 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:46:37.943 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:46:37.944 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:46:37.946 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:46:37.950 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:46:37.951 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:46:37.953 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:46:37.955 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:46:37.960 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:46:37.970 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:46:37.981 I [Telefono] Riproduzione 1
+2027-01-02 12:46:37.983 I [Telefono] Rubrica, stato 1
+2027-01-02 12:46:37.984 I [Telefono] Microfono muto 0
+2027-01-02 12:46:38.116 I [Veicolo] Comando main.165 [0]
+2027-01-02 12:46:38.118 I [Veicolo] Comando main.166 [0]
+2027-01-02 12:46:38.120 I [Sistema] Avvio completato
+2027-01-02 12:46:38.137 I [Audio] Sorgente 0
+2027-01-02 12:46:38.222 W [Prestazioni] Interfaccia lenta {"ms":191}
+2027-01-02 12:46:38.276 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:46:38.280 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 12:46:38.298 I [Bluetooth] Telefono collegato
+2027-01-02 12:46:39.948 I [Audio] Volume 9
+2027-01-02 12:46:40.172 I [ADB] accendo
+2027-01-02 12:46:40.182 I [Telefono] Contatti ricevuti: 1
+2027-01-02 12:46:40.205 I [Mappe] Veneto aperta {"ms":2000}
+2027-01-02 12:46:40.562 I [ADB] acceso
+2027-01-02 12:46:41.781 I [GPS] Primo punto, precisione 5 m
+2027-01-02 12:46:41.783 I [GPS] Posizione ricevuta
+2027-01-02 12:46:42.300 I [Telefono] Rubrica: richiesta 1
+2027-01-02 12:46:42.304 I [Veicolo] Comando bt.26
+2027-01-02 12:46:43.980 I [Avvio] Intro chiusa: pronto {"secondi":6.1,"icone":2.5,"mappa":2.6,"porte":null,"altriDati":null}
+2027-01-02 12:46:57.316 I [Telefono] Rubrica: richiesta 2
+2027-01-02 12:46:57.318 I [Veicolo] Comando bt.26
+2027-01-02 12:46:58.247 I [Aggiornamenti] Release prova C: contenuti aggiornati, app aggiornata
+2027-01-02 12:47:09.519 I [Sistema] Launcher: Success
+2027-01-02 12:47:09.748 I [Sistema] Impostazione di Android: animazioni 0.5x
+2027-01-02 12:47:09.799 I [Sistema] Impostazione di Android: animazioni 1x
+2027-01-02 13:47:13.691 I [Debug] Pagina accesa per 30 minuti
+2027-01-02 13:47:13.790 I [ADB] Comando pronto: Schermata
+2027-01-02 13:47:15.858 I [ADB] Comando pronto: CarPlay
+2027-01-02 13:47:17.319 I [Telefono] Rubrica: richiesta 3
+2027-01-02 13:47:17.321 I [Veicolo] Comando bt.26
+2027-01-02 13:47:17.967 I [ADB] Comando libero dalla pagina di controllo
+2027-01-02 13:47:21.233 I [Navigatore] Memoria grafica liberata {"tessere":18}
+2027-01-02 13:47:22.262 I [ADB] Comando libero dalla pagina di controllo
+2027-01-02 13:47:22.347 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:22.520 I [Veicolo] Comando main.165 [0]
+2027-01-02 13:47:22.522 I [Veicolo] Comando main.166 [0]
+2027-01-02 13:47:22.682 I [ADB] Comando libero dalla pagina di controllo
+2027-01-02 13:47:22.754 I [ADB] Comando libero dalla pagina di controllo
+2027-01-02 13:47:24.936 I [ADB] Comando libero dalla pagina di controllo
+2027-01-02 13:47:25.028 I [Debug] Pagina spenta: dalla radio
+2027-01-02 13:47:25.756 I [Veicolo] Comando main.161
+2027-01-02 13:47:25.757 I [Veicolo] Comando main.161
+2027-01-02 13:47:25.758 I [ADB] spento: dalla radio
+2027-01-02 13:47:25.967 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:26.124 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:30.643 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 13:47:30.677 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 13:47:30.882 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 13:47:30.886 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 13:47:30.897 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:30.900 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 13:47:30.911 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 13:47:30.913 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 13:47:30.914 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 13:47:30.915 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 13:47:30.916 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 13:47:30.936 I [Telefono] Riproduzione 1
+2027-01-02 13:47:30.938 I [Telefono] Rubrica, stato 1
+2027-01-02 13:47:30.941 I [Telefono] Microfono muto 0
+2027-01-02 13:47:31.080 I [Audio] Sorgente 0
+2027-01-02 13:47:31.393 I [Veicolo] Comando main.165 [0]
+2027-01-02 13:47:31.395 I [Veicolo] Comando main.166 [0]
+2027-01-02 13:47:31.397 I [Sistema] Avvio completato
+2027-01-02 13:47:31.468 W [Prestazioni] Interfaccia lenta {"ms":197}
+2027-01-02 13:47:32.825 W [Prestazioni] Interfaccia lenta {"ms":520}
+2027-01-02 13:47:32.951 I [Audio] Volume 9
+2027-01-02 13:47:33.152 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 13:47:33.158 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:33.479 I [Bluetooth] Telefono collegato
+2027-01-02 13:47:33.513 I [Mappe] Veneto aperta {"ms":2063}
+2027-01-02 13:47:34.235 W [Prestazioni] Tessera lenta 16/34998/23402 {"ms":719}
+2027-01-02 13:47:34.241 W [Prestazioni] Tessera lenta 16/34998/23403 {"ms":720}
+2027-01-02 13:47:34.242 W [Prestazioni] Tessera lenta 16/34999/23402 {"ms":726}
+2027-01-02 13:47:34.244 W [Prestazioni] Tessera lenta 16/34999/23403 {"ms":728}
+2027-01-02 13:47:34.246 W [Prestazioni] Tessera lenta 17/69996/46805 {"ms":729}
+2027-01-02 13:47:34.247 W [Prestazioni] Tessera lenta 17/69996/46804 {"ms":731}
+2027-01-02 13:47:34.290 W [Prestazioni] Tessera lenta 17/69996/46806 {"ms":740}
+2027-01-02 13:47:34.292 W [Prestazioni] Tessera lenta 17/69997/46805 {"ms":740}
+2027-01-02 13:47:34.293 W [Prestazioni] Tessera lenta 17/69997/46804 {"ms":740}
+2027-01-02 13:47:34.294 W [Prestazioni] Tessera lenta 17/69997/46806 {"ms":740}
+2027-01-02 13:47:34.310 W [Prestazioni] Tessera lenta 16/34997/23402 {"ms":790}
+2027-01-02 13:47:34.311 W [Prestazioni] Tessera lenta 16/34997/23403 {"ms":790}
+2027-01-02 13:47:34.313 W [Prestazioni] Tessera lenta 17/69995/46805 {"ms":790}
+2027-01-02 13:47:34.314 W [Prestazioni] Tessera lenta 17/69995/46804 {"ms":790}
+2027-01-02 13:47:34.316 W [Prestazioni] Tessera lenta 17/69995/46806 {"ms":790}
+2027-01-02 13:47:34.369 W [Prestazioni] Tessera lenta 16/34998/23401 {"ms":853}
+2027-01-02 13:47:34.372 W [Prestazioni] Tessera lenta 16/34999/23401 {"ms":853}
+2027-01-02 13:47:34.384 W [Prestazioni] Tessera lenta 16/34997/23401 {"ms":868}
+2027-01-02 13:47:35.436 I [GPS] Primo punto, precisione 5 m
+2027-01-02 13:47:36.125 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 13:47:36.165 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 13:47:36.375 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 13:47:36.379 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 13:47:36.380 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 13:47:36.398 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 13:47:36.399 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 13:47:36.402 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:36.404 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 13:47:36.405 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 13:47:36.411 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 13:47:36.412 I [Telefono] Riproduzione 1
+2027-01-02 13:47:36.413 I [Telefono] Rubrica, stato 1
+2027-01-02 13:47:36.414 I [Telefono] Microfono muto 0
+2027-01-02 13:47:36.571 I [Audio] Sorgente 0
+2027-01-02 13:47:36.718 I [Veicolo] Comando main.165 [0]
+2027-01-02 13:47:36.720 I [Veicolo] Comando main.166 [0]
+2027-01-02 13:47:36.724 I [Sistema] Avvio completato
+2027-01-02 13:47:38.281 I [Audio] Volume 9
+2027-01-02 13:47:38.284 W [Prestazioni] Interfaccia lenta {"ms":569}
+2027-01-02 13:47:38.746 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 13:47:38.752 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:38.855 I [Bluetooth] Telefono collegato
+2027-01-02 13:47:38.950 I [Mappe] Veneto aperta {"ms":2167}
+2027-01-02 13:47:39.811 W [Prestazioni] Tessera lenta 16/34998/23402 {"ms":855}
+2027-01-02 13:47:39.813 W [Prestazioni] Tessera lenta 16/34998/23403 {"ms":854}
+2027-01-02 13:47:39.814 W [Prestazioni] Tessera lenta 16/34999/23402 {"ms":854}
+2027-01-02 13:47:39.816 W [Prestazioni] Tessera lenta 16/34999/23403 {"ms":854}
+2027-01-02 13:47:39.817 W [Prestazioni] Tessera lenta 17/69996/46805 {"ms":854}
+2027-01-02 13:47:39.818 W [Prestazioni] Tessera lenta 17/69996/46804 {"ms":854}
+2027-01-02 13:47:39.829 W [Prestazioni] Tessera lenta 17/69996/46806 {"ms":854}
+2027-01-02 13:47:39.838 W [Prestazioni] Tessera lenta 17/69997/46805 {"ms":854}
+2027-01-02 13:47:39.842 W [Prestazioni] Tessera lenta 17/69997/46804 {"ms":854}
+2027-01-02 13:47:39.859 W [Prestazioni] Tessera lenta 17/69997/46806 {"ms":854}
+2027-01-02 13:47:39.869 W [Prestazioni] Tessera lenta 16/34997/23402 {"ms":916}
+2027-01-02 13:47:39.870 W [Prestazioni] Tessera lenta 16/34997/23403 {"ms":916}
+2027-01-02 13:47:39.871 W [Prestazioni] Tessera lenta 17/69995/46805 {"ms":916}
+2027-01-02 13:47:39.941 W [Prestazioni] Tessera lenta 17/69995/46804 {"ms":916}
+2027-01-02 13:47:39.967 I [GPS] Primo punto, precisione 5 m
+2027-01-02 13:47:39.971 W [Prestazioni] Tessera lenta 17/69995/46806 {"ms":916}
+2027-01-02 13:47:39.978 W [Prestazioni] Tessera lenta 16/34998/23401 {"ms":987}
+2027-01-02 13:47:39.979 W [Prestazioni] Tessera lenta 16/34999/23401 {"ms":987}
+2027-01-02 13:47:39.981 I [GPS] Posizione ricevuta
+2027-01-02 13:47:40.002 W [Prestazioni] Tessera lenta 16/34997/23401 {"ms":1049}
+2027-01-02 13:47:41.327 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 13:47:41.368 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 13:47:41.576 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 13:47:41.577 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 13:47:41.580 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:41.583 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 13:47:41.584 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 13:47:41.585 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 13:47:41.593 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 13:47:41.596 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 13:47:41.597 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 13:47:41.598 I [Telefono] Riproduzione 1
+2027-01-02 13:47:41.599 I [Telefono] Rubrica, stato 1
+2027-01-02 13:47:41.600 I [Telefono] Microfono muto 0
+2027-01-02 13:47:41.822 I [Audio] Sorgente 0
+2027-01-02 13:47:41.929 I [Veicolo] Comando main.165 [0]
+2027-01-02 13:47:41.931 I [Veicolo] Comando main.166 [0]
+2027-01-02 13:47:41.932 I [Sistema] Avvio completato
+2027-01-02 13:47:42.025 W [Prestazioni] Interfaccia lenta {"ms":203}
+2027-01-02 13:47:42.086 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 13:47:42.092 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:47:42.248 I [Bluetooth] Telefono collegato
+2027-01-02 13:47:43.902 I [Audio] Volume 9
+2027-01-02 13:47:44.017 I [Telefono] Contatti ricevuti: 1
+2027-01-02 13:47:44.325 I [Mappe] Veneto aperta {"ms":2324}
+2027-01-02 13:47:45.857 I [GPS] Primo punto, precisione 5 m
+2027-01-02 13:47:45.885 I [GPS] Posizione ricevuta
+2027-01-02 13:47:46.257 I [Telefono] Rubrica: richiesta 1
+2027-01-02 13:47:46.262 I [Veicolo] Comando bt.26
+2027-01-02 13:47:57.854 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 13:48:03.930 I [Bluetooth] Abbinati: 1 numeri, testi 5 17 con : indirizzo
+2027-01-02 13:48:03.949 I [Veicolo] Comando main.165 [0]
+2027-01-02 13:48:03.951 I [Veicolo] Comando main.166 [0]
+2027-01-02 13:48:04.046 I [Mappe] Chiavetta: 2 file da copiare
+2027-01-02 13:48:04.314 I [Mappe] slovenia-20260101.strade copiato dalla chiavetta
+2027-01-02 13:48:04.326 I [Navigatore] Strade aperte: slovenia-20260101.strade
+2027-01-02 13:48:04.331 E [Mappe] Copia dalla chiavetta interrotta
+java.io.IOException: File non valido: croazia-20260101.pmtiles
+	at it.mitos.auto.Mappe.daChiavetta(Mappe.java:233)
+	at it.mitos.auto.Mappe.lambda$chiavetta$2$it-mitos-auto-Mappe(Mappe.java:158)
+	at it.mitos.auto.Mappe$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at java.lang.Thread.run(Thread.java:1012)
+
+2027-01-02 13:48:04.458 I [Mappe] Chiavetta: 1 file da copiare
+2027-01-02 13:48:04.465 E [Mappe] Copia dalla chiavetta interrotta
+java.io.IOException: File non valido: croazia-20260101.pmtiles
+	at it.mitos.auto.Mappe.daChiavetta(Mappe.java:233)
+	at it.mitos.auto.Mappe.lambda$chiavetta$2$it-mitos-auto-Mappe(Mappe.java:158)
+	at it.mitos.auto.Mappe$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at java.lang.Thread.run(Thread.java:1012)
+

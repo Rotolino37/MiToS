@@ -1,0 +1,243 @@
+Android 14 WebView ['Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)']
+Performing Streamed Install
+Success Performing Streamed Install
+Success Performing Streamed Install
+Success Performing Streamed Install
+Success
+OK      chiede posizione e memoria 
+launcher di Android: ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] Success
+OK      avvio 
+OK      mappa copiata nella memoria interna total 54484
+-rw-rw---- 1 u0_a178 media_rw  4672868 2027-01-02 12:34 veneto-20200101.pmtiles
+-rw-rw---- 1 u0_a178 media_rw 51109019 2027-01-02 12:34 veneto-20200101.strade
+OK      strade aperte {'l': [{'area': 'veneto', 'data': '20261231', 'tratti': 495918, 'nodi': 412427, 'voci': 176521, 'civici': 278660, 'controlli': 858, 'limiti': 22, 'attribuzione': '© OpenStreetMap contributors, ODbL', 
+OK      ricerca senza rete {'id': 9001, 'l': [{'n': 'Via Roma 10', 'c': 'Treviso', 't': 'civico', 'x': 71674533, 'y': 47930706, 'm': 978, 'nc': '12'}, {'n': 'Via Roma 12', 'c': 'San Donà di Piave', 't': 'civico', 'x': 71788197,
+OK      ricerca con un errore di battitura {'id': 9003, 'l': [{'n': 'Via Roma 10', 'c': 'Treviso', 't': 'civico', 'x': 71674533, 'y': 47930706, 'm': 978, 'nc': '12'}, {'n': 'Via Cunizza da Romano 6', 'c': 'Treviso', 't': 'civico', 'x': 7167381
+OK      civico che non esiste: resta la via {'id': 9004, 'l': [{'n': 'Viale Monfenera', 'c': 'Treviso', 't': 'via', 'x': 71670350, 'y': 47925844, 'm': 2078, 'nc': '9999'}, {'n': 'Vicolo Monfenera', 'c': 'Treviso', 't': 'via', 'x': 71670058, 'y'
+OK      numero e interno scritti per esteso {'id': 9005, 'l': [{'n': 'Via Roma 10', 'c': 'Treviso', 't': 'civico', 'x': 71674533, 'y': 47930706, 'm': 978}, {'n': 'Via Cunizza da Romano 6', 'c': 'Treviso', 't': 'civico', 'x': 71673812, 'y': 4791
+OK      tipo di percorso safe [('safe', [], 90, 60), ('fast', [], 81, 59), ('short', [], 62, 70)] 780 ms
+OK      tipo di percorso fast [('fast', [], 81, 59), ('safe', [], 90, 60), ('short', [], 62, 70)] 508 ms
+OK      tipo di percorso short [('short', [], 62, 70), ('safe', [], 90, 60), ('fast', [], 81, 59)] 669 ms
+OK      il più sicuro dura al massimo il 50% in più {'safe': 3624, 'fast': 3521, 'short': 4188}
+OK      oltre il 20% in più lo dice 0 {'safe': 3624, 'fast': 3521, 'short': 4188}
+OK      percorso Treviso-Vicenza senza rete 3 proposte, 81 km, 717 ms
+OK      strada e limite {'nm': 'Via Roma', 'c': 6, 'lim': 30, 'st': False, 's': 0, 'x': 71674446, 'y': 47930561, 'r': -58, 'ctl': []}
+OK      lettura della mappa a pezzi 
+OK      percorsi fuori cartella rifiutati 
+OK      pagina senza errori 
+OK      caratteri non ingranditi dal sistema 
+OK      collegato a com.syu.ms {'stato': 'Collegato', 'valori': {'canbus.1': [0]}, 'cp': 0}
+OK      porta, bagagliaio, retromarcia, autonomia ricevuti {'canbus.1': [1], 'canbus.100': [64], 'canbus.5': [1], 'main.12': [1]}
+OK      porte nella pagina 
+OK      comandi al CANbus rifiutati 
+OK      comando alla radio FM 
+OK      telefono collegato nella pagina 
+OK      CarPlay non parte da solo 
+OK      chiamata in arrivo con la maschera di MiToS 
+OK      risposta inviata 
+OK      chiamata chiusa 
+OK      numeri di telefono fuori dal registro e dallo stato 
+OK      schermata della radio aperta e MiToS di nuovo davanti ['01-02 12:35:13.285  5790  5790 I FintoSyu: RADIO schermata']
+OK      la seconda volta non si riapre []
+OK      radio ripresa con un'altra app davanti :35:26.826  3818  5920 I FintoSyu: COMANDO 0.0 [1] null fine
+OK      un'app con audio proprio non viene disturbata 
+OK      ritorno 
+OK      al ritorno la radio riprende :35:34.766  3818  6262 I FintoSyu: COMANDO 0.0 [1] null fine
+OK      CarPlay ferma la radio 
+OK      con CarPlay davanti nessun comando []
+OK      spenta a mano resta spenta 
+OK      finestra originale del volume nascosta 
+OK      cursore del volume sopra un'altra app 
+OK      e comanda il volume volume 17 7] null fine', '01-02 12:36:06.546  3818  6472 I FintoSyu: COMANDO 4.0 [-7] null fine', '01-02 12:36:06.628  3818  6472 I FintoSyu: COMANDO 4.0 [15] null fine']
+OK      e poi sparisce 
+OK      finestra originale nascosta anche lì 
+OK      nessun cursore al cambio di sorgente 
+OK      con MiToS davanti nessun cursore sopra 
+OK      nemmeno nella pagina [21,1]
+OK      proprietà di sistema fuori dalla portata della pagina 
+OK      volume con la maschera di MiToS 
+OK      nessuna app riaperta all'accensione 
+OK      muto col comando giusto 
+OK      muto confermato dalla radio 
+OK      livello del microfono, 3 al massimo ['01-02 12:36:26.023  3818  6262 I FintoSyu: COMANDO 0.161 null [persist.audio.mic.senstivity, 3] fine']
+OK      telefono perso: ricollegato da solo, anche con un'altra app davanti ['01-02 12:36:39.263  3818  6746 I FintoSyu: COMANDO 2.24 null [AA:BB:CC:DD:EE:0F] fine']
+OK      e la musica riprende ['01-02 12:36:43.348  3818  6746 I FintoSyu: COMANDO 2.27 null null fine']
+OK      collegato: nessun altro tentativo 
+OK      telefoni abbinati con indirizzo separato da due punti {"112233445566":"Altro","AABBCCDDEE0F":"Telefono"}
+OK      collega con l'indirizzo della radio 
+OK      scollegato a mano: resta scollegato []
+OK      ricollegamento spento: nessun tentativo 
+OK      Bluetooth spento: nessun tentativo 
+OK      Bluetooth riacceso: ricollegato da solo ['01-02 12:38:04.269  3818  3834 I FintoSyu: COMANDO 2.24 null [AA:BB:CC:DD:EE:0F] fine']
+OK      con CarPlay attivo nessun tentativo []
+OK      dopo CarPlay ci riprova ['01-02 12:38:44.409  3818  3834 I FintoSyu: COMANDO 2.24 null [AA:BB:CC:DD:EE:0F] fine']
+OK      in pausa dopo l'accensione: resta in pausa ['01-02 12:39:08.852  3818  6903 I FintoSyu: COMANDO 2.26 null null fine']
+OK      tasto al volante ricevuto a ogni pressione 0 2
+OK      tornando in MiToS il tasto non si ripete 0 2
+OK      Siri senza telefono: motivo chiaro, nessun errore Vivavoce non pronto, riprova tra poco
+OK      lato dell'audio non noto 
+OK      prova tasti al volante [{"t":"12:39:31","d":{"da":"main.77","n":5}},{"t":"12:39:31","d":{"da":"main.133","n":576}}]
+OK      audio della chiamata spostato ['01-02 12:39:33.753  3818  4707 I FintoSyu: COMANDO 2.14 [2] null fine']
+OK      valori fuori scala rifiutati 
+OK      preimpostazione, bilanciamento e loudness ['01-02 12:39:34.807  3818  4707 I FintoSyu: COMANDO 4.2 [3] null fine', '01-02 12:39:34.829  3818  4707 I FintoSyu: COMANDO 4.3 [6, 9] null fine', '01-02 12:39:34.850  3818  4707 I FintoSyu: COMANDO 4.5 [1] null fine']
+OK      confermato nella pagina 
+OK      preferito salvato per il telefono 
+OK      ricerca in rubrica DDue0000000300
+OK      preferito presente dopo un riavvio 
+OK      app nascoste anche dopo un riavvio 
+OK      preferiti fuori dal registro 
+OK      rubrica scaricata ['Due', 'Tre', 'Uno']
+OK      contatto cancellato sul telefono: tolto anche qui ['Tre', 'Uno']
+OK      scaricamento non chiesto o a metà: non si toglie nulla ['Tre', 'Uno']
+OK      telefono scollegato: contatti non visibili 
+OK      ricollegato: subito quelli salvati ['Tre', 'Uno']
+OK      stesso telefono con un altro indirizzo: eredita la rubrica ['Tre', 'Uno']
+OK      Telefono si apre su Chiamate 
+OK      titolo della canzone: In riproduzione 
+OK      preferito: un tocco chiama ['01-02 12:40:10.060  3818  4116 I FintoSyu: COMANDO 2.7 null [0000000200] fine']
+OK      preferito: la pressione lunga non chiama 
+OK      preferito spostato 
+OK      e i preferiti passano al nuovo indirizzo AABBCCDDEE33{"AABBCCDDEE0F":"Telefono","AABBCCDDEEFF":"Prova","AABBCCDDEE11":"Prova","AABBCCDDEE22":"Prova","AABBCCDDEE33":"Prova"}
+OK      equalizzatore: bilanciamento e stile ['01-02 12:40:13.409  3818  4116 I FintoSyu: COMANDO 4.3 [5, 7] null fine', '01-02 12:40:13.415  3818  4116 I FintoSyu: COMANDO 4.1 [0, 15] null fine', '01-02 12:40:13.597  3818  4116 I FintoSyu: COMANDO 4.1 [1, 10] null fine']
+OK      equalizzatore: stile salvato ['01-02 12:40:14.587  3818  4116 I FintoSyu: COMANDO 4.1 [0, 13] null fine', '01-02 12:40:14.769  3818  4116 I FintoSyu: COMANDO 4.1 [1, 8] null fine']
+OK      consumi: colonna non stretta 
+OK      chiamata in arrivo sopra un'altra app 
+OK      Rispondi ['01-02 12:40:22.977  3818  4116 I FintoSyu: COMANDO 2.9 null null fine']
+OK      la finestra originale del volume si chiude a ogni variazione 
+OK      Riaggancia ['01-02 12:40:27.045  3818  4116 I FintoSyu: COMANDO 2.10 null null fine']
+OK      riquadro tolto a fine chiamata 
+OK      con MiToS davanti resta solo la pagina 
+OK      ultime chiamate e rubrica ancora lì dopo un riavvio 3 ['Tre', 'Uno']
+OK      cancellate su richiesta ['Uno']
+OK      numeri fuori dal registro 
+  ! adb shell "dumpsys activity broadcasts | grep -A3 'com.android.ecar.send'"  
+OK      CarPlay respinto durante la chiamata topResumedActivity=ActivityRecord{e2b11ed u0 it.mitos.auto/.MainActivity t8}
+OK      chiamata con la maschera di MiToS 
+OK      riaggancia passa da Car Link 
+OK      dentro CarPlay la chiamata resta lì topResumedActivity=ActivityRecord{251d2b5 u0 com.syu.carlink/.Finta t11}
+OK      il colore di CarPlay si riconosce [0.79] 3686416 00050000d00200000100000001000000 ff00ffffff00ffff topResumedActivity=ActivityRecord{53a13aa u0 com.syu.carlink/.Finta t11}
+ERRORE  nessun lampo di CarPlay da MiToS [0.79, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+ERRORE  nessun lampo di CarPlay da un'altra app [0.79, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+OK      telo tolto alla fine ['Schermo coperto in 126 ms', 'Schermo scoperto dopo 895 ms', 'Schermo coperto in 128 ms', 'Schermo scoperto dopo 551 ms', 'Schermo coperto in 5 ms', 'Schermo scoperto dopo 851 ms']
+OK      viaggio avviato e misurato {'attivo': True, 'inizio': 1798893691482, 'km': 0.5, 'fonte': 'somma', 'km0': 71200, 'km1': 71201, 'litri': 0.03, 'media': 6, 'pronto': True, 'fatti': []}
+OK      continua con un'altra app davanti e dopo un riavvio {'attivo': True, 'inizio': 1798893691482, 'km': 6, 'fonte': 'media', 'km0': 71200, 'km1': 71206, 'litri': 0.415, 'media': 6.9, 'pronto': True, 'fatti': []}
+OK      viaggio fermato, azzeramento del viaggio A assorbito {'attivo': False, 'pronto': True, 'fatti': [{'attivo': False, 'inizio': 1798893691482, 'km': 6.3, 'fonte': 'media', 'km0': 71200, 'km1': 71206, 'litri': 0.433, 'media': 6.9, 'fine': 1798893702032, 'prezzo': 1.8}]}
+OK      cartelle e file {'p': '/storage/emulated/0/Prova MiToS', 'n': 'Prova MiToS', 'su': '/storage/emulated/0', 'voci': [{'n': 'a b.png', 'p': '/storage/emulated/0/Prova MiToS/a b.png', 'd': False, 'b': 10, 't': 'image'}, 
+OK      niente fuori dalle memorie 
+OK      file letto dalla pagina 
+OK      lettura parziale per i video 206 3456 bytes 3-6/10
+OK      tipi non previsti rifiutati 
+OK      file eliminato 
+OK      musica da file {'c': True, 'suona': True, 't': 'nota', 'a': '', 'i': 0, 'n': 1, 'p': 1, 'd': 20, 'f': '/storage/emulated/0/Prova MiToS/nota.wav'}
+OK      sorgente chiesta ['01-02 12:41:43.091  3818  6294 I FintoSyu: COMANDO 0.0 [10] null fine']
+OK      continua con un'altra app davanti {'c': True, 'suona': True, 't': 'nota', 'a': '', 'i': 0, 'n': 1, 'p': 5, 'd': 20, 'f': '/storage/emulated/0/Prova MiToS/nota.wav'}
+OK      la radio la ferma 
+OK      quadro spento: intro già sullo schermo 
+OK      quadro acceso: intro avviata 
+OK      intro non saltabile 
+OK      intro chiusa quando tutto è pronto Intro chiusa: pronto{"secondi":6,"icone":0,"mappa":0.1,"porte":3.3,"altriDati":null} | Intro chiusa: pronto{"secondi":6,"icone":3,"mappa":3,"porte":null,"altriDati":4}
+OK      tasto Salta dopo icone e mappa 
+OK      intro saltata 
+OK      impostazioni di Android lette {'sopra': True, 'protette': False, 'modifica': False, 'wifi': True, 'suoni': True, 'oraauto': True, 'posizione': 'GPS e reti', 'animazioni': 'Spente', 'debugusb': True, 'tocchi': False, 'puntatore': False, 'sveglia': True, 'verifica': False, 'ore24': False, 'fusoauto': True, 'caratteri': '125%', 'li
+OK      voci protette rifiutate senza permesso 
+OK      voce sconosciuta rifiutata 
+OK      reti trovate 1 reti
+OK      elenco delle app con i gruppi [('Calendar', 's'), ('Camera', 's'), ('Chrome', 's'), ('Clock', 's'), ('Contacts', 's'), ('Drive', 's'), ('Family Link parental controls', 'x'), ('Files', 's'), ('Finta radio', 's'), ('Finto Car Link'
+OK      com.syu.ms protetta {'n': 'Finto com.syu.ms', 'p': 'com.syu.ms', 'b': 12709, 'data': 1798893269458, 'agg': 1798893269458, 'acceso': True, 'utente': False, 'vitale': True, 'apri': False, 'ferma': False, 'permessi': [{'c':
+OK      le app di sistema non si disinstallano 
+OK      memoria liberata senza chiudere MiToS 
+OK      GPS ricevuto 
+OK      pagina dei satelliti 6 satelliti
+OK      tessere disegnate 
+OK      Casa apre la ricerca dalle impostazioni 
+OK      indirizzo di casa trovato [{"name":"Via Roma 10","sub":"Treviso","k":"civico","ind":"Via Roma 10","ax":71674533,"ay":47930706,"x":5995,"y":1913,"m":1183,"i":"l:route"},{"nc":"10","name":"Via Cunizza da Romano 6","sub":"Civico 10 non trovato, Treviso","k":"civico","ind":"Via Cunizza da Romano 6","ax":71673812,"ay":47917421,"x":5274,"y":-11372,"m":2554,"i":"l:route"},{"nc":"10","name":"Viale Roma 4","sub":"Civico 10 non trovato, Preganziol","k":"civico","ind":"Viale Roma 4","ax":71670501,"ay":47961464,"x":1963,"y":32671,"m":6829,"i":"l:route"}]
+OK      Casa salvata con l'indirizzo {"name":"Via Roma 10","sub":"Treviso","k":"civico","ind":"Via Roma 10","x":5995,"y":1913,"ax":71674533,"ay":47930706}
+OK      civico mancante: non salva da solo 
+OK      civico mancante: chiede 
+OK      Lavoro dalla posizione attuale 
+OK      percorsi proposti Più sicuro,Più veloce,Più breve
+OK      ricerca a sinistra, svolta sotto, viaggio in fondo [16, 16, 416, 168] [16, 180, 416, 376.484375] [16, 506.40625, 416, 704]
+OK      sei pulsanti in una colonna a destra 
+OK      svolta nella Home 350 m
+OK      dalla svolta al navigatore 
+OK      senza percorso nessuna svolta in Home 
+audio chiesto dalla voce della pagina: no
+OK      musica abbassata durante le indicazioni AGE_ASSISTANCE_NAVIGATION_GUIDANCE/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@5310a6dit.mitos.auto.Suono$$ExternalSyntheticLambda6@397f1a0 callingPack=it.mitos.auto req=3 flags=0x0 sdk=27
+OK      musica muta: richiesta di nuovo ['01-02 12:43:35.570  3818  3835 I FintoSyu: COMANDO 2.27 null null fine']
+OK      se la radio cambia sorgente non si abbassa più 
+OK      nota sull'audio nel registro 
+OK      nessuna coordinata né nome di file nel registro 
+OK      debug spento di partenza 
+OK      debug acceso  {'acceso': True, 'indirizzo': 'http://10.0.2.16:8080', 'minuti': 30}
+OK      senza PIN niente dati 
+OK      PIN giusto accettato HTTP/1.1 303 See Other
+Content-Type: text/plain; charset=utf-8
+Content-Length: 0
+OK      stato completo 
+OK      rapporto scaricabile 
+OK      comandi rifiutati con ADB spento 
+OK      comandi rifiutati senza PIN 
+OK      il resto è in sola lettura 
+OK      spento dopo 5 PIN sbagliati 
+OK      con un'altra app davanti il processore resta fermo 0.0% di un core
+OK      ritorno davanti 
+OK      in marcia non si riavvia 
+OK      contenuti aggiornati e riavvio da solo 22, precedente 21
+OK      versione rotta: ritorno da solo 
+OK      pagina di nuovo attiva 22
+OK      non è launcher senza chiederlo 
+OK      elenco app ['Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts', 'Drive', 'Files', 'Finta radio', 'Finto Car Link', 'Gmail', 'Google', 'Maps', 'Messages', 'Phone', 'Photos
+OK      icone 
+OK      icona conservata su disco com.android.camera2-1720723446000.png
+com.android.chrome-1720723437000.png
+com.android.settings-1720723837000.png
+com.android.stk-1720723371000.png
+com.google.android.apps.docs-1720723534000.png
+com.g
+OK      icona inesistente rifiutata 
+OK      altra app davanti topResumedActivity=ActivityRecord{fc4ad5f u0 com.android.settings/.Settings$NetworkDashboardActivity t10}
+OK      tasto Home di Android apre MiToS topResumedActivity=ActivityRecord{264f74c u0 it.mitos.auto/.MainActivity t12}
+OK      è il launcher 
+OK      tasto Home della radio apre MiToS 
+OK      e resta davanti, una copia sola 1 copie, topResumedActivity=ActivityRecord{264f74c u0 it.mitos.auto/.MainActivity t12}
+OK      e torna alla schermata principale 
+OK      Indietro non lo chiude 
+OK      aperto dall'icona resta una copia sola 1 copie, topResumedActivity=ActivityRecord{264f74c u0 it.mitos.auto/.MainActivity t12}
+OK      e il tasto Home non ne crea altre 1 copie
+OK      radio chiusa da Android: schermata riaperta e ritorno topResumedActivity=ActivityRecord{264f74c u0 it.mitos.auto/.MainActivity t12}
+OK      e si resta sulla pagina Radio radio
+OK      launcher originale raggiungibile topResumedActivity=ActivityRecord{efbfbb1 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+OK      motore web chiuso, app viva e ferma 
+OK      al ritorno la pagina rinasce 
+launcher prima: True
+OK      app aggiornata con un solo tocco versionCode=15 minSdk=27 targetSdk=27
+OK      avvio dopo l'aggiornamento 
+OK      launcher conservato, oppure perdita riconosciuta launcher True, perso False
+tolto a mano, non dall'aggiornamento: perso False
+OK      porta di debug chiesta a com.syu.ms []
+ADB interno: {'fase': 'acceso', 'testo': '', 'autorizzato': True, 'corso': '', 'debugUsb': True, 'minuti': 30} ro.adb.secure 0
+OK      ADB interno: permesso ottenuto 
+OK      ADB interno: launcher rimesso 
+OK      voce protetta scritta 0.5
+OK      fuso cambiato Europe/Zurich
+OK      permesso di coprire lo schermo 
+OK      parti vitali intoccabili 
+OK      tastiere e lingue [{'c': 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME', 'n': 'Gboard', 'ora': True}, {'c': 'com.google.android.tts/com.google.andr
+OK      schermata dalla pagina di controllo 
+OK      comando pronto eseguito 
+OK      comando libero senza conferma né filtri Physical size: 320x640
+Override size: 1280x721
+OK      anche con un'altra app davanti 
+OK      comando di 6000 caratteri 
+OK      comando lungo in corso 
+OK      fermato a mano, con quello che aveva scritto 
+OK      il successivo parte 
+OK      e il primo non si è ripetuto x
+OK      ADB interno: porta richiusa 
+OK      mappe conservate [{'id': 'veneto', 'file': 'veneto-20200101.pmtiles', 'byte': 4672868, 'strade': 'veneto-20200101.strade', 'civici': '', 'byteStrade': 51109019}]
+
+OK      mappe copiate dalla chiavetta slovenia-20260101.strade veneto-20200101.pmtiles veneto-20200101.strade
+OK      file non valido rifiutato 
+OK      nessuna chiusura imprevista 
+
+216 su 218 superate
