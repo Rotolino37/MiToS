@@ -1,0 +1,412 @@
+2027-01-02 12:50:04.786 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:50:04.992 I [Mappe] Copia di veneto-20200101.pmtiles nella memoria interna
+2027-01-02 12:50:05.006 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:50:05.013 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:50:05.017 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:50:05.060 I [Mappe] veneto-20200101.pmtiles pronto
+2027-01-02 12:50:05.064 I [Mappe] Copia di veneto-20200101.strade nella memoria interna
+2027-01-02 12:50:05.280 I [Mappe] veneto-20200101.strade pronto
+2027-01-02 12:50:05.293 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:50:05.532 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:50:05.533 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:50:05.588 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:50:06.992 I [Navigatore] Percorso calcolato in 274 ms
+2027-01-02 12:50:07.182 I [Navigatore] Percorso calcolato in 147 ms
+2027-01-02 12:50:07.397 I [Navigatore] Percorso calcolato in 177 ms
+2027-01-02 12:50:07.562 I [Navigatore] Percorso calcolato in 121 ms
+2027-01-02 12:50:07.660 W [Sistema] Non trovato: mappe/../../x.pmtiles
+2027-01-02 12:50:07.662 W [Sistema] Non trovato: ../../shared_prefs/contenuti.xml
+2027-01-02 12:50:07.726 I [Veicolo] Segnale canbus.1 = [1]
+2027-01-02 12:50:07.742 I [Veicolo] Segnale canbus.5 = [1]
+2027-01-02 12:50:07.757 I [Veicolo] Segnale main.12 = [1]
+2027-01-02 12:50:07.810 W [Veicolo] Comando non ammesso: 7.111
+2027-01-02 12:50:07.829 W [Veicolo] Comando non ammesso: 0.40
+2027-01-02 12:50:07.978 I [Veicolo] Comando radio.13 [1, 9830]
+2027-01-02 12:50:08.150 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:50:08.199 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:50:08.216 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:50:08.232 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:50:08.877 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:50:08.879 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:50:08.884 I [Audio] Sorgente 1
+2027-01-02 12:50:09.596 I [Radio] Schermata originale aperta e tenuta in sottofondo
+2027-01-02 12:50:21.852 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:50:21.853 I [Audio] Sorgente 0, MiToS dietro
+2027-01-02 12:50:23.353 I [Audio] Riprendo la radio, tentativo 1
+2027-01-02 12:50:23.354 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:50:23.356 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:50:23.357 I [Audio] Sorgente 1, MiToS dietro
+2027-01-02 12:50:24.706 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:50:24.707 I [Audio] Sorgente 10, MiToS dietro
+2027-01-02 12:50:30.749 I [Audio] Riprendo la radio, tentativo 1
+2027-01-02 12:50:30.750 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:50:30.751 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:50:30.751 I [Audio] Sorgente 1
+2027-01-02 12:50:32.964 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:50:32.965 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:50:32.968 I [Audio] Sorgente 0, CarPlay
+2027-01-02 12:50:35.118 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:50:35.119 I [Audio] Sorgente 10, MiToS dietro, CarPlay
+2027-01-02 12:50:36.794 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:50:36.795 I [Audio] Sorgente 0, MiToS dietro, CarPlay
+2027-01-02 12:50:41.288 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:50:46.834 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:46.850 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:47.085 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:47.635 I [Audio] Volume 13
+2027-01-02 12:50:53.194 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:53.445 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:53.448 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:50:53.995 I [Audio] Volume 14
+2027-01-02 12:50:56.645 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:56.896 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:50:56.899 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:50:57.446 I [Audio] Volume 16
+2027-01-02 12:51:00.080 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:51:00.331 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:51:00.336 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:51:00.576 I [Veicolo] Comando sound.0 [36]
+2027-01-02 12:51:00.881 I [Audio] Volume 36
+2027-01-02 12:51:04.278 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:51:04.532 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:51:08.448 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:51:08.448 I [Audio] Sorgente 10, MiToS dietro
+2027-01-02 12:51:08.462 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:51:08.713 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:51:09.262 I [Audio] Volume 20
+2027-01-02 12:51:10.257 W [Veicolo] Comando non ammesso: 0.161
+2027-01-02 12:51:12.002 I [Veicolo] Comando main.161
+2027-01-02 12:51:12.475 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:51:12.491 I [Bluetooth] Telefono riconosciuto, indirizzo di 17 caratteri
+2027-01-02 12:51:12.703 I [Telefono] Microfono, livello chiesto 3, letto -1
+2027-01-02 12:51:13.540 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:51:13.540 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:51:13.549 I [Audio] Sorgente 3
+2027-01-02 12:51:13.557 I [Telefono] Riproduzione 1
+2027-01-02 12:51:17.282 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:51:17.284 I [Bluetooth] Telefono perso
+2027-01-02 12:51:25.285 I [Bluetooth] Ricollego il telefono, tentativo 1
+2027-01-02 12:51:25.286 I [Veicolo] Comando bt.24
+2027-01-02 12:51:26.272 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:51:26.273 I [Bluetooth] Telefono ricollegato
+2027-01-02 12:51:28.775 I [Audio] Riprendo la musica del telefono
+2027-01-02 12:51:28.776 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:51:29.477 I [Veicolo] Comando bt.27
+2027-01-02 12:51:43.840 I [Veicolo] Comando bt.13
+2027-01-02 12:51:45.557 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:51:45.558 I [Bluetooth] Telefono scollegato a mano
+2027-01-02 12:51:59.919 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:52:01.646 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:52:01.647 I [Bluetooth] Telefono perso
+2027-01-02 12:52:02.421 I [Audio] Riprendo la musica del telefono
+2027-01-02 12:52:02.421 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:52:03.122 I [Veicolo] Comando bt.27
+2027-01-02 12:52:13.851 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:52:13.873 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:52:13.874 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:52:13.881 I [Audio] Sorgente 0
+2027-01-02 12:52:15.930 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:52:15.931 I [Bluetooth] Telefono perso
+2027-01-02 12:52:15.944 I [Bluetooth] Spento
+2027-01-02 12:52:28.787 I [Bluetooth] Acceso
+2027-01-02 12:52:48.801 I [Bluetooth] Ricollego il telefono, tentativo 1
+2027-01-02 12:52:48.801 I [Veicolo] Comando bt.24
+2027-01-02 12:52:49.255 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:52:49.256 I [Bluetooth] Telefono ricollegato
+2027-01-02 12:52:50.972 I [Bluetooth] Stato 0, CarPlay 1
+2027-01-02 12:52:50.972 I [Bluetooth] Telefono perso
+2027-01-02 12:53:29.005 I [Bluetooth] Ricollego il telefono, tentativo 1
+2027-01-02 12:53:29.006 I [Veicolo] Comando bt.24
+2027-01-02 12:53:29.821 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:53:29.822 I [Bluetooth] Telefono ricollegato
+2027-01-02 12:53:31.023 I [Veicolo] Comando main.0 [3]
+2027-01-02 12:53:31.024 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:53:31.025 I [Audio] Sorgente 3
+2027-01-02 12:53:32.058 I [Veicolo] Segnale main.50 = [0]
+2027-01-02 12:53:32.058 I [Audio] Quadro spento
+2027-01-02 12:53:38.075 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:53:38.076 I [Audio] Sorgente 0
+2027-01-02 12:53:38.090 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:53:38.091 I [Audio] Quadro acceso
+2027-01-02 12:53:38.091 I [Audio] Accensione: riprendo la musica
+2027-01-02 12:53:38.092 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:53:38.093 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:53:38.122 I [Veicolo] Segnale main.0 = [3]
+2027-01-02 12:53:38.123 I [Audio] Sorgente 3
+2027-01-02 12:53:40.152 I [Telefono] Riproduzione 0
+2027-01-02 12:53:48.869 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:53:48.870 I [Bluetooth] Telefono perso
+2027-01-02 12:53:49.889 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:53:58.289 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:53:58.290 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:53:58.296 I [Audio] Sorgente 0
+2027-01-02 12:54:01.423 I [Tasti] main.133 = 576
+2027-01-02 12:54:03.442 I [Tasti] main.133 = 576
+2027-01-02 12:54:13.962 W [Veicolo] Comando non ammesso: 4.2
+2027-01-02 12:54:13.982 W [Veicolo] Comando non ammesso: 4.3
+2027-01-02 12:54:14.002 W [Veicolo] Comando non ammesso: 4.3
+2027-01-02 12:54:14.024 W [Veicolo] Comando non ammesso: 4.5
+2027-01-02 12:54:14.048 W [Veicolo] Comando non ammesso: 4.4
+2027-01-02 12:54:14.071 W [Veicolo] Comando non ammesso: 4.6
+2027-01-02 12:54:14.812 I [Veicolo] Comando sound.2 [3]
+2027-01-02 12:54:14.836 I [Veicolo] Comando sound.3 [6, 9]
+2027-01-02 12:54:14.855 I [Veicolo] Comando sound.5 [1]
+2027-01-02 12:54:15.156 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:54:15.157 I [Bluetooth] Telefono perso
+2027-01-02 12:54:15.186 I [Bluetooth] Telefono riconosciuto, indirizzo di 12 caratteri
+2027-01-02 12:54:15.200 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:15.217 I [Veicolo] Comando bt.26
+2027-01-02 12:54:15.232 I [Telefono] Rubrica, stato 2
+2027-01-02 12:54:15.296 I [Telefono] Rubrica, stato 1
+2027-01-02 12:54:18.298 I [Telefono] Rubrica aggiornata: 3 contatti, tolti 0
+2027-01-02 12:54:19.356 I [Veicolo] Comando bt.26
+2027-01-02 12:54:19.373 I [Telefono] Rubrica, stato 2
+2027-01-02 12:54:19.421 I [Telefono] Rubrica, stato 1
+2027-01-02 12:54:22.422 I [Telefono] Rubrica aggiornata: 2 contatti, tolti 1
+2027-01-02 12:54:22.603 I [Telefono] Rubrica, stato 2
+2027-01-02 12:54:22.635 I [Telefono] Rubrica, stato 1
+2027-01-02 12:54:27.691 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:54:27.691 I [Bluetooth] Telefono perso
+2027-01-02 12:54:28.730 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:28.731 I [Telefono] Rubrica salvata: 2 contatti
+2027-01-02 12:54:28.788 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:54:28.789 I [Bluetooth] Telefono perso
+2027-01-02 12:54:28.804 I [Bluetooth] Telefono riconosciuto, indirizzo di 12 caratteri
+2027-01-02 12:54:28.817 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:28.818 I [Telefono] Rubrica ereditata da un abbinamento con lo stesso nome
+2027-01-02 12:54:28.818 I [Telefono] Rubrica salvata: 2 contatti
+2027-01-02 12:54:33.616 I [Bluetooth] Stato 4, CarPlay 0
+2027-01-02 12:54:33.619 I [Telefono] Chiamata mostrata sopra l'app
+2027-01-02 12:54:33.873 I [Veicolo] Comando bt.9
+2027-01-02 12:54:34.294 I [Bluetooth] Stato 5, CarPlay 0
+2027-01-02 12:54:37.012 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:54:37.263 I [Veicolo] Comando sound.0 [-7]
+2027-01-02 12:54:37.266 I [Audio] Cursore del volume sopra l'app
+2027-01-02 12:54:37.813 I [Audio] Volume 9
+2027-01-02 12:54:38.135 I [Veicolo] Comando bt.10
+2027-01-02 12:54:38.525 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:38.569 I [Bluetooth] Stato 4, CarPlay 0
+2027-01-02 12:54:38.572 I [Telefono] Chiamata mostrata sopra l'app
+2027-01-02 12:54:38.802 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:45.151 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:54:45.247 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:54:45.352 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:54:45.355 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:54:45.358 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:54:45.360 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:54:45.362 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:54:45.362 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:54:45.363 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:54:45.364 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:45.366 I [Telefono] Riproduzione 0
+2027-01-02 12:54:45.367 I [Telefono] Rubrica, stato 1
+2027-01-02 12:54:45.393 I [Audio] Sorgente 0
+2027-01-02 12:54:45.661 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:54:45.662 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:54:45.722 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:54:46.203 I [Audio] Volume 9
+2027-01-02 12:54:47.904 I [Bluetooth] Stato 0, CarPlay 0
+2027-01-02 12:54:47.905 I [Bluetooth] Telefono perso
+2027-01-02 12:54:47.919 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:54:47.920 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:54:49.072 I [CarPlay] Chiamata, CarPlay non era aperto
+2027-01-02 12:54:49.159 I [CarPlay] Schermo coperto in 85 ms
+2027-01-02 12:54:49.276 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:54:49.715 I [CarPlay] Schermo scoperto dopo 555 ms
+2027-01-02 12:54:50.404 I [Veicolo] Comando main.133 [6]
+2027-01-02 12:54:50.648 W [Veicolo] Comando non ammesso: 0.133
+2027-01-02 12:54:50.665 I [CarPlay] Chiamata terminata
+2027-01-02 12:55:02.724 I [CarPlay] Chiamata
+2027-01-02 12:55:07.769 I [CarPlay] Chiamata terminata
+2027-01-02 12:55:14.292 I [CarPlay] Chiamata, CarPlay non era aperto
+2027-01-02 12:55:14.299 I [CarPlay] Schermo coperto in 5 ms
+2027-01-02 12:55:14.558 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:55:14.997 I [CarPlay] Schermo scoperto dopo 698 ms
+2027-01-02 12:55:18.580 I [CarPlay] Chiamata terminata
+2027-01-02 12:55:23.726 I [CarPlay] Chiamata, CarPlay non era aperto
+2027-01-02 12:55:23.729 I [CarPlay] Schermo coperto in 3 ms
+2027-01-02 12:55:23.953 I [CarPlay] Aperto dalla chiamata: torno a MiToS
+2027-01-02 12:55:24.407 I [CarPlay] Schermo scoperto dopo 677 ms
+2027-01-02 12:55:24.991 I [CarPlay] Chiamata terminata
+2027-01-02 12:55:34.274 I [Viaggio] Avviato
+2027-01-02 12:55:39.516 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:55:39.579 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:55:39.695 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:55:39.696 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:55:39.697 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:55:39.698 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:55:39.701 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:55:39.701 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:55:39.702 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:55:39.703 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:55:39.704 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:55:39.705 I [Telefono] Riproduzione 0
+2027-01-02 12:55:39.707 I [Telefono] Rubrica, stato 1
+2027-01-02 12:55:39.720 I [Audio] Sorgente 0
+2027-01-02 12:55:40.094 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:55:40.095 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:55:40.146 I [Sistema] Pagina caricata, contenuti 21
+2027-01-02 12:55:40.528 I [Audio] Volume 9
+2027-01-02 12:55:43.202 I [Viaggio] Fermato
+2027-01-02 12:55:43.290 W [File] Elenco: IOException
+2027-01-02 12:55:43.311 W [File] Elenco: IOException
+2027-01-02 12:55:44.278 I [Veicolo] Comando main.0 [10]
+2027-01-02 12:55:44.280 I [Veicolo] Segnale main.0 = [10]
+2027-01-02 12:55:44.281 I [Audio] Sorgente 10
+2027-01-02 12:55:50.613 I [Veicolo] Comando main.0 [1]
+2027-01-02 12:55:50.614 I [Veicolo] Segnale main.0 = [1]
+2027-01-02 12:55:50.616 I [Audio] Sorgente 1
+2027-01-02 12:55:50.691 I [Veicolo] Comando main.0 [0]
+2027-01-02 12:55:50.692 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:55:50.696 I [Audio] Sorgente 0
+2027-01-02 12:56:00.241 I [Debug] Pagina accesa per 30 minuti
+2027-01-02 12:56:00.411 W [Debug] PIN sbagliato
+2027-01-02 12:56:01.126 W [Debug] PIN sbagliato
+2027-01-02 12:56:01.838 W [Debug] PIN sbagliato
+2027-01-02 12:56:02.550 W [Debug] PIN sbagliato
+2027-01-02 12:56:03.264 W [Debug] PIN sbagliato
+2027-01-02 12:56:03.966 I [Debug] Pagina spenta: troppi PIN sbagliati
+2027-01-02 12:56:24.721 I [Aggiornamenti] Release prova A: contenuti nuovi, app aggiornata
+2027-01-02 12:56:25.384 I [Aggiornamenti] Contenuti 22 installati, conservata la versione 21
+2027-01-02 12:56:29.878 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:56:29.879 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:56:29.909 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:56:33.809 I [Aggiornamenti] Contenuti 22 confermati
+2027-01-02 12:56:39.995 W [Sistema] Non trovato: icone/non.esiste
+2027-01-02 12:56:44.422 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:56:44.464 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:56:44.468 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:56:44.468 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:56:44.468 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:56:44.469 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:56:44.470 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:56:44.470 I [Telefono] Riproduzione 0
+2027-01-02 12:56:44.473 I [Telefono] Rubrica, stato 1
+2027-01-02 12:56:44.477 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:56:44.479 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:56:44.498 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:56:44.504 I [Audio] Sorgente 0
+2027-01-02 12:56:44.622 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:56:44.623 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:56:44.693 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:56:45.307 I [Audio] Volume 9
+2027-01-02 12:57:11.701 I [Radio] Schermata originale aperta e tenuta in sottofondo
+2027-01-02 12:57:19.741 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:57:19.789 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:57:19.791 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:57:19.791 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:57:19.792 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:57:19.795 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:57:19.796 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:57:19.798 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:57:19.798 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:57:19.799 I [Telefono] Riproduzione 0
+2027-01-02 12:57:19.799 I [Telefono] Rubrica, stato 1
+2027-01-02 12:57:19.825 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:57:19.827 I [Audio] Sorgente 0
+2027-01-02 12:57:19.959 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:57:19.960 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:57:20.023 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:57:20.646 I [Audio] Volume 9
+2027-01-02 12:57:25.571 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:57:25.698 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:57:25.807 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:57:25.810 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:57:25.814 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:57:25.815 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:57:25.818 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:57:25.818 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:57:25.819 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:57:25.820 I [Telefono] Riproduzione 0
+2027-01-02 12:57:25.821 I [Telefono] Rubrica, stato 1
+2027-01-02 12:57:25.824 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:57:25.825 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:57:25.851 I [Audio] Sorgente 0
+2027-01-02 12:57:26.141 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:57:26.159 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:57:26.234 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:57:26.657 I [Audio] Volume 9
+2027-01-02 12:57:29.574 I [Aggiornamenti] Release prova C: contenuti aggiornati, app nuova
+2027-01-02 12:57:37.812 I [Aggiornamenti] App scaricata e verificata: chiedo conferma ad Android
+2027-01-02 12:57:37.852 I [Aggiornamenti] Finestra di conferma di Android
+2027-01-02 12:57:41.205 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:57:41.316 I [Navigatore] Strade aperte: veneto-20200101.strade
+2027-01-02 12:57:41.451 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:57:41.454 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:57:41.455 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:57:41.456 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:57:41.464 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:57:41.465 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:57:41.466 I [Telefono] Riproduzione 0
+2027-01-02 12:57:41.467 I [Telefono] Rubrica, stato 1
+2027-01-02 12:57:41.469 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:57:41.472 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:57:41.474 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:57:41.510 I [Audio] Sorgente 0
+2027-01-02 12:57:41.892 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:57:41.893 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:57:41.926 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:57:42.321 I [Audio] Volume 9
+2027-01-02 12:57:42.919 I [ADB] accendo
+2027-01-02 12:57:42.923 I [Veicolo] Comando main.161
+2027-01-02 12:57:42.924 I [Veicolo] Comando main.161
+2027-01-02 12:57:54.962 I [Veicolo] Comando main.161
+2027-01-02 12:57:54.963 I [Veicolo] Comando main.161
+2027-01-02 12:57:54.964 I [ADB] errore: la porta di debug non si apre
+2027-01-02 12:58:05.436 I [ADB] accendo
+2027-01-02 12:58:05.438 I [Veicolo] Comando main.161
+2027-01-02 12:58:05.439 I [Veicolo] Comando main.161
+2027-01-02 12:58:17.474 I [Veicolo] Comando main.161
+2027-01-02 12:58:17.475 I [Veicolo] Comando main.161
+2027-01-02 12:58:17.476 I [ADB] errore: la porta di debug non si apre
+2027-01-02 12:58:19.516 I [Mappe] veneto: download richiesto, 280 MB
+2027-01-02 12:58:26.473 I [Rete] Download fermo: MiToS non è davanti
+2027-01-02 12:58:55.627 I [Sistema] MiToS nativo 0.10.6 avviato
+2027-01-02 12:59:01.267 I [Navigatore] Strade aperte: italia-nord-20261231.strade
+2027-01-02 12:59:01.284 I [Navigatore] Strade aperte: italia-sud-20261231.strade
+2027-01-02 12:59:01.286 I [Navigatore] Strade aperte: svizzera-20261231.strade
+2027-01-02 12:59:01.292 I [Navigatore] Strade aperte: italia-centro-20261231.strade
+2027-01-02 12:59:01.396 I [Navigatore] Strade aperte: rete-20261231.strade
+2027-01-02 12:59:01.402 I [Navigatore] Strade aperte: croazia-20261231.strade
+2027-01-02 12:59:01.403 I [Navigatore] Strade aperte: slovenia-20261231.strade
+2027-01-02 12:59:01.408 I [Navigatore] Strade aperte: italia-sud-20261201.civici
+2027-01-02 12:59:01.415 I [Navigatore] Strade aperte: italia-nord-20261201.civici
+2027-01-02 12:59:01.418 I [Navigatore] Strade aperte: italia-centro-20261201.civici
+2027-01-02 12:59:01.483 I [Veicolo] Collegato a com.syu.ms
+2027-01-02 12:59:01.489 I [Veicolo] Segnale main.0 = [0]
+2027-01-02 12:59:01.490 I [Veicolo] Segnale main.12 = [0]
+2027-01-02 12:59:01.491 I [Veicolo] Segnale main.50 = [1]
+2027-01-02 12:59:01.499 I [Bluetooth] Stato 2, CarPlay 0
+2027-01-02 12:59:01.501 I [Telefono] Rubrica salvata: 1 contatti
+2027-01-02 12:59:01.502 I [Telefono] Riproduzione 0
+2027-01-02 12:59:01.503 I [Telefono] Rubrica, stato 1
+2027-01-02 12:59:01.503 I [GPS] Primo punto, precisione 20 m
+2027-01-02 12:59:01.504 I [Veicolo] Segnale canbus.1 = [0]
+2027-01-02 12:59:01.505 I [Veicolo] Segnale canbus.5 = [0]
+2027-01-02 12:59:01.530 I [Audio] Sorgente 0
+2027-01-02 12:59:01.915 E [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+2027-01-02 12:59:01.917 E [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+2027-01-02 12:59:02.080 I [Sistema] Pagina caricata, contenuti 22
+2027-01-02 12:59:02.344 I [Audio] Volume 9
+2027-01-02 12:59:03.976 I [Navigatore] Percorso calcolato in 1718 ms
+2027-01-02 12:59:04.332 I [Navigatore] Percorso calcolato in 292 ms
+2027-01-02 12:59:05.695 I [Navigatore] Percorso calcolato in 1322 ms
+2027-01-02 12:59:06.425 I [Navigatore] Percorso calcolato in 640 ms
+2027-01-02 12:59:06.923 I [Navigatore] Percorso calcolato in 449 ms
+2027-01-02 12:59:07.198 I [Navigatore] Percorso calcolato in 202 ms
+2027-01-02 12:59:08.208 I [Navigatore] Percorso calcolato in 962 ms
+2027-01-02 12:59:08.790 I [Navigatore] Percorso calcolato in 484 ms
+2027-01-02 12:59:10.049 I [Navigatore] Percorso calcolato in 1191 ms
+2027-01-02 12:59:10.337 I [Navigatore] Percorso calcolato in 224 ms
+2027-01-02 12:59:19.099 I [Mappe] Chiavetta: 2 file da copiare
+2027-01-02 12:59:19.145 I [Mappe] slovenia-20260101.strade copiato dalla chiavetta
+2027-01-02 12:59:19.148 E [Mappe] Copia dalla chiavetta interrotta
+java.io.IOException: File non valido: croazia-20260101.pmtiles
+	at it.mitos.auto.Mappe.daChiavetta(Mappe.java:233)
+	at it.mitos.auto.Mappe.lambda$chiavetta$2$it-mitos-auto-Mappe(Mappe.java:158)
+	at it.mitos.auto.Mappe$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1162)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:636)
+	at java.lang.Thread.run(Thread.java:764)
+
+2027-01-02 12:59:19.149 W [Navigatore] Strade non lette: slovenia-20260101.strade: java.lang.IllegalArgumentException

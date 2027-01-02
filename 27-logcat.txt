@@ -1,0 +1,177 @@
+--------- beginning of main
+01-02 12:58:58.074  1603  1635 I zygote  : Explicit concurrent copying GC freed 18985(1448KB) AllocSpace objects, 8(304KB) LOS objects, 42% free, 5MB/10MB, paused 480us total 30.552ms
+01-02 12:59:00.045  1395  1411 D hwcomposer: hw_composer sent 12 syncs in 81s
+--------- beginning of system
+01-02 12:59:01.072  1603  5813 I ActivityManager: START u0 {flg=0x10000000 cmp=it.mitos.auto/.MainActivity} from uid 0
+01-02 12:59:01.086  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 823296
+01-02 12:59:01.091  1603  4360 W LocalDisplayAdapter: Unable to find color mode 0, ignoring request.
+01-02 12:59:01.096  1603  4360 I ActivityManager: Config changes=480 {1.25 310mcc260mnc [en_US] ldltr sw640dp w720dp h616dp 160dpi lrg land finger -keyb/v/h tball/v appBounds=Rect(0, 0 - 720, 640) s.64}
+01-02 12:59:01.098  1603  4360 I ActivityManager: Override config changes=480 {1.25 310mcc260mnc [en_US] ldltr sw640dp w720dp h616dp 160dpi lrg land finger -keyb/v/h tball/v appBounds=Rect(0, 0 - 720, 640) s.64} for displayId=0
+01-02 12:59:01.116  1603  1695 I InputReader: Reconfiguring input devices.  changes=0x00000004
+01-02 12:59:01.116  1603  1695 I InputReader: Device reconfigured: id=0, name='qwerty2', size 640x1280, orientation 1, mode 1, display id 0
+01-02 12:59:01.134  6252  6252 E adbd    : failed to connect to socket 'localabstract:webview_devtools_remote_6481': Connection refused
+01-02 12:59:01.138  1603  1678 W LocalDisplayAdapter: Unable to find color mode 0, ignoring request.
+01-02 12:59:01.139  1603  1695 I InputReader: Reconfiguring input devices.  changes=0x00000004
+01-02 12:59:01.151  2703  2739 D EGL_emulation: eglMakeCurrent: 0xdda05420: ver 3 0 (tinfo 0xdda03330)
+01-02 12:59:01.153  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1847296
+01-02 12:59:01.164  1755  1755 D EGL_emulation: eglCreateContext: 0xcc6ae000: maj 3 min 0 rcv 3
+01-02 12:59:01.165  6481  6481 E BluetoothAdapter: Bluetooth binder is null
+01-02 12:59:01.167  1603  1695 I InputReader: Reconfiguring input devices.  changes=0x00000004
+01-02 12:59:01.170  1755  1755 D EGL_emulation: eglMakeCurrent: 0xcc6ae000: ver 3 0 (tinfo 0xcbc4b400)
+01-02 12:59:01.176  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 5095424
+01-02 12:59:01.178  1755  1755 D EGL_emulation: eglMakeCurrent: 0xcc6ae000: ver 3 0 (tinfo 0xcbc4b400)
+01-02 12:59:01.182  6481  6481 I WebViewFactory: Loading com.android.webview version 61.0.3163.98 (code 316409810)
+01-02 12:59:01.189  1603  1695 I InputReader: Reconfiguring input devices.  changes=0x00000004
+01-02 12:59:01.193  6481  6481 I zygote  : The ClassLoaderContext is a special shared library.
+01-02 12:59:01.251  6481  6481 I cr_LibraryLoader: Time to load native libraries: 3 ms (timestamps 6852-6855)
+01-02 12:59:01.269  6481  6529 I MiToS   : [Navigatore] Strade aperte: italia-nord-20261231.strade
+01-02 12:59:01.271  6481  6481 I chromium: [INFO:library_loader_hooks.cc(136)] Chromium logging enabled: level = 0, default verbosity = 0
+01-02 12:59:01.271  6481  6481 I cr_LibraryLoader: Expected native library version number "61.0.3163.98", actual native library version number "61.0.3163.98"
+01-02 12:59:01.285  6481  6529 I MiToS   : [Navigatore] Strade aperte: italia-sud-20261231.strade
+01-02 12:59:01.286  6481  6529 I MiToS   : [Navigatore] Strade aperte: svizzera-20261231.strade
+01-02 12:59:01.290  6481  6481 I cr_BrowserStartup: Initializing chromium process, singleProcess=false
+01-02 12:59:01.293  6481  6529 I MiToS   : [Navigatore] Strade aperte: italia-centro-20261231.strade
+01-02 12:59:01.295  6481  6532 W cr_ChildProcLH: Create a new ChildConnectionAllocator with package name = com.android.webview, sandboxed = true
+01-02 12:59:01.312  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 5095424
+01-02 12:59:01.317  1603  1695 I InputReader: Reconfiguring input devices.  changes=0x00000004
+01-02 12:59:01.324  6481  6481 D         : HostConnection::get() New Host Connection established 0xdbfa4e00, tid 6481
+01-02 12:59:01.303  6481  6481 W it.mitos.auto: type=1400 audit(0.0:18): avc: denied { read } for name="vmstat" dev="proc" ino=4026532039 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:proc:s0 tclass=file permissive=0
+01-02 12:59:01.335  6481  6481 I zygote  : android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+01-02 12:59:01.337  6481  6481 D EGL_emulation: eglCreateContext: 0xe58e5f40: maj 3 min 0 rcv 3
+01-02 12:59:01.339  6481  6481 D EGL_emulation: eglMakeCurrent: 0xe58e5f40: ver 3 0 (tinfo 0xdb085930)
+01-02 12:59:01.187  1603  1678 I chatty  : uid=1000(system) android.anim identical 2 lines
+01-02 12:59:01.316  1603  1678 W LocalDisplayAdapter: Unable to find color mode 0, ignoring request.
+01-02 12:59:01.343  1603  4511 I ActivityManager: Start proc 6533:com.android.webview:sandboxed_process0/u0i8 for webview_service it.mitos.auto/org.chromium.content.app.SandboxedProcessService0
+01-02 12:59:01.345  6533  6533 E /system/bin/webview_zygote32: Failed to make and chown /acct/uid_99008: Permission denied
+01-02 12:59:01.345  6533  6533 E Zygote  : createProcessGroup(99008, 0) failed: Permission denied
+01-02 12:59:01.346  6533  6533 W /system/bin/webview_zygote32: Unexpected CPU variant for X86 using defaults: x86
+01-02 12:59:01.360  1755  1987 D EGL_emulation: eglMakeCurrent: 0xcc6af860: ver 3 0 (tinfo 0xcc6c0620)
+01-02 12:59:01.361  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 69632
+01-02 12:59:01.363  1755  1987 D EGL_emulation: eglMakeCurrent: 0xcc6af860: ver 3 0 (tinfo 0xcc6c0620)
+01-02 12:59:01.365  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 69632
+01-02 12:59:01.376  1603  1678 I WindowManager: Screen frozen for +296ms due to Window{8bfd18d u0 StatusBar}
+01-02 12:59:01.378  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 69632
+01-02 12:59:01.389  6561  6561 E asset   : setgid: Operation not permitted
+01-02 12:59:01.396  6481  6558 W cr_CrashFileManager: /data/user/0/it.mitos.auto/cache/WebView/Crash Reports does not exist or is not a directory
+01-02 12:59:01.397  6481  6529 I MiToS   : [Navigatore] Strade aperte: rete-20261231.strade
+01-02 12:59:01.402  6481  6529 I MiToS   : [Navigatore] Strade aperte: croazia-20261231.strade
+01-02 12:59:01.404  6481  6529 I MiToS   : [Navigatore] Strade aperte: slovenia-20261231.strade
+01-02 12:59:01.411  6481  6529 I MiToS   : [Navigatore] Strade aperte: italia-sud-20261201.civici
+01-02 12:59:01.416  6481  6529 I MiToS   : [Navigatore] Strade aperte: italia-nord-20261201.civici
+01-02 12:59:01.416  6533  6533 I LoadedApk: No resource references to update in package com.android.webview
+01-02 12:59:01.419  6481  6529 I MiToS   : [Navigatore] Strade aperte: italia-centro-20261201.civici
+01-02 12:59:01.419  6533  6533 I cr_ChildProcessService: Creating new ChildProcessService pid=6533
+01-02 12:59:01.451  6481  6532 I cr_LibraryLoader: Using linker: org.chromium.base.library_loader.ModernLinker
+01-02 12:59:01.453  6481  6555 E BluetoothAdapter: Bluetooth binder is null
+01-02 12:59:01.461  1603  3389 I GnssLocationProvider: WakeLock acquired by sendMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@f79c9af)
+01-02 12:59:01.462  1603  1627 I GnssLocationProvider: WakeLock released by handleMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@f79c9af)
+01-02 12:59:01.472  1404  1699 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+01-02 12:59:01.472  6481  6567 D OpenGLRenderer: HWUI GL Pipeline
+01-02 12:59:01.485  6533  6564 I cr_LibraryLoader: Time to load native libraries: 0 ms (timestamps 7090-7090)
+01-02 12:59:01.485  6533  6564 I cr_LibraryLoader: Using linker: org.chromium.base.library_loader.ModernLinker
+01-02 12:59:01.486  6533  6564 I chromium: [INFO:library_loader_hooks.cc(136)] Chromium logging enabled: level = 0, default verbosity = 0
+01-02 12:59:01.486  6533  6564 I cr_LibraryLoader: Expected native library version number "61.0.3163.98", actual native library version number "61.0.3163.98"
+01-02 12:59:01.487  6481  6481 I MiToS   : [Veicolo] Collegato a com.syu.ms
+01-02 12:59:01.490  6481  6494 I MiToS   : [Veicolo] Segnale main.0 = [0]
+01-02 12:59:01.491  6481  6494 I MiToS   : [Veicolo] Segnale main.12 = [0]
+01-02 12:59:01.492  6481  6494 I MiToS   : [Veicolo] Segnale main.50 = [1]
+01-02 12:59:01.500  6481  6494 I MiToS   : [Bluetooth] Stato 2, CarPlay 0
+01-02 12:59:01.501  6481  6494 I MiToS   : [Telefono] Rubrica salvata: 1 contatti
+01-02 12:59:01.502  6481  6519 I MiToS   : [Telefono] Riproduzione 0
+01-02 12:59:01.503  6481  6519 I MiToS   : [Telefono] Rubrica, stato 1
+01-02 12:59:01.504  6481  6481 I MiToS   : [GPS] Primo punto, precisione 20 m
+01-02 12:59:01.505  6481  6493 I MiToS   : [Veicolo] Segnale canbus.1 = [0]
+01-02 12:59:01.505  6481  6493 I MiToS   : [Veicolo] Segnale canbus.5 = [0]
+01-02 12:59:01.519  6481  6567 I OpenGLRenderer: Initialized EGL, version 1.4
+01-02 12:59:01.519  6481  6567 D OpenGLRenderer: Swap behavior 1
+01-02 12:59:01.520  6481  6567 D         : HostConnection::get() New Host Connection established 0x9a7f0c80, tid 6567
+01-02 12:59:01.520  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1847296
+01-02 12:59:01.521  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1847296
+01-02 12:59:01.521  6481  6567 D EGL_emulation: eglCreateContext: 0x9abf4a60: maj 3 min 0 rcv 3
+01-02 12:59:01.521  1394  4521 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1847296
+01-02 12:59:01.522  6481  6567 D EGL_emulation: eglMakeCurrent: 0x9abf4a60: ver 3 0 (tinfo 0x9a7c2440)
+01-02 12:59:01.523  1404  1699 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+01-02 12:59:01.531  6481  6481 I MiToS   : [Audio] Sorgente 0
+01-02 12:59:01.546  6533  6575 W chromium: [WARNING:ipc_message_attachment_set.cc(49)] MessageAttachmentSet destroyed with unconsumed attachments: 0/1
+01-02 12:59:01.547  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:01.547  6481  6567 D EGL_emulation: eglMakeCurrent: 0x9abf4a60: ver 3 0 (tinfo 0x9a7c2440)
+01-02 12:59:01.561  6481  6579 D         : HostConnection::get() New Host Connection established 0x822fb580, tid 6579
+01-02 12:59:01.624  6481  6579 D EGL_emulation: eglCreateContext: 0x822906a0: maj 3 min 0 rcv 3
+01-02 12:59:01.675  6481  6579 D EGL_emulation: eglMakeCurrent: 0x822906a0: ver 3 0 (tinfo 0xce0154c0)
+01-02 12:59:01.762  1603  1635 I ActivityManager: Displayed it.mitos.auto/.MainActivity: +681ms (total +6s226ms)
+01-02 12:59:01.785  6481  6486 I zygote  : Do partial code cache collection, code=28KB, data=24KB
+01-02 12:59:01.785  6481  6486 I zygote  : After code cache collection, code=28KB, data=24KB
+01-02 12:59:01.785  6481  6486 I zygote  : Increasing code cache capacity to 128KB
+01-02 12:59:01.803  6481  6579 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+01-02 12:59:01.806  6481  6579 W cr_MediaCodecUtil: HW encoder for video/avc is not available on this device.
+01-02 12:59:01.810  6481  6579 D EGL_emulation: eglCreateContext: 0x80e28460: maj 3 min 0 rcv 3
+01-02 12:59:01.811  6481  6579 D EGL_emulation: eglMakeCurrent: 0x80e28460: ver 3 0 (tinfo 0xce0154c0)
+01-02 12:59:01.886  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:01.905  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:01.916  6481  6481 E MiToS   : [Pagina] Uncaught SyntaxError: Unexpected token ? (660)
+01-02 12:59:01.917  6481  6481 E MiToS   : [Pagina] Uncaught ReferenceError: $ is not defined (1991)
+01-02 12:59:01.926  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:02.065  6481  6481 I chatty  : uid=10062(it.mitos.auto) identical 8 lines
+01-02 12:59:02.071  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:02.081  6481  6481 I MiToS   : [Sistema] Pagina caricata, contenuti 22
+01-02 12:59:02.094  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:02.314  6481  6481 I chatty  : uid=10062(it.mitos.auto) identical 13 lines
+01-02 12:59:02.333  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:02.344  6481  6481 I MiToS   : [Audio] Volume 9
+01-02 12:59:02.348  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:02.771  6481  6481 I chatty  : uid=10062(it.mitos.auto) identical 25 lines
+01-02 12:59:02.788  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:03.034  6481  6486 I zygote  : Do partial code cache collection, code=56KB, data=56KB
+01-02 12:59:03.035  6481  6486 I zygote  : After code cache collection, code=56KB, data=56KB
+01-02 12:59:03.035  6481  6486 I zygote  : Increasing code cache capacity to 256KB
+01-02 12:59:03.399  1603  1635 I zygote  : Explicit concurrent copying GC freed 10933(958KB) AllocSpace objects, 4(144KB) LOS objects, 42% free, 5MB/10MB, paused 376us total 15.692ms
+01-02 12:59:03.610  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:03.630  6481  6486 I zygote  : Do full code cache collection, code=122KB, data=90KB
+01-02 12:59:03.631  6481  6486 I zygote  : After code cache collection, code=97KB, data=57KB
+01-02 12:59:03.977  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 1718 ms
+01-02 12:59:04.333  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 292 ms
+01-02 12:59:05.696  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 1322 ms
+01-02 12:59:06.214  6481  6492 I zygote  : Background concurrent copying GC freed 59175(2MB) AllocSpace objects, 38(11MB) LOS objects, 20% free, 23MB/29MB, paused 400us total 154.386ms
+01-02 12:59:06.426  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 640 ms
+01-02 12:59:06.924  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 449 ms
+01-02 12:59:07.198  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 202 ms
+01-02 12:59:07.564  6481  6486 I zygote  : Do partial code cache collection, code=122KB, data=74KB
+01-02 12:59:07.564  6481  6486 I zygote  : After code cache collection, code=122KB, data=74KB
+01-02 12:59:07.564  6481  6486 I zygote  : Increasing code cache capacity to 512KB
+01-02 12:59:08.208  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 962 ms
+01-02 12:59:08.790  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 484 ms
+01-02 12:59:10.049  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 1191 ms
+01-02 12:59:10.338  6481  6529 I MiToS   : [Navigatore] Percorso calcolato in 224 ms
+01-02 12:59:13.320  1603  1631 E BatteryExternalStatsWorker: modem info is invalid: ModemActivityInfo{ mTimestamp=0 mSleepTimeMs=0 mIdleTimeMs=0 mTxTimeMs[]=[0, 0, 0, 0, 0] mRxTimeMs=0 mEnergyUsed=0}
+01-02 12:59:14.777  1603  4511 E memtrack: Couldn't load memtrack module
+01-02 12:59:14.777  1603  4511 W android.os.Debug: failed to get memory consumption info: -1
+01-02 12:59:14.786  6481  6571 I zygote  : Explicit concurrent copying GC freed 2852(169KB) AllocSpace objects, 46(3MB) LOS objects, 43% free, 7MB/13MB, paused 357us total 8.088ms
+01-02 12:59:14.825  1603  4511 I ActivityManager: START u0 {flg=0x10000000 cmp=it.mitos.auto/.MainActivity} from uid 0
+01-02 12:59:14.829  1603  3389 I GnssLocationProvider: WakeLock acquired by sendMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@9905f16)
+01-02 12:59:14.832  1603  1627 I GnssLocationProvider: WakeLock released by handleMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@9905f16)
+01-02 12:59:14.839  1603  3389 I GnssLocationProvider: WakeLock acquired by sendMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@1325284)
+01-02 12:59:14.841  1603  1627 I GnssLocationProvider: WakeLock released by handleMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@1325284)
+01-02 12:59:14.844  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:18.903  1346  1346 W auditd  : type=1404 audit(0.0:19): enforcing=0 old_enforcing=1 auid=4294967295 ses=4294967295
+01-02 12:59:19.011  1337  1337 I SELinux : SELinux: Loaded service_contexts from:
+01-02 12:59:19.011  1337  1337 I SELinux :     /system/etc/selinux/plat_service_contexts
+01-02 12:59:19.011  1337  1337 I SELinux : avc:  received setenforce notice (enforcing=0)
+01-02 12:59:19.013  1603  3389 I GnssLocationProvider: WakeLock acquired by sendMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@da98a6d)
+01-02 12:59:19.015  1603  1627 I GnssLocationProvider: WakeLock released by handleMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@da98a6d)
+01-02 12:59:19.023  1603  3389 I GnssLocationProvider: WakeLock acquired by sendMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@ea56f33)
+01-02 12:59:19.024  1603  1627 I GnssLocationProvider: WakeLock released by handleMessage(SET_REQUEST, 0, com.android.server.location.GnssLocationProvider$GpsRequest@ea56f33)
+01-02 12:59:19.034  6481  6481 W zygote  : Attempt to remove non-JNI local reference, dumping thread
+01-02 12:59:19.099  6481  6565 I MiToS   : [Mappe] Chiavetta: 2 file da copiare
+01-02 12:59:19.093  6481  6481 I pool-1-thread-1: type=1400 audit(0.0:20): avc: denied { getattr } for path="/storage/USB0/MiToS/mappe/slovenia-20260101.strade" dev="tmpfs" ino=70897 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:storage_file:s0 tclass=file permissive=1
+01-02 12:59:19.103  6481  6481 I pool-1-thread-1: type=1400 audit(0.0:21): avc: denied { read } for name="slovenia-20260101.strade" dev="tmpfs" ino=70897 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:storage_file:s0 tclass=file permissive=1
+01-02 12:59:19.103  6481  6481 I pool-1-thread-1: type=1400 audit(0.0:22): avc: denied { open } for path="/storage/USB0/MiToS/mappe/slovenia-20260101.strade" dev="tmpfs" ino=70897 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:storage_file:s0 tclass=file permissive=1
+01-02 12:59:19.146  6481  6565 I MiToS   : [Mappe] slovenia-20260101.strade copiato dalla chiavetta
+01-02 12:59:19.149  6481  6565 E MiToS   : [Mappe] Copia dalla chiavetta interrotta
+01-02 12:59:19.149  6481  6565 E MiToS   : java.io.IOException: File non valido: croazia-20260101.pmtiles
+01-02 12:59:19.149  6481  6565 E MiToS   : 	at it.mitos.auto.Mappe.daChiavetta(Mappe.java:233)
+01-02 12:59:19.149  6481  6565 E MiToS   : 	at it.mitos.auto.Mappe.lambda$chiavetta$2$it-mitos-auto-Mappe(Mappe.java:158)
+01-02 12:59:19.149  6481  6565 E MiToS   : 	at it.mitos.auto.Mappe$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+01-02 12:59:19.149  6481  6565 E MiToS   : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1162)
+01-02 12:59:19.149  6481  6565 E MiToS   : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:636)
+01-02 12:59:19.149  6481  6565 E MiToS   : 	at java.lang.Thread.run(Thread.java:764)
+01-02 12:59:19.149  6481  6529 W MiToS   : [Navigatore] Strade non lette: slovenia-20260101.strade: java.lang.IllegalArgumentException
