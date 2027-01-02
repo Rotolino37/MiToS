@@ -13,6 +13,7 @@ import java.util.List;
 /**
  * Vivavoce Bluetooth della radio visto da Android (BluetoothHeadsetClient, profilo 16, fuori dall'SDK).
  * Due soli usi: richiamare Siri sull'iPhone e sapere se l'audio della chiamata è in auto. Le chiamate restano di com.syu.ms.
+ * Nel codice pubblico di Android 8.1 startVoiceRecognition è vuoto e risponde sempre no: funziona solo se il produttore lo ha riscritto.
  * Nel registro mai nomi o indirizzi.
  */
 final class Vivavoce {
