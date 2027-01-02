@@ -424,6 +424,7 @@ canale = lambda n, v: shell(f"am broadcast -n com.syu.ms/app.Cambia --ei canale 
 def nuovi(n, t=15):
     """Bip arrivati nel registro, che si scrive a blocchi."""
     attendi(lambda: len(bip()) - n > 0, t); time.sleep(6); return bip()[n:]
+if MODERNO: js("window.CK0=AL.check;AL.check=function(){}")  # il GPS simulato fa scattare avvisi veri, che qui si confonderebbero con quelli provati
 segnale(0, 0, 3); canale(3, 0); canale(4, 7); time.sleep(1); q = len(bip())
 # la pagina intera parte solo con un motore web recente; sull'altra versione si prova il bip nativo
 js("window.DETTO=0;window.SAY0=say;say=function(t,f){DETTO++;if(f)f()};go('home');AV.snd=true;AV.mute=false;voice=true;avTest(0)" if MODERNO else "MiToSNativo.bip(2,920,100)")
@@ -434,6 +435,7 @@ if MODERNO:
     ok("avviso: nessuna voce", js("DETTO") == 0); js("say=SAY0")
     q = len(bip()); js("bipT=-1e9;bipUno(600);bipUno(600)"); b = nuovi(q); ok("avvisi leggeri: un bip solo ogni 20 secondi", len(b) == 1, str(b))
     q = len(bip()); js("AV.snd=false;beep(1);AV.snd=true"); time.sleep(8); ok("bip spento dalle impostazioni", len(bip()) == q, str(bip()[q:]))
+if MODERNO: js("AL.check=CK0")
 ok("nessun errore nel bip", "Bip non riuscito" not in shell("cat /sdcard/MiToS/log/*.log")); canale(3, 5); canale(4, 6); segnale(0, 0, 0)
 
 # ---------- pagina di controllo ----------
